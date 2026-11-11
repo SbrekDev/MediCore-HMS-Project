@@ -1,0 +1,257 @@
+import { useMemo, type ReactElement } from 'react';
+import { Badge, Button, EmptyState } from '../../../components/ui';
+import { statusLabel, statusTone } from '../../../components/appointmentStatus';
+import { pad } from '../../booking/components/bookingSchema';
+import type { AppointmentListItemDto } from '../../booking/types';
+import type { AvailabilityResponse } from '../../booking/types';
+import type { ProfessionalDto } from '../../professionals/types';
+
+export interface Slot {
+  start: Date;
+  end: Date;
+  appointment?: AppointmentListItemDto;
+}
+
+interface DayAgendaProps {
+  professional: ProfessionalDto | undefined;
+  selectedDate: Date;
+  availability: AvailabilityResponse | undefined;
+  appointments: AppointmentListItemDto[];
+  durationMinutes: number;
+  selectedSlot: Slot | null;
+  onSelectSlot: (slot: Slot) => void;
+  isLoading: boolean;
+}
+
+function formatTime(date: Date): string {
+  return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function sameDay(a: Date, b: Date): boolean {
+  return (
+    a.getFullYear() === b.getFullYear() &&
+    a.getMonth() === b.getMonth() &&
+    a.getDate() === b.getDate()
+  );
+}
+
+function parseTimeOnDate(timeString: string, base: Date): Date {
+  const [hours, minutes, seconds = 0] = timeString.split(':').map(Number);
+  return new Date(
+    base.getFullYear(),
+    base.getMonth(),
+    base.getDate(),
+    hours,
+    minutes,
+    seconds
+  );
+}
+
+export function DayAgenda({
+  professional,
+  selectedDate,
+  availability,
+  appointments,
+  durationMinutes,
+  selectedSlot,
+  onSelectSlot,
+  isLoading,
+}: DayAgendaProps): ReactElement {
+  const dayStart = useMemo(
+    () =>
+      new Date(
+        selectedDate.getFullYear(),
+        selectedDate.getMonth(),
+        selectedDate.getDate()
+      ),
+    [selectedDate]
+  );
+
+  const rows = useMemo(() => {
+    if (!availability) return [];
+
+    const slots: Slot[] = [];
+
+    for (const window of availability.windows) {
+      const windowStart = parseTimeOnDate(window.start, dayStart);
+      const windowEnd = parseTimeOnDate(window.end, dayStart);
+      let cursor = windowStart.getTime();
+      const endTime = windowEnd.getTime();
+      const step = durationMinutes * 60 * 1000;
+
+      while (cursor < endTime) {
+        const slotStart = new Date(cursor);
+        const slotEnd = new Date(Math.min(cursor + step, endTime));
+        slots.push({ start: slotStart, end: slotEnd });
+        cursor += step;
+      }
+    }
+
+    const matchedAppointments = new Set<string>();
+
+    for (const slot of slots) {
+      const appointment = appointments.find((appt) => {
+        const apptStart = new Date(appt.start);
+        return sameDay(apptStart, dayStart) && apptStart >= slot.start && apptStart < slot.end;
+      });
+      if (appointment) {
+        slot.appointment = appointment;
+        matchedAppointments.add(appointment.id);
+      }
+    }
+
+    const outside = appointments
+      .filter((appt) => {
+        const apptStart = new Date(appt.start);
+        return sameDay(apptStart, dayStart) && !matchedAppointments.has(appt.id);
+      })
+      .map((appt) => {
+        const apptStart = new Date(appt.start);
+        return {
+          start: apptStart,
+          end: new Date(apptStart.getTime() + appt.durationMinutes * 60 * 1000),
+          appointment: appt,
+        };
+      });
+
+    const allRows = [...slots, ...outside];
+    allRows.sort((a, b) => a.start.getTime() - b.start.getTime());
+    return allRows;
+  }, [availability, appointments, durationMinutes, dayStart]);
+
+  const freeCount = rows.filter((row) => !row.appointment).length;
+  const occupiedCount = rows.filter((row) => row.appointment).length;
+
+  const windowRange = useMemo(() => {
+    if (!availability || availability.windows.length === 0) return 'No availability';
+    const starts = availability.windows.map((w) => parseTimeOnDate(w.start, dayStart));
+    const ends = availability.windows.map((w) => parseTimeOnDate(w.end, dayStart));
+    const min = new Date(Math.min(...starts.map((d) => d.getTime())));
+    const max = new Date(Math.max(...ends.map((d) => d.getTime())));
+    return `${formatTime(min)}–${formatTime(max)}`;
+  }, [availability, dayStart]);
+
+  if (!professional) {
+    return (
+      <div className="flex flex-1 items-center justify-center">
+        <EmptyState>Select a professional to view their day agenda.</EmptyState>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="flex items-center gap-3 border-b border-line px-4 py-3">
+        <div className="min-w-0 flex-1">
+          <div className="text-sm font-semibold text-text">
+            {professional.lastName.toUpperCase()}, {professional.firstName}
+          </div>
+          <div className="text-[11px] text-muted">
+            {selectedDate.toLocaleDateString('en-GB', {
+              weekday: 'long',
+              year: 'numeric',
+              month: 'long',
+              day: 'numeric',
+            })}{' '}
+            · {windowRange} · MN {professional.nationalLicenseMN}
+            {availability && ` · max ${availability.maxSobreturnosPerDay} sobreturnos`}
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <Badge tone="ok">{freeCount} free</Badge>
+          <Badge tone="brand">{occupiedCount} booked</Badge>
+        </div>
+      </div>
+
+      <div className="flex-1 overflow-auto">
+        {isLoading && (
+          <p className="px-4 py-3 text-[13px] text-muted-2">Loading day agenda…</p>
+        )}
+
+        {!isLoading && rows.length === 0 && (
+          <EmptyState>No availability windows for this day.</EmptyState>
+        )}
+
+        {!isLoading && rows.length > 0 && (
+          <table className="w-full border-collapse text-[13px]">
+            <caption className="sr-only">
+              Day agenda for {professional.firstName} {professional.lastName}
+            </caption>
+            <thead>
+              <tr className="border-b border-line bg-canvas text-left text-[11px] font-semibold uppercase tracking-wide text-muted-2">
+                <th className="w-16 px-4 py-2">Time</th>
+                <th className="w-14 px-4 py-2">Dur.</th>
+                <th className="px-4 py-2">Patient</th>
+                <th className="w-36 px-4 py-2">Status</th>
+                <th className="w-24 px-4 py-2">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row, index) => {
+                const isSelected =
+                  selectedSlot !== null &&
+                  row.start.getTime() === selectedSlot.start.getTime();
+                return (
+                  <tr
+                    key={`${row.start.getTime()}-${index}`}
+                    className={`border-b border-line last:border-b-0 hover:bg-canvas ${
+                      isSelected ? 'bg-brand-wash' : ''
+                    }`}
+                  >
+                    <td className="px-4 py-2 font-mono text-xs text-text">
+                      {formatTime(row.start)}
+                    </td>
+                    <td className="px-4 py-2 font-mono text-xs text-text">
+                      {Math.round((row.end.getTime() - row.start.getTime()) / (60 * 1000))}
+                    </td>
+                    <td className="px-4 py-2 text-text">
+                      {row.appointment ? (
+                        <div>
+                          <span className="font-semibold">{row.appointment.patientName}</span>
+                          {row.appointment.isLateCancellation && (
+                            <span className="block text-[10px] text-muted-2">
+                              Late cancellation
+                            </span>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="text-muted">—</span>
+                      )}
+                    </td>
+                    <td className="px-4 py-2">
+                      {row.appointment ? (
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <Badge tone={statusTone(row.appointment.status)}>
+                            {statusLabel(row.appointment.status)}
+                          </Badge>
+                          {row.appointment.isSobreturno && (
+                            <Badge tone="warn">Sobreturno</Badge>
+                          )}
+                        </div>
+                      ) : (
+                        <Badge tone="ok">Free</Badge>
+                      )}
+                    </td>
+                    <td className="px-4 py-2">
+                      {!row.appointment && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant={isSelected ? 'primary' : 'secondary'}
+                          onClick={() => onSelectSlot(row)}
+                          aria-pressed={isSelected}
+                        >
+                          {isSelected ? 'Selected' : 'Schedule'}
+                        </Button>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </div>
+  );
+}
