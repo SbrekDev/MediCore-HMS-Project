@@ -98,16 +98,34 @@ describe('role landing matrix', () => {
   );
 
   it.each<[string, Role, string | undefined, string[]]>([
-    ['Admin', 'Admin', undefined, ['Front desk', 'Clinical', 'Administration']],
-    ['Receptionist', 'Receptionist', undefined, ['Front desk']],
-    ['Professional with claim', 'Professional', 'p-1', ['Clinical']],
-    ['Professional without claim', 'Professional', undefined, []],
-  ])('%s sees no empty navigation group', (_label, role, claim, expected) => {
-    signIn(role, claim);
-    renderAt('/agenda');
+    [
+      'Admin',
+      'Admin',
+      undefined,
+      ['Today', 'Patients', 'Scheduling', 'Agenda', 'Professionals'],
+    ],
+    ['Receptionist', 'Receptionist', undefined, ['Today', 'Patients', 'Scheduling']],
+    [
+      'Professional with claim',
+      'Professional',
+      'p-1',
+      ['Today', 'My appointments'],
+    ],
+    ['Professional without claim', 'Professional', undefined, ['Today']],
+  ])(
+    '%s sees exactly its own items and no navigation group heading',
+    (_label, role, claim, expected) => {
+      signIn(role, claim);
+      renderAt('/agenda');
 
-    expect(LABELS.filter((label) => within(nav()).queryByText(label) !== null)).toEqual(
-      expected
-    );
-  });
+      const labels = within(nav())
+        .queryAllByRole('link')
+        .map((a) => a.textContent?.trim() ?? '');
+
+      expect(labels).toEqual(expected);
+      expect(
+        LABELS.filter((label) => within(nav()).queryByText(label) !== null)
+      ).toEqual([]);
+    }
+  );
 });
