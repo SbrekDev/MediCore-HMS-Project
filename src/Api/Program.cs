@@ -35,6 +35,7 @@ using (var scope = app.Services.CreateScope())
         if (app.Environment.IsDevelopment())
         {
             await DemoDataSeeder.SeedAsync(scope.ServiceProvider);
+            await DemoClinicSeeder.SeedAsync(scope.ServiceProvider);
         }
     }
     catch (Exception ex)
