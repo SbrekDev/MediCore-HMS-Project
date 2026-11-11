@@ -3,97 +3,216 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MediCore HMS — design system (as found)</title>
+<title>MediCore HMS — design system</title>
 <style>
   :root {
-    --text: #6b6375; --text-h: #08060d; --bg: #fff; --border: #e5e4e7;
-    --code-bg: #f4f3ec; --accent: #aa3bff; --accent-bg: rgba(170,59,255,.1);
-    --accent-border: rgba(170,59,255,.5);
-    --shadow: 0 10px 15px -3px rgba(0,0,0,.1), 0 4px 6px -2px rgba(0,0,0,.05);
-    --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-    --mono: ui-monospace, Consolas, monospace;
-    font: 18px/145% var(--sans); letter-spacing: .18px; color: var(--text); background: var(--bg);
-    -webkit-font-smoothing: antialiased;
+    --color-ink: #2b3d39;
+    --color-sidebar: #e9efed;
+    --color-sidebar-hover: #dfe7e5;
+    --color-sidebar-ink: #425c57;
+    --color-canvas: #f6f9f8;
+    --color-card: #ffffff;
+    --color-line: #e4ecea;
+    --color-line-strong: #d3e0dd;
+    --color-text: #24352f;
+    --color-muted: #5c6f6c;
+    --color-muted-2: #8d9d9a;
+    --color-brand: #0d9488;
+    --color-brand-ink: #0b7c72;
+    --color-brand-wash: #e3f3f1;
+    --color-ok: #1a7f43;
+    --color-ok-wash: #e7f4ec;
+    --color-warn: #a15c07;
+    --color-warn-wash: #fcf2e2;
+    --color-danger: #b42318;
+    --color-danger-wash: #fdeceb;
+    --color-neutral: #5a6b68;
+    --color-neutral-wash: #eceff0;
+    --radius-card: 14px;
+    --radius-control: 9px;
+    --shadow-card: 0 1px 2px rgba(9, 26, 24, .04), 0 6px 18px -14px rgba(9, 26, 24, .18);
+    --font-sans: system-ui, 'Segoe UI', Roboto, sans-serif;
+    --font-mono: ui-monospace, Consolas, monospace;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; padding: 40px 48px 64px; max-width: 1440px; }
-  h1, h2 { font-family: var(--sans); font-weight: 500; color: var(--text-h); }
-  h1 { font-size: 40px; letter-spacing: -1.2px; margin: 0 0 4px; }
-  h2 { font-size: 20px; letter-spacing: -.24px; margin: 40px 0 12px; }
+  html { -webkit-font-smoothing: antialiased; }
+  body {
+    margin: 0; padding: 40px 48px 72px; max-width: 1440px;
+    font: 14px/1.5 var(--font-sans); color: var(--color-text); background: var(--color-canvas);
+  }
+  h1, h2, h3 { margin: 0; color: var(--color-text); }
+  h1 { font-size: 26px; letter-spacing: -.4px; margin-bottom: 6px; }
+  h2 { font-size: 15px; font-weight: 600; margin: 40px 0 14px; }
   p { margin: 0; }
-  .sub { font-size: 14px; max-width: 720px; }
-  .note { font-size: 13px; color: #8a8496; margin-top: 8px; max-width: 720px; }
-  code { font-family: var(--mono); font-size: 13px; background: var(--code-bg); color: var(--text-h); padding: 2px 6px; border-radius: 4px; }
-  .row { display: flex; flex-wrap: wrap; gap: 12px; }
-  .swatch { width: 168px; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
-  .swatch .chip { height: 56px; }
-  .swatch .meta { padding: 8px 10px; font-size: 12px; line-height: 1.5; }
-  .swatch .meta b { display: block; color: var(--text-h); font-weight: 600; }
-  .scale > div { border-bottom: 1px solid var(--border); padding: 10px 0; display: flex; align-items: baseline; gap: 20px; }
-  .scale span { font-size: 12px; color: #8a8496; min-width: 150px; font-family: var(--mono); }
-  .box { border: 1px solid var(--border); border-radius: 8px; padding: 16px; background: #fff; box-shadow: var(--shadow); width: 320px; }
-  table { border-collapse: collapse; font-size: 15px; width: 640px; }
-  td, th { padding: 6px 8px; text-align: left; }
-  .grid { display: flex; gap: 32px; flex-wrap: wrap; align-items: flex-start; }
-  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+  .sub { color: var(--color-muted); max-width: 780px; }
+  .note { font-size: 12px; color: var(--color-muted-2); margin-top: 8px; max-width: 780px; }
+  code { font-family: var(--font-mono); font-size: 12px; background: var(--color-card); border: 1px solid var(--color-line); padding: 1px 5px; border-radius: 5px; }
+  a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible {
+    outline: 3px solid rgba(13, 148, 136, .45); outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; } }
+
+  .row { display: flex; flex-wrap: wrap; gap: 10px; }
+  .swatch { width: 158px; border: 1px solid var(--color-line); border-radius: var(--radius-control); overflow: hidden; background: var(--color-card); }
+  .swatch .chip { height: 52px; border-bottom: 1px solid var(--color-line); }
+  .swatch .meta { padding: 7px 10px; font-size: 11px; line-height: 1.55; color: var(--color-muted); }
+  .swatch .meta b { display: block; color: var(--color-text); font-weight: 600; font-size: 12px; }
+  .swatch .meta span { font-family: var(--font-mono); }
+
+  .scale > div { display: flex; align-items: baseline; gap: 22px; padding: 10px 0; border-bottom: 1px solid var(--color-line); }
+  .scale span.k { font-family: var(--font-mono); font-size: 11px; color: var(--color-muted-2); min-width: 168px; }
+
+  .grid { display: flex; gap: 20px; flex-wrap: wrap; align-items: flex-start; }
+  .card { background: var(--color-card); border: 1px solid var(--color-line); border-radius: var(--radius-card); box-shadow: var(--shadow-card); padding: 16px; }
+  .card h3 { font-size: 13px; font-weight: 600; margin-bottom: 12px; }
+  .micro { font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: var(--color-muted); font-weight: 600; }
+
+  .btn { font: inherit; font-size: 13px; font-weight: 600; height: 34px; padding: 0 14px; border-radius: var(--radius-control); border: 1px solid transparent; cursor: pointer; }
+  .btn-primary { background: var(--color-brand); color: #fff; }
+  .btn-primary:hover { background: var(--color-brand-ink); }
+  .btn-ghost { background: var(--color-card); border-color: var(--color-line-strong); color: var(--color-text); }
+  .btn-ghost:hover { background: var(--color-canvas); }
+  .btn:disabled { background: var(--color-neutral-wash); color: var(--color-muted-2); border-color: var(--color-line); cursor: not-allowed; }
+
+  label.f { display: block; font-size: 12px; font-weight: 600; color: var(--color-muted); margin-bottom: 5px; }
+  .inp { font: inherit; font-size: 13px; height: 34px; width: 100%; padding: 0 10px; border: 1px solid var(--color-line-strong); border-radius: var(--radius-control); background: var(--color-card); color: var(--color-text); }
+  .hint { font-size: 11px; color: var(--color-muted-2); margin-top: 5px; }
+  .err { font-size: 11px; color: var(--color-danger); margin-top: 5px; }
+
+  .badge { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
+  .b-brand { background: var(--color-brand-wash); color: var(--color-brand-ink); }
+  .b-ok { background: var(--color-ok-wash); color: var(--color-ok); }
+  .b-warn { background: var(--color-warn-wash); color: var(--color-warn); }
+  .b-danger { background: var(--color-danger-wash); color: var(--color-danger); }
+  .b-neutral { background: var(--color-neutral-wash); color: var(--color-neutral); }
+
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th { text-align: left; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: var(--color-muted); font-weight: 600; padding: 8px 10px; border-bottom: 1px solid var(--color-line); }
+  td { padding: 9px 10px; border-bottom: 1px solid var(--color-line); }
+  tbody tr:hover { background: var(--color-canvas); }
+  .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+  .alert { display: flex; gap: 10px; padding: 10px 12px; border-radius: var(--radius-control); font-size: 13px; }
+  .alert-danger { background: var(--color-danger-wash); color: var(--color-danger); }
+  .alert-warn { background: var(--color-warn-wash); color: var(--color-warn); }
+
+  .shell { display: flex; height: 210px; border: 1px solid var(--color-line); border-radius: var(--radius-card); overflow: hidden; background: var(--color-canvas); }
+  .rail { width: 72px; background: var(--color-sidebar); border-right: 1px solid var(--color-line-strong); display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 0; }
+  .rail i { width: 40px; height: 34px; border-radius: var(--radius-control); display: grid; place-items: center; color: var(--color-sidebar-ink); }
+  .rail i.on { background: var(--color-brand-wash); color: var(--color-brand-ink); }
+  .shell .body { flex: 1; display: flex; flex-direction: column; }
+  .topbar { height: 40px; background: var(--color-card); border-bottom: 1px solid var(--color-line); display: flex; align-items: center; padding: 0 14px; font-size: 12px; font-weight: 600; }
+  .canvas { flex: 1; padding: 12px; }
 </style>
 </head>
 <body>
   <h1>MediCore HMS — design system</h1>
-  <p class="sub">Synchronized from <code>frontend/src/index.css</code>. These are untouched Vite starter values, not decisions taken for a hospital product.</p>
-  <p class="note">Recorded so the gap is visible: there is no brand colour, no status colours, no radius scale and no component rules. Every screen therefore renders with browser defaults.</p>
+  <p class="sub">Synchronized from <code>frontend/src/index.css</code> (Tailwind v4 <code>@theme</code>) and the component vocabulary in <code>frontend/src/components/ui/</code>. Every value below is read from those sources; the light-only palette and the soft sidebar are deliberate decisions, not defaults.</p>
+  <p class="note">Replaces the previous board, which still rendered the Vite scaffold (purple <code>#aa3bff</code>, centred 1126px column). Those values no longer exist anywhere in the app.</p>
 
-  <h2>Colour</h2>
+  <h2>Colour — surfaces and text</h2>
   <div class="row">
-    <div class="swatch"><div class="chip" style="background:#6b6375"></div><div class="meta"><b>--text</b>#6b6375</div></div>
-    <div class="swatch"><div class="chip" style="background:#08060d"></div><div class="meta"><b>--text-h</b>#08060d</div></div>
-    <div class="swatch"><div class="chip" style="background:#e5e4e7"></div><div class="meta"><b>--border</b>#e5e4e7</div></div>
-    <div class="swatch"><div class="chip" style="background:#f4f3ec"></div><div class="meta"><b>--code-bg</b>#f4f3ec</div></div>
-    <div class="swatch"><div class="chip" style="background:#aa3bff"></div><div class="meta"><b>--accent</b>#aa3bff</div></div>
-    <div class="swatch"><div class="chip" style="background:rgba(170,59,255,.1)"></div><div class="meta"><b>--accent-bg</b>10%</div></div>
-    <div class="swatch"><div class="chip" style="background:#fff"></div><div class="meta"><b>--bg</b>#ffffff</div></div>
+    <div class="swatch"><div class="chip" style="background:var(--color-canvas)"></div><div class="meta"><b>--color-canvas</b><span>#f6f9f8</span></div></div>
+    <div class="swatch"><div class="chip" style="background:var(--color-card)"></div><div class="meta"><b>--color-card</b><span>#ffffff</span></div></div>
+    <div class="swatch"><div class="chip" style="background:var(--color-line)"></div><div class="meta"><b>--color-line</b><span>#e4ecea</span></div></div>
+    <div class="swatch"><div class="chip" style="background:var(--color-line-strong)"></div><div class="meta"><b>--color-line-strong</b><span>#d3e0dd</span></div></div>
+    <div class="swatch"><div class="chip" style="background:var(--color-text)"></div><div class="meta"><b>--color-text</b><span>#24352f</span></div></div>
+    <div class="swatch"><div class="chip" style="background:var(--color-muted)"></div><div class="meta"><b>--color-muted</b><span>#5c6f6c</span></div></div>
+    <div class="swatch"><div class="chip" style="background:var(--color-muted-2)"></div><div class="meta"><b>--color-muted-2</b><span>#8d9d9a</span></div></div>
+    <div class="swatch"><div class="chip" style="background:var(--color-ink)"></div><div class="meta"><b>--color-ink</b><span>#2b3d39</span></div></div>
   </div>
-  <p class="note">Missing entirely: success, warning, danger, info. Status badges and validation messages have no visual language today.</p>
+
+  <h2>Colour — shell</h2>
+  <div class="row">
+    <div class="swatch"><div class="chip" style="background:var(--color-sidebar)"></div><div class="meta"><b>--color-sidebar</b><span>#e9efed</span></div></div>
+    <div class="swatch"><div class="chip" style="background:var(--color-sidebar-hover)"></div><div class="meta"><b>--color-sidebar-hover</b><span>#dfe7e5</span></div></div>
+    <div class="swatch"><div class="chip" style="background:var(--color-sidebar-ink)"></div><div class="meta"><b>--color-sidebar-ink</b><span>#425c57</span></div></div>
+  </div>
+  <p class="note">A light cool gray with a green cast, not a dark block. Current code rule: 272px sidebar from <code>lg:</code> up, 72px icon rail below it. A 72px permanent rail is under design in <code>design/call-center-scheduling/</code>; until it lands, the 272px value is the shipped truth.</p>
+
+  <h2>Colour — brand and status (always ink on wash)</h2>
+  <div class="row">
+    <div class="swatch"><div class="chip" style="background:var(--color-brand)"></div><div class="meta"><b>--color-brand</b><span>#0d9488</span> primary action</div></div>
+    <div class="swatch"><div class="chip" style="background:var(--color-brand-ink)"></div><div class="meta"><b>--color-brand-ink</b><span>#0b7c72</span></div></div>
+    <div class="swatch"><div class="chip" style="background:var(--color-brand-wash)"></div><div class="meta"><b>--color-brand-wash</b><span>#e3f3f1</span></div></div>
+    <div class="swatch"><div class="chip" style="background:var(--color-ok-wash)"></div><div class="meta"><b>--color-ok</b><span>#1a7f43</span> on ok-wash</div></div>
+    <div class="swatch"><div class="chip" style="background:var(--color-warn-wash)"></div><div class="meta"><b>--color-warn</b><span>#a15c07</span> sobreturno</div></div>
+    <div class="swatch"><div class="chip" style="background:var(--color-danger-wash)"></div><div class="meta"><b>--color-danger</b><span>#b42318</span> errors</div></div>
+    <div class="swatch"><div class="chip" style="background:var(--color-neutral-wash)"></div><div class="meta"><b>--color-neutral</b><span>#5a6b68</span> cancelled</div></div>
+  </div>
+  <p class="note">No dark-scheme token set exists: the app is light-only by decision. Status is never carried by colour alone — every badge keeps its text label.</p>
 
   <h2>Typography</h2>
   <div class="scale">
-    <div><span>h1 · 56px</span><span style="font-size:56px;letter-spacing:-1.68px;color:var(--text-h);font-family:var(--sans)">Patients</span></div>
-    <div><span>h2 · 24px</span><span style="font-size:24px;letter-spacing:-.24px;color:var(--text-h)">Today's appointments</span></div>
-    <div><span>body · 18px</span><span>María González · DNI 12345678 · Cardiología</span></div>
-    <div><span>mono · 15px</span><code>08:30</code></div>
+    <div><span class="k">title · 24px / 600</span><span style="font-size:24px;font-weight:600;letter-spacing:-.3px">Agenda del día</span></div>
+    <div><span class="k">page title · 17px / 600</span><span style="font-size:17px;font-weight:600">Turnos</span></div>
+    <div><span class="k">body · 14px / 400</span><span>SÁNCHEZ, Amira Desiree · 34 años</span></div>
+    <div><span class="k">caption · 11px / 400</span><span style="font-size:11px;color:var(--color-muted)">Consultorio 4 · Dra. Spinetti</span></div>
+    <div><span class="k">micro-label · 11px / 600 caps</span><span class="micro">Médico</span></div>
+    <div><span class="k">mono · times, counters</span><span class="num" style="font-size:13px">10:25 · 25 min · N° 781213</span></div>
   </div>
+  <p class="note"><code>--font-sans</code> system-ui/Segoe UI/Roboto for everything; <code>--font-mono</code> only for times, document numbers and counters, always with <code>tabular-nums</code> so columns align.</p>
 
   <h2>Radius, shadow, spacing</h2>
   <div class="grid">
-    <div class="box"><b style="color:var(--text-h)">Radius</b><p style="font-size:14px">Only <code>4px</code> on inline code. No card or field radius exists.</p></div>
-    <div class="box"><b style="color:var(--text-h)">Shadow</b><p style="font-size:14px">One token, used nowhere yet.</p></div>
-    <div class="box"><b style="color:var(--text-h)">Spacing</b><p style="font-size:14px">No scale: <code>32px 0</code> above h1, <code>8px</code> below h2.</p></div>
+    <div class="card" style="width:230px"><h3>Radius</h3><div style="height:44px;background:var(--color-brand-wash);border:1px solid var(--color-line-strong);border-radius:var(--radius-card)"></div><p class="hint">--radius-card 14px · cards, panels</p><div style="height:34px;margin-top:10px;background:var(--color-card);border:1px solid var(--color-line-strong);border-radius:var(--radius-control)"></div><p class="hint">--radius-control 9px · buttons, inputs</p><p class="hint">999px · pills</p></div>
+    <div class="card" style="width:230px"><h3>Shadow</h3><div style="height:60px;background:var(--color-card);border:1px solid var(--color-line);border-radius:var(--radius-card);box-shadow:var(--shadow-card)"></div><p class="hint">--shadow-card — deliberately soft; one elevation only, never stacked.</p></div>
+    <div class="card" style="width:300px"><h3>Spacing</h3><p class="hint">Tailwind default scale. In practice: <code>gap-4</code>/<code>gap-5</code> between sections, <code>p-4</code>/<code>p-6</code> inside cards, content padding <code>p-6</code> on canvas, 64px topbar, 72px rail.</p></div>
   </div>
 
-  <h2>Components as they exist today</h2>
+  <h2>Shell</h2>
+  <div class="shell">
+    <nav class="rail" aria-label="Sample rail">
+      <i class="on" aria-hidden="true">▤</i><i aria-hidden="true">◍</i><i aria-hidden="true">⌗</i><i aria-hidden="true">◔</i><i aria-hidden="true">◈</i>
+    </nav>
+    <div class="body">
+      <div class="topbar">Turnos</div>
+      <div class="canvas"><div class="card" style="height:100%"><p class="hint">Canvas <code>--color-canvas</code> with <code>p-6</code>; cards sit on it, never inside each other more than one level.</p></div></div>
+    </div>
+  </div>
+
+  <h2>Controls</h2>
   <div class="grid">
-    <div>
-      <p class="note" style="margin:0 0 8px">Form controls — browser defaults</p>
-      <p><label>First name <input value="Laura"></label></p>
-      <p><label>Document type <select><option>DNI</option><option>Pasaporte</option></select></label></p>
-      <p><button type="button">Save agenda</button></p>
+    <div class="card" style="width:320px">
+      <h3>Buttons</h3>
+      <div class="row"><button class="btn btn-primary">Confirmar turno</button><button class="btn btn-ghost">Cancelar</button></div>
+      <div class="row" style="margin-top:10px"><button class="btn btn-primary" disabled>Sin disponibilidad</button></div>
+      <p class="hint">Disabled controls do not take focus, so the reason sits next to them in text.</p>
     </div>
-    <div>
-      <p class="note" style="margin:0 0 8px">Table — no borders, no alignment rules</p>
-      <table>
-        <tr><th>Time</th><th>Patient</th><th>Status</th></tr>
-        <tr><td>08:00</td><td>María González</td><td>Confirmed</td></tr>
-        <tr><td>08:30</td><td>Lucía Fernández</td><td>NoShow</td></tr>
-      </table>
+    <div class="card" style="width:320px">
+      <h3>Field</h3>
+      <label class="f" for="s1">Paciente</label>
+      <input class="inp" id="s1" value="SÁNCHEZ, Amira Desiree">
+      <p class="hint">Search covers name, DNI and N° de cuenta.</p>
+      <label class="f" for="s2" style="margin-top:12px">N° de reserva</label>
+      <input class="inp" id="s2" value="0" aria-invalid="true" aria-describedby="e1">
+      <p class="err" id="e1">role="alert" · Ingresá un número de reserva válido.</p>
+    </div>
+    <div class="card" style="width:320px">
+      <h3>Badges</h3>
+      <div class="row"><span class="badge b-brand">Agendado</span><span class="badge b-ok">Atendido</span><span class="badge b-warn">Sobreturno</span><span class="badge b-danger">Ausente</span><span class="badge b-neutral">Cancelado</span></div>
+      <h3 style="margin-top:16px">Alerts</h3>
+      <div class="alert alert-danger" role="alert">No se pudo guardar el turno.</div>
+      <div class="alert alert-warn" style="margin-top:8px">El profesional atiende desde los 16 años.</div>
     </div>
   </div>
 
-  <h2>Layout rule that shapes every page</h2>
-  <div class="box" style="width:100%;max-width:720px;text-align:center">
-    <b style="color:var(--text-h)">#root</b>
-    <p style="font-size:14px">1126px · <code>margin: 0 auto</code> · <code>text-align: center</code> · 1px inline border</p>
-    <p class="note">The centred column and centred text are why the product reads as a scaffold. This is the first thing the redesign replaces.</p>
+  <h2>Table</h2>
+  <div class="card" style="width:100%">
+    <table>
+      <thead><tr><th>Hora</th><th>Paciente</th><th>Cobertura</th><th>Estado</th></tr></thead>
+      <tbody>
+        <tr><td class="num">10:25</td><td>SÁNCHEZ, Amira Desiree</td><td>6001-PRIVADO</td><td><span class="badge b-brand">Agendado</span></td></tr>
+        <tr><td class="num">12:55</td><td>GRABOBIEZKI MASARES, María Micaela</td><td>506-2-OSDE PLAN 21</td><td><span class="badge b-warn">Sobreturno</span></td></tr>
+      </tbody>
+    </table>
+    <p class="hint">Uppercase 11px headers on <code>bg-card</code>, rows separated by <code>border-line</code>, hover <code>bg-canvas</code>.</p>
   </div>
+
+  <h2>Component vocabulary</h2>
+  <p class="sub">Screens compose <code>frontend/src/components/ui/</code> — Button, Input/Select/Textarea/Checkbox, Field (label, hint and error wiring), Card/CardHeader, Table/Th/Td, Badge, Alert, EmptyState and PageHeader. Appointment statuses share one vocabulary in <code>frontend/src/components/appointmentStatus.ts</code>. A raw control inside a screen is a defect, and adding a primitive beats writing a one-off style.</p>
+
+  <h2>Global rules</h2>
+  <p class="sub">Focus ring is always <code>rgba(13,148,136,.45)</code> at 3px with 2px offset on <code>a</code>, <code>button</code> and <code>input</code>. <code>prefers-reduced-motion: reduce</code> collapses every transition and animation to 0.01ms. Forms: label above field, <code>rounded-control</code>, errors as <code>text-danger</code> plus <code>role="alert"</code>. Page-level problems use <code>role="alert"</code> too.</p>
 </body>
 </html>
