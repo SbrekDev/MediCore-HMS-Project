@@ -31,6 +31,8 @@ import {
 } from '../../booking/components/bookingSchema';
 import { MonthCalendar } from '../components/MonthCalendar';
 import { DayAgenda, type Slot } from '../components/DayAgenda';
+import { PatientFileDialog } from '../components/PatientFileDialog';
+import { NewPatientDialog } from '../components/NewPatientDialog';
 import type { SpecialtyDto, ProfessionalDto } from '../../professionals/types';
 import type { PatientDto } from '../../patients/types';
 
@@ -93,9 +95,8 @@ export function SchedulingPage(): ReactElement {
   const [isSobreturno, setIsSobreturno] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
 
-  // T3: dialog states for patient actions; the dialogs themselves are rendered as null below.
-  const [, setNewPatientDialogOpen] = useState(false);
-  const [, setPatientFileDialogOpen] = useState(false);
+  const [newPatientDialogOpen, setNewPatientDialogOpen] = useState(false);
+  const [patientFileDialogOpen, setPatientFileDialogOpen] = useState(false);
 
   const dateString = useMemo(() => toDateString(selectedDate), [selectedDate]);
 
@@ -507,7 +508,7 @@ export function SchedulingPage(): ReactElement {
               !isPatientsLoading &&
               !isPatientsError && (
                 <p className="mt-2 text-[13px] text-muted-2">
-                  No patients found for &ldquo;{deferredPatientQuery}&rdquo;.
+                  No patients found for &ldquo;{deferredPatientQuery}&rdquo;. Try a shorter or different term.
                 </p>
               )}
 
@@ -544,6 +545,7 @@ export function SchedulingPage(): ReactElement {
                     type="button"
                     size="sm"
                     variant="secondary"
+                    disabled={selectedPatient === null}
                     onClick={() => setPatientFileDialogOpen(true)}
                   >
                     Patient file
@@ -612,8 +614,20 @@ export function SchedulingPage(): ReactElement {
         </Card>
       </div>
 
-      {/* T3: new-patient and patient-file dialogs will be added by the next unit. */}
-      {null /* T3 */}
+      <NewPatientDialog
+        open={newPatientDialogOpen}
+        onClose={() => setNewPatientDialogOpen(false)}
+        onSuccess={(patient) => {
+          setSelectedPatient(patient);
+          setNewPatientDialogOpen(false);
+        }}
+      />
+      <PatientFileDialog
+        patientId={selectedPatient?.id ?? ''}
+        professionals={professionals}
+        open={patientFileDialogOpen}
+        onClose={() => setPatientFileDialogOpen(false)}
+      />
     </div>
   );
 }

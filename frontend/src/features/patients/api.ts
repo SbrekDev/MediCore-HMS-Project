@@ -8,6 +8,11 @@ export async function searchPatients(search: string): Promise<PatientDto[]> {
   return response.data;
 }
 
+export async function getPatient(id: string): Promise<PatientDto> {
+  const response = await apiClient.get<PatientDto>(`/patients/${id}`);
+  return response.data;
+}
+
 export async function createPatient(
   request: CreatePatientRequest
 ): Promise<{ patientId: string }> {

@@ -1,0 +1,466 @@
+import { useMemo, type ReactElement, type ReactNode } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { Badge, Dialog, Alert, Button } from '../../../components/ui';
+import { statusLabel, statusTone } from '../../../components/appointmentStatus';
+import { getPatient } from '../../patients/api';
+import { listAppointments } from '../../booking/api';
+import { toLocalInstantString } from '../../booking/components/bookingSchema';
+import type { ProfessionalDto } from '../../professionals/types';
+import type { AppointmentListItemDto } from '../../booking/types';
+
+interface PatientFileDialogProps {
+  patientId: string;
+  professionals: ProfessionalDto[];
+  open: boolean;
+  onClose: () => void;
+}
+
+function calculateAge(birthDate: string): number {
+  const birth = new Date(birthDate);
+  const today = new Date();
+  let age = today.getFullYear() - birth.getFullYear();
+  const monthDiff = today.getMonth() - birth.getMonth();
+  if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
+    age--;
+  }
+  return age;
+}
+
+function formatAppointmentDateTime(start: string): string {
+  const date = new Date(start);
+  const weekday = date.toLocaleDateString('en-GB', { weekday: 'short' });
+  const day = date.toLocaleDateString('en-GB', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  });
+  const time = date.toLocaleTimeString('en-GB', {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+  return `${weekday} ${day} · ${time}`;
+}
+
+function formatAppointmentDate(start: string): string {
+  return new Date(start).toLocaleDateString('en-GB', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  });
+}
+
+function resolveProfessionalName(
+  professionalId: string,
+  professionals: ProfessionalDto[]
+): string {
+  const professional = professionals.find((p) => p.id === professionalId);
+  if (!professional) return 'Unknown professional';
+  return `${professional.lastName.toUpperCase()}, ${professional.firstName}`;
+}
+
+function useAppointmentRanges(): {
+  upcoming: { from: string; to: string };
+  past: { from: string; to: string };
+} {
+  return useMemo(() => {
+    const now = new Date();
+    const upcomingFrom = toLocalInstantString(now);
+    const upcomingTo = toLocalInstantString(
+      new Date(now.getFullYear() + 1, now.getMonth(), now.getDate())
+    );
+
+    const pastFrom = toLocalInstantString(
+      new Date(now.getFullYear() - 1, now.getMonth(), now.getDate())
+    );
+    const pastTo = toLocalInstantString(now);
+
+    return {
+      upcoming: { from: upcomingFrom, to: upcomingTo },
+      past: { from: pastFrom, to: pastTo },
+    };
+  }, []);
+}
+
+function sortAppointments(
+  appointments: AppointmentListItemDto[],
+  direction: 'asc' | 'desc'
+): AppointmentListItemDto[] {
+  return [...appointments].sort((a, b) => {
+    const diff = new Date(a.start).getTime() - new Date(b.start).getTime();
+    return direction === 'asc' ? diff : -diff;
+  });
+}
+
+function DefinitionList({
+  items,
+}: {
+  items: { term: ReactNode; definition: ReactNode }[];
+}): ReactElement {
+  return (
+    <dl className="flex flex-col gap-1 text-[13px]">
+      {items.map(({ term, definition }, index) => (
+        <div
+          key={index}
+          className="flex justify-between gap-3 border-b border-dashed border-line py-1 last:border-b-0"
+        >
+          <dt className="text-muted">{term}</dt>
+          <dd className="text-right font-semibold">{definition}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function AppointmentsTable({
+  appointments,
+  professionals,
+  mode,
+}: {
+  appointments: AppointmentListItemDto[];
+  professionals: ProfessionalDto[];
+  mode: 'datetime' | 'date';
+}): ReactElement {
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full border-collapse text-[13px]">
+        <thead>
+          <tr className="border-b border-line text-left text-[11px] font-semibold uppercase tracking-wide text-muted">
+            <th scope="col" className="pb-2 pr-3">
+              {mode === 'datetime' ? 'Date and time' : 'Date'}
+            </th>
+            <th scope="col" className="pb-2 pr-3">
+              Professional
+            </th>
+            <th scope="col" className="pb-2">
+              Status
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {appointments.map((appointment) => (
+            <tr
+              key={appointment.id}
+              className="border-b border-line last:border-b-0"
+            >
+              <td className="py-2 pr-3 font-mono font-semibold">
+                {mode === 'datetime'
+                  ? formatAppointmentDateTime(appointment.start)
+                  : formatAppointmentDate(appointment.start)}
+              </td>
+              <td className="py-2 pr-3">
+                {resolveProfessionalName(
+                  appointment.professionalId,
+                  professionals
+                )}
+              </td>
+              <td className="py-2">
+                <Badge tone={statusTone(appointment.status)}>
+                  {statusLabel(appointment.status)}
+                </Badge>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+export function PatientFileDialog({
+  patientId,
+  professionals,
+  open,
+  onClose,
+}: PatientFileDialogProps): ReactElement | null {
+  const ranges = useAppointmentRanges();
+
+  const {
+    data: patient,
+    isLoading: isLoadingPatient,
+    isError: isPatientError,
+    error: patientError,
+  } = useQuery({
+    queryKey: ['patients', patientId],
+    queryFn: () => getPatient(patientId),
+    enabled: open && patientId !== '',
+  });
+
+  const {
+    data: upcomingAppointments = [],
+    isLoading: isLoadingUpcoming,
+    isError: isUpcomingError,
+    error: upcomingError,
+  } = useQuery({
+    queryKey: [
+      'appointments',
+      'patient-upcoming',
+      patientId,
+      ranges.upcoming.from,
+      ranges.upcoming.to,
+    ],
+    queryFn: () =>
+      listAppointments({
+        patientId,
+        from: ranges.upcoming.from,
+        to: ranges.upcoming.to,
+      }),
+    enabled: open && patientId !== '',
+  });
+
+  const {
+    data: pastAppointments = [],
+    isLoading: isLoadingPast,
+    isError: isPastError,
+    error: pastError,
+  } = useQuery({
+    queryKey: [
+      'appointments',
+      'patient-past',
+      patientId,
+      ranges.past.from,
+      ranges.past.to,
+    ],
+    queryFn: () =>
+      listAppointments({
+        patientId,
+        from: ranges.past.from,
+        to: ranges.past.to,
+      }),
+    enabled: open && patientId !== '',
+  });
+
+  const sortedUpcoming = useMemo(
+    () => sortAppointments(upcomingAppointments, 'asc'),
+    [upcomingAppointments]
+  );
+  const sortedPast = useMemo(
+    () => sortAppointments(pastAppointments, 'desc'),
+    [pastAppointments]
+  );
+
+  const dialogTitle = useMemo<ReactElement>(() => {
+    if (!patient) {
+      return <>Patient file</>;
+    }
+    return (
+      <span className="inline-flex items-center gap-3">
+        <span>
+          {patient.lastName.toUpperCase()}, {patient.firstName}
+        </span>
+        {patient.consentPending ? (
+          <Badge tone="warn">Consent pending</Badge>
+        ) : (
+          <Badge tone="ok">Consent registered</Badge>
+        )}
+      </span>
+    );
+  }, [patient]);
+
+  return (
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title={dialogTitle}
+      titleId="patient-file-title"
+      description={
+        patient
+          ? `${patient.documentType} ${patient.documentNumber} · ${calculateAge(
+              patient.birthDate
+            )} years`
+          : 'Read-only patient information and appointment history'
+      }
+      descriptionId="patient-file-description"
+      footer={
+        <>
+          <Button type="button" variant="secondary" onClick={onClose}>
+            Close
+          </Button>
+          <span className="ml-auto text-[12px] text-muted-2">
+            The patient file does not replace the medical record.
+          </span>
+        </>
+      }
+    >
+      <div className="grid grid-cols-1 gap-0 lg:grid-cols-[320px_1fr]">
+        <div className="border-b border-line bg-canvas px-5 py-4 lg:border-b-0 lg:border-r">
+          {isLoadingPatient ? (
+            <p className="text-[13px] text-muted-2">Loading patient details…</p>
+          ) : isPatientError ? (
+            <Alert>
+              {(
+                (
+                  patientError as
+                    | { response?: { data?: { message?: string } } }
+                    | undefined
+                )?.response?.data?.message ??
+                'Unable to load patient details. Please try again.'
+              )}
+            </Alert>
+          ) : patient ? (
+            <>
+              <section className="mb-5">
+                <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted">
+                  Personal data
+                </h3>
+                <DefinitionList
+                  items={[
+                    { term: 'Document type', definition: patient.documentType },
+                    {
+                      term: 'Document number',
+                      definition: (
+                        <span className="font-mono">
+                          {patient.documentNumber}
+                        </span>
+                      ),
+                    },
+                    {
+                      term: 'Birth date',
+                      definition: (
+                        <span className="font-mono">
+                          {new Date(patient.birthDate).toLocaleDateString(
+                            'en-GB',
+                            {
+                              day: '2-digit',
+                              month: '2-digit',
+                              year: 'numeric',
+                            }
+                          )}
+                        </span>
+                      ),
+                    },
+                    {
+                      term: 'Age',
+                      definition: `${calculateAge(patient.birthDate)} years`,
+                    },
+                    {
+                      term: 'Mobile',
+                      definition: (
+                        <span className="font-mono">
+                          {patient.contact.mobilePhone}
+                        </span>
+                      ),
+                    },
+                    ...(patient.contact.landlinePhone
+                      ? [
+                          {
+                            term: 'Landline',
+                            definition: (
+                              <span className="font-mono">
+                                {patient.contact.landlinePhone}
+                              </span>
+                            ) as ReactNode,
+                          },
+                        ]
+                      : []),
+                    ...(patient.contact.email
+                      ? [
+                          {
+                            term: 'Email',
+                            definition: patient.contact.email as ReactNode,
+                          },
+                        ]
+                      : []),
+                  ]}
+                />
+              </section>
+
+              <section>
+                <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted">
+                  Address
+                </h3>
+                <DefinitionList
+                  items={[
+                    { term: 'Street', definition: patient.address.street },
+                    {
+                      term: 'Number',
+                      definition: (
+                        <span className="font-mono">
+                          {patient.address.number}
+                        </span>
+                      ),
+                    },
+                    { term: 'City', definition: patient.address.city },
+                    { term: 'Province', definition: patient.address.province },
+                    {
+                      term: 'Postal code',
+                      definition: (
+                        <span className="font-mono">
+                          {patient.address.postalCode}
+                        </span>
+                      ),
+                    },
+                  ]}
+                />
+              </section>
+            </>
+          ) : null}
+        </div>
+
+        <div className="px-5 py-4">
+          <section className="mb-6">
+            <h3 className="mb-3 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-muted">
+              Upcoming appointments
+              {sortedUpcoming.length > 0 && (
+                <Badge tone="brand">{sortedUpcoming.length}</Badge>
+              )}
+            </h3>
+            {isUpcomingError && (
+              <Alert>
+                {(
+                  (
+                    upcomingError as
+                      | { response?: { data?: { message?: string } } }
+                      | undefined
+                  )?.response?.data?.message ??
+                  'Unable to load upcoming appointments. Please try again.'
+                )}
+              </Alert>
+            )}
+            {isLoadingUpcoming ? (
+              <p className="text-[13px] text-muted-2">Loading appointments…</p>
+            ) : sortedUpcoming.length === 0 && !isUpcomingError ? (
+              <p className="text-[13px] text-muted-2">No upcoming appointments</p>
+            ) : (
+              <AppointmentsTable
+                appointments={sortedUpcoming}
+                professionals={professionals}
+                mode="datetime"
+              />
+            )}
+          </section>
+
+          <section>
+            <h3 className="mb-3 text-[11px] font-semibold uppercase tracking-wide text-muted">
+              Previous attendances
+            </h3>
+            {isPastError && (
+              <Alert>
+                {(
+                  (
+                    pastError as
+                      | { response?: { data?: { message?: string } } }
+                      | undefined
+                  )?.response?.data?.message ??
+                  'Unable to load previous attendances. Please try again.'
+                )}
+              </Alert>
+            )}
+            {isLoadingPast ? (
+              <p className="text-[13px] text-muted-2">Loading attendances…</p>
+            ) : sortedPast.length === 0 && !isPastError ? (
+              <p className="text-[13px] text-muted-2">
+                No previous attendances
+              </p>
+            ) : (
+              <AppointmentsTable
+                appointments={sortedPast}
+                professionals={professionals}
+                mode="date"
+              />
+            )}
+          </section>
+        </div>
+      </div>
+    </Dialog>
+  );
+}
