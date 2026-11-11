@@ -180,7 +180,10 @@ export function PatientFileDialog({
     isError: isPatientError,
     error: patientError,
   } = useQuery({
-    queryKey: ['patients', patientId],
+    // Its own namespace on purpose: ['patients', x] belongs to the patients list, and with an
+    // empty search that key is ['patients', ''] — which this dialog used to read while no
+    // patient was selected, handing a list to code that expects one patient.
+    queryKey: ['patient', patientId],
     queryFn: () => getPatient(patientId),
     enabled: open && patientId !== '',
   });
@@ -239,7 +242,9 @@ export function PatientFileDialog({
   );
 
   const dialogTitle = useMemo<ReactElement>(() => {
-    if (!patient) {
+    // Reads through an optional chain: a cache entry with an unexpected shape must degrade to the
+    // plain title instead of taking the whole screen down.
+    if (!patient?.lastName) {
       return <>Patient file</>;
     }
     return (

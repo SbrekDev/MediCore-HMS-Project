@@ -1,9 +1,10 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { QueryClientProvider } from '@tanstack/react-query';
 import userEvent from '@testing-library/user-event';
 import { apiClient } from '../api/axios';
 import { SchedulingPage } from '../features/scheduling/pages/SchedulingPage';
-import { renderWithProviders } from './renderWithProviders';
+import { renderWithProviders, createTestQueryClient } from './renderWithProviders';
 import type { PatientDto } from '../features/patients/types';
 import type { ProfessionalDto, SpecialtyDto } from '../features/professionals/types';
 import type { AppointmentListItemDto, AvailabilityResponse } from '../features/booking/types';
@@ -278,5 +279,25 @@ describe('NewPatientDialog', () => {
     expect(
       screen.getByText(`${newPatient.lastName.toUpperCase()}, ${newPatient.firstName}`)
     ).toBeInTheDocument();
+  });
+});
+
+describe('query key isolation', () => {
+  it('does not read the patients list cache slot as the patient file', () => {
+    mockGetForBoard();
+
+    // Whoever visits the Patients screen first leaves its list cached under
+    // ['patients', search]; with an empty search that is ['patients', '']. The board mounts the
+    // file dialog with no patient selected, so it must not subscribe to that slot.
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryData(['patients', ''], [existingPatient]);
+
+    expect(() =>
+      render(
+        <QueryClientProvider client={queryClient}>
+          <SchedulingPage />
+        </QueryClientProvider>
+      )
+    ).not.toThrow();
   });
 });
