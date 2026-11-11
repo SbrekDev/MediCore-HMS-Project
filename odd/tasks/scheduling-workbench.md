@@ -14,7 +14,7 @@ Quoted verbatim from the user:
 - **S6** (one select, not two): "¿por que hay 2 seleccionables (turnera y practica)?" — there is no Turnera or Practica entity in the domain; only `Specialty` (with `DefaultDurationMinutes`) and `Professional`. The screen therefore has exactly one specialty selector.
 - **S7** (authorisation): "esta perfecto como base inicial, hacelo".
 
-Decision D1 (parent, 2026-11-10): UI copy stays in English, matching the existing shell and tests ("Today", "Booking", "Sign out"), and statuses reuse `frontend/src/components/appointmentStatus.ts` unchanged so the three existing screens keep one vocabulary. A full Spanish pass is a separate follow-up, not part of this feature.
+Decision D1 (parent, 2026-11-10): UI copy stays in English, matching the existing shell and tests ("Today", "Booking", "Sign out"), and statuses reuse `frontend/src/components/appointmentStatus.ts` unchanged so the three existing screens keep one vocabulary. A full Spanish pass is not planned: the human decided (L14) that the English copy is correct because this build is a demo.
 
 ## Tasks
 
@@ -51,3 +51,7 @@ L10: fixed a pre-existing defect the new-patient dialog would have inherited. Th
 L11: delivery strategy for the oversized slice. One branch and one pull request; review commit by commit, because each commit is a self-contained slice with its own tests and message: `15fa162` design and docs, `02176b4` shell rail, `b0f7d42` board, `d90392c` document-type fix, plus the closing commit carrying the dialogs, the new screen tests and the retirement of the vertical form. No slice is pushed or merged without the human's decision.
 
 L12: regression caught in T4's behaviour mapping and fixed as T5. The retired `BookingPage` let staff cancel and reschedule an existing appointment; the new board only created them, which violates spec S1 ("no es necesario sacar el dashborard ni las demas funciones"). `cancelAppointment` and `rescheduleAppointment` already existed and are allowed for reception staff, so T5 restores both on occupied rows: a two-step confirm for cancel, with the `isLateCancellation` penalty reported, and a pending-reschedule mode where the picked slot moves the appointment. Completion and no-show stay off the screen because the API restricts them to clinical staff while this route is reception-gated.
+
+L13 (human decision): the native review was dropped. The full candidate exceeded the reviewer context budget (`lens_context_budget_exceeded`), and a two-lens lineage (`review-e638b5afb9e06dbc`) was started over 21 files but never captured, so no review authority was burned and no verdict exists. The human judged the change not complex enough to justify splitting it into one lineage per commit. Consequence, stated plainly: this work is UNREVIEWED, not reviewed-clean. It rests on 106 passing tests, a clean build and manual verification of the shared surfaces.
+
+L14 (human decision): "no, la ui en ingles esta bien, es una demo" — the English interface is the intended state for this demo build, so no Spanish pass is scheduled and D1 stops being an open follow-up.
