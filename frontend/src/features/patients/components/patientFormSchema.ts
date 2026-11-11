@@ -7,7 +7,8 @@ export const DOCUMENT_TYPES: readonly DocumentType[] = [
   'DNI',
   'Pasaporte',
   'DNIExtranjero',
-  'LC/LE',
+  'LC',
+  'LE',
 ];
 
 const RESPONSIBLE_ID_PATTERN =

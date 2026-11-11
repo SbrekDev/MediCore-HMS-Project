@@ -28,7 +28,7 @@ function validValues(overrides: Record<string, unknown> = {}) {
 
 describe('patientFormSchema', () => {
   it('exposes one document-type list used by both the field and the schema', () => {
-    expect(DOCUMENT_TYPES).toEqual(['DNI', 'Pasaporte', 'DNIExtranjero', 'LC/LE']);
+    expect(DOCUMENT_TYPES).toEqual(['DNI', 'Pasaporte', 'DNIExtranjero', 'LC', 'LE']);
     expect(DOCUMENT_TYPES.every((type) => patientSchema.safeParse(validValues({ documentType: type })).success)).toBe(true);
   });
 
