@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { apiClient } from '../api/axios';
 import { SchedulingPage } from '../features/scheduling/pages/SchedulingPage';
@@ -104,6 +104,38 @@ function appointmentFixture(
     isLateCancellation: false,
     ...overrides,
   };
+}
+
+function mockPostForCancelReschedule(overrides: {
+  cancelResponse?: { id: string; status: string; isLateCancellation: boolean };
+  rescheduleResponse?: { id: string; start: string };
+  cancelError?: unknown;
+  rescheduleError?: unknown;
+} = {}) {
+  return vi.spyOn(apiClient, 'post').mockImplementation((url: string) => {
+    if (url === '/appointments/appt-1/cancel') {
+      if (overrides.cancelError) {
+        return Promise.reject(overrides.cancelError);
+      }
+      return Promise.resolve({
+        data:
+          overrides.cancelResponse ?? {
+            id: 'appt-1',
+            status: 'Cancelled',
+            isLateCancellation: false,
+          },
+      });
+    }
+    if (url === '/appointments/appt-1/reschedule') {
+      if (overrides.rescheduleError) {
+        return Promise.reject(overrides.rescheduleError);
+      }
+      return Promise.resolve({
+        data: overrides.rescheduleResponse ?? { id: 'appt-1', start: '2026-01-01T08:00:00-03:00' },
+      });
+    }
+    return Promise.reject(new Error(`Unexpected POST ${url}`));
+  });
 }
 
 function mockGetApis(overrides: {
@@ -302,5 +334,183 @@ describe('SchedulingBoard', () => {
     );
     expect(screen.getByText(/try a shorter or different term/i)).toBeInTheDocument();
     expect(input).toHaveValue('zzz');
+  });
+
+  it('cancel requires the confirmation step and only then calls the cancel endpoint', async () => {
+    const post = mockPostForCancelReschedule();
+    mockGetApis({ appointments: [appointmentFixture()] });
+    renderWithProviders(<SchedulingPage />);
+    const user = userEvent.setup();
+
+    await selectSpecialty(user);
+    await selectProfessional(user);
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument()
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(
+      screen.getByRole('button', { name: 'Confirm cancel' })
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Keep' })).toBeInTheDocument();
+    expect(post).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: 'Keep' }));
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    await user.click(screen.getByRole('button', { name: 'Confirm cancel' }));
+
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
+    expect(post).toHaveBeenCalledWith('/appointments/appt-1/cancel');
+  });
+
+  it('reports a late-cancellation penalty in the success feedback', async () => {
+    mockPostForCancelReschedule({
+      cancelResponse: {
+        id: 'appt-1',
+        status: 'Cancelled',
+        isLateCancellation: true,
+      },
+    });
+    mockGetApis({ appointments: [appointmentFixture()] });
+    renderWithProviders(<SchedulingPage />);
+    const user = userEvent.setup();
+
+    await selectSpecialty(user);
+    await selectProfessional(user);
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument()
+    );
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    await user.click(screen.getByRole('button', { name: 'Confirm cancel' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(/late-cancellation penalty/i);
+  });
+
+  it('sends the newly selected slot start for that appointment and leaves the duration alone', async () => {
+    const post = mockPostForCancelReschedule();
+    mockGetApis({ appointments: [appointmentFixture()] });
+    renderWithProviders(<SchedulingPage />);
+    const user = userEvent.setup();
+
+    await selectSpecialty(user);
+    await selectProfessional(user);
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Reschedule' })).toBeInTheDocument()
+    );
+    await user.click(screen.getByRole('button', { name: 'Reschedule' }));
+
+    expect(screen.getByText(/Rescheduling/i)).toBeInTheDocument();
+    const moveButton = screen.getByRole('button', { name: 'Move appointment' });
+    expect(moveButton).toBeDisabled();
+
+    await user.click(screen.getAllByRole('button', { name: 'Select' })[0]);
+    expect(moveButton).toBeEnabled();
+
+    await user.click(moveButton);
+
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
+    const [url, body] = post.mock.calls[0];
+    expect(url).toBe('/appointments/appt-1/reschedule');
+    expect(body).toMatchObject({
+      start: expect.stringMatching(
+        /^\d{4}-\d{2}-\d{2}T08:00:00[+-]\d{2}:\d{2}$/
+      ),
+    });
+    expect(body as Record<string, unknown>).not.toHaveProperty('durationMinutes');
+  });
+
+  it('shows the server message in an alert and keeps the appointment selected when cancel or reschedule fails', async () => {
+    const post = mockPostForCancelReschedule({
+      cancelError: {
+        response: {
+          status: 409,
+          data: {
+            code: 'Appointment.InvalidState',
+            message:
+              'The appointment is no longer in a state that allows this action.',
+          },
+        },
+      },
+      rescheduleError: {
+        response: {
+          status: 409,
+          data: {
+            code: 'Appointment.ProfessionalOverlap',
+            message:
+              'The professional already has an appointment overlapping the requested time range.',
+          },
+        },
+      },
+    });
+    mockGetApis({ appointments: [appointmentFixture()] });
+    renderWithProviders(<SchedulingPage />);
+    const user = userEvent.setup();
+
+    await selectSpecialty(user);
+    await selectProfessional(user);
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument()
+    );
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    await user.click(screen.getByRole('button', { name: 'Confirm cancel' }));
+
+    let alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(/no longer in a state/i);
+    expect(
+      screen.getByRole('button', { name: 'Confirm cancel' })
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Keep' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Keep' }));
+    await user.click(screen.getByRole('button', { name: 'Reschedule' }));
+
+    await waitFor(() =>
+      expect(screen.getByText(/Rescheduling/i)).toBeInTheDocument()
+    );
+    await user.click(screen.getAllByRole('button', { name: 'Select' })[0]);
+    await user.click(screen.getByRole('button', { name: 'Move appointment' }));
+
+    alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(/already has an appointment/i);
+    expect(screen.getByText(/Rescheduling/i)).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Move appointment' })
+    ).toBeInTheDocument();
+
+    expect(post).toHaveBeenCalledTimes(2);
+  });
+
+  it('offers neither cancel nor reschedule on a cancelled row', async () => {
+    mockGetApis({
+      appointments: [
+        appointmentFixture({ status: 'Confirmed' }),
+        appointmentFixture({
+          id: 'appt-cancelled',
+          status: 'Cancelled',
+          patientName: 'Maria Garcia',
+        }),
+      ],
+    });
+    renderWithProviders(<SchedulingPage />);
+    const user = userEvent.setup();
+
+    await selectSpecialty(user);
+    await selectProfessional(user);
+
+    const cancelledRow = screen.getByText('Maria Garcia').closest('tr');
+    expect(cancelledRow).toBeInTheDocument();
+    expect(
+      within(cancelledRow!).queryByRole('button', { name: 'Cancel' })
+    ).not.toBeInTheDocument();
+    expect(
+      within(cancelledRow!).queryByRole('button', { name: 'Reschedule' })
+    ).not.toBeInTheDocument();
   });
 });

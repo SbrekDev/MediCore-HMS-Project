@@ -19,9 +19,11 @@ import { getProfessionals, getSpecialties } from '../../professionals/api';
 import { getAgenda } from '../../agenda/api';
 import { searchPatients } from '../../patients/api';
 import {
+  cancelAppointment,
   createAppointment,
   getAvailability,
   listAppointments,
+  rescheduleAppointment,
 } from '../../booking/api';
 import { describeBookingError } from '../../booking/errors';
 import {
@@ -35,6 +37,7 @@ import { PatientFileDialog } from '../components/PatientFileDialog';
 import { NewPatientDialog } from '../components/NewPatientDialog';
 import type { SpecialtyDto, ProfessionalDto } from '../../professionals/types';
 import type { PatientDto } from '../../patients/types';
+import type { AppointmentListItemDto } from '../../booking/types';
 
 function toDateString(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
@@ -94,6 +97,9 @@ export function SchedulingPage(): ReactElement {
   const [selectedSlot, setSelectedSlot] = useState<Slot | null>(null);
   const [isSobreturno, setIsSobreturno] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [movingAppointment, setMovingAppointment] =
+    useState<AppointmentListItemDto | null>(null);
 
   const [newPatientDialogOpen, setNewPatientDialogOpen] = useState(false);
   const [patientFileDialogOpen, setPatientFileDialogOpen] = useState(false);
@@ -203,6 +209,7 @@ export function SchedulingPage(): ReactElement {
     mutationFn: createAppointment,
     onSuccess: () => {
       setServerError(null);
+      setSuccessMessage(null);
       setSelectedSlot(null);
       queryClient.invalidateQueries({
         queryKey: ['appointments', dateString, selectedProfessionalId],
@@ -212,10 +219,67 @@ export function SchedulingPage(): ReactElement {
       });
     },
     onError: (error) => {
+      setSuccessMessage(null);
       setServerError(
         describeBookingError(
           error,
           'Unable to save the appointment. Please try again.'
+        )
+      );
+    },
+  });
+
+  const cancel = useMutation({
+    mutationFn: cancelAppointment,
+    onSuccess: (data) => {
+      setServerError(null);
+      setSuccessMessage(
+        data.isLateCancellation
+          ? 'Appointment cancelled. A late-cancellation penalty applies.'
+          : 'Appointment cancelled.'
+      );
+      queryClient.invalidateQueries({
+        queryKey: ['appointments', dateString, selectedProfessionalId],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ['availability', selectedProfessionalId, dateString],
+      });
+    },
+    onError: (error) => {
+      setSuccessMessage(null);
+      setServerError(
+        describeBookingError(
+          error,
+          errorMessage(error, 'Unable to cancel the appointment. Please try again.')
+        )
+      );
+    },
+  });
+
+  const reschedule = useMutation({
+    mutationFn: ({ id, start }: { id: string; start: string }) =>
+      rescheduleAppointment(id, { start }),
+    onSuccess: () => {
+      setServerError(null);
+      setSuccessMessage('Appointment rescheduled.');
+      setMovingAppointment(null);
+      setSelectedSlot(null);
+      queryClient.invalidateQueries({
+        queryKey: ['appointments', dateString, selectedProfessionalId],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ['availability', selectedProfessionalId, dateString],
+      });
+    },
+    onError: (error) => {
+      setSuccessMessage(null);
+      setServerError(
+        describeBookingError(
+          error,
+          errorMessage(
+            error,
+            'Unable to reschedule the appointment. Please try again.'
+          )
         )
       );
     },
@@ -227,19 +291,33 @@ export function SchedulingPage(): ReactElement {
     selectedSpecialtyId !== '' &&
     selectedProfessionalId !== '';
 
+  const isRescheduling = movingAppointment !== null;
+
   const actionHint = useMemo(() => {
+    if (isRescheduling) {
+      return selectedSlot === null
+        ? 'Select a new time slot'
+        : 'Ready to move';
+    }
     if (selectedProfessionalId === '') return 'Select a professional';
     if (selectedSpecialtyId === '') return 'Select a specialty';
     if (selectedPatient === null) return 'Select a patient';
     if (selectedSlot === null) return 'Select a time slot';
     return 'Ready to book';
-  }, [selectedPatient, selectedSlot, selectedSpecialtyId, selectedProfessionalId]);
+  }, [
+    isRescheduling,
+    selectedPatient,
+    selectedSlot,
+    selectedSpecialtyId,
+    selectedProfessionalId,
+  ]);
 
   function handleSelectProfessional(id: string): void {
     setSelectedProfessionalId((current) => {
       const next = current === id ? '' : id;
       if (next !== current) {
         setSelectedSlot(null);
+        setMovingAppointment(null);
       }
       return next;
     });
@@ -248,6 +326,7 @@ export function SchedulingPage(): ReactElement {
   function handleSelectDate(date: Date): void {
     setSelectedDate(date);
     setSelectedSlot(null);
+    setMovingAppointment(null);
   }
 
   function handleSelectPatient(patient: PatientDto): void {
@@ -266,9 +345,34 @@ export function SchedulingPage(): ReactElement {
     });
   }
 
+  function handleCancelAppointment(id: string): void {
+    cancel.mutate(id);
+  }
+
+  function handleStartReschedule(appointment: AppointmentListItemDto): void {
+    setMovingAppointment(appointment);
+    setSelectedSlot(null);
+    setServerError(null);
+    setSuccessMessage(null);
+  }
+
+  function handleReschedule(): void {
+    if (!movingAppointment || !selectedSlot) return;
+    reschedule.mutate({
+      id: movingAppointment.id,
+      start: toLocalInstantString(selectedSlot.start),
+    });
+  }
+
+  function handleClearReschedule(): void {
+    setMovingAppointment(null);
+    setSelectedSlot(null);
+  }
+
   return (
     <div data-testid="scheduling-page" className="flex h-full flex-col gap-4">
       {serverError && <Alert>{serverError}</Alert>}
+      {successMessage && <Alert tone="info">{successMessage}</Alert>}
 
       <div className="grid min-h-0 flex-1 grid-cols-[390px_1fr] gap-4">
         {/* Left panel: context and availability */}
@@ -582,32 +686,59 @@ export function SchedulingPage(): ReactElement {
               selectedSlot={selectedSlot}
               onSelectSlot={setSelectedSlot}
               isLoading={isLoadingAvailability || isLoadingAppointments}
+              movingAppointmentId={movingAppointment?.id}
+              onCancelAppointment={handleCancelAppointment}
+              onRescheduleAppointment={handleStartReschedule}
+              isCancelPending={cancel.isPending}
+              isReschedulePending={reschedule.isPending}
             />
           </div>
 
           {/* Action bar */}
           <div className="flex flex-wrap items-center gap-3 border-t border-line bg-card px-4 py-3">
+            {movingAppointment && (
+              <span className="text-[13px] font-semibold text-text">
+                Rescheduling {movingAppointment.patientName}
+              </span>
+            )}
+
             <Button
               type="button"
               variant="primary"
-              disabled={!canBook || book.isPending}
-              onClick={handleBook}
+              disabled={
+                isRescheduling
+                  ? !selectedSlot || reschedule.isPending
+                  : !canBook || book.isPending
+              }
+              onClick={isRescheduling ? handleReschedule : handleBook}
             >
-              Save appointment
+              {isRescheduling ? 'Move appointment' : 'Save appointment'}
             </Button>
 
-            <span className="text-[12px] text-muted">
-              {selectedSpecialty
-                ? `${durationMinutes} min · ${selectedSpecialty.name} default`
-                : 'Duration comes from the specialty'}
-            </span>
+            {isRescheduling ? (
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={handleClearReschedule}
+              >
+                Clear
+              </Button>
+            ) : (
+              <>
+                <span className="text-[12px] text-muted">
+                  {selectedSpecialty
+                    ? `${durationMinutes} min · ${selectedSpecialty.name} default`
+                    : 'Duration comes from the specialty'}
+                </span>
 
-            <Checkbox
-              id="scheduling-sobreturno"
-              label="Sobreturno"
-              checked={isSobreturno}
-              onChange={(event) => setIsSobreturno(event.target.checked)}
-            />
+                <Checkbox
+                  id="scheduling-sobreturno"
+                  label="Sobreturno"
+                  checked={isSobreturno}
+                  onChange={(event) => setIsSobreturno(event.target.checked)}
+                />
+              </>
+            )}
 
             <span className="ml-auto text-[12px] text-muted-2">{actionHint}</span>
           </div>

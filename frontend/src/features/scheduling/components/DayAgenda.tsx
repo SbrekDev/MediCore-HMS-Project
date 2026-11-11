@@ -1,4 +1,4 @@
-import { useMemo, type ReactElement } from 'react';
+import { useMemo, useState, type ReactElement } from 'react';
 import { Badge, Button, EmptyState } from '../../../components/ui';
 import { statusLabel, statusTone } from '../../../components/appointmentStatus';
 import { pad } from '../../booking/components/bookingSchema';
@@ -21,6 +21,11 @@ interface DayAgendaProps {
   selectedSlot: Slot | null;
   onSelectSlot: (slot: Slot) => void;
   isLoading: boolean;
+  movingAppointmentId?: string;
+  onCancelAppointment: (id: string) => void;
+  onRescheduleAppointment: (appointment: AppointmentListItemDto) => void;
+  isCancelPending?: boolean;
+  isReschedulePending?: boolean;
 }
 
 function formatTime(date: Date): string {
@@ -56,7 +61,14 @@ export function DayAgenda({
   selectedSlot,
   onSelectSlot,
   isLoading,
+  movingAppointmentId,
+  onCancelAppointment,
+  onRescheduleAppointment,
+  isCancelPending,
+  isReschedulePending,
 }: DayAgendaProps): ReactElement {
+  const [confirmingCancelId, setConfirmingCancelId] = useState<string | null>(null);
+
   const dayStart = useMemo(
     () =>
       new Date(
@@ -183,7 +195,7 @@ export function DayAgenda({
                 <th className="w-14 px-4 py-2">Dur.</th>
                 <th className="px-4 py-2">Patient</th>
                 <th className="w-36 px-4 py-2">Status</th>
-                <th className="w-24 px-4 py-2">Action</th>
+                <th className="w-28 px-4 py-2">Action</th>
               </tr>
             </thead>
             <tbody>
@@ -232,8 +244,62 @@ export function DayAgenda({
                         <Badge tone="ok">Free</Badge>
                       )}
                     </td>
-                    <td className="px-4 py-2">
-                      {!row.appointment && (
+                    <td className="w-28 px-4 py-2">
+                      {row.appointment ? (
+                        row.appointment.status !== 'Cancelled' ? (
+                          <div className="flex flex-col gap-1">
+                            {confirmingCancelId === row.appointment.id ? (
+                              <>
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="danger"
+                                  disabled={isCancelPending}
+                                  onClick={() =>
+                                    onCancelAppointment(row.appointment!.id)
+                                  }
+                                >
+                                  Confirm cancel
+                                </Button>
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="secondary"
+                                  disabled={isCancelPending}
+                                  onClick={() => setConfirmingCancelId(null)}
+                                >
+                                  Keep
+                                </Button>
+                              </>
+                            ) : (
+                              <>
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="secondary"
+                                  disabled={isCancelPending || isReschedulePending}
+                                  onClick={() =>
+                                    setConfirmingCancelId(row.appointment!.id)
+                                  }
+                                >
+                                  Cancel
+                                </Button>
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="secondary"
+                                  disabled={isCancelPending || isReschedulePending}
+                                  onClick={() =>
+                                    onRescheduleAppointment(row.appointment!)
+                                  }
+                                >
+                                  Reschedule
+                                </Button>
+                              </>
+                            )}
+                          </div>
+                        ) : null
+                      ) : (
                         <Button
                           type="button"
                           size="sm"
@@ -241,7 +307,11 @@ export function DayAgenda({
                           onClick={() => onSelectSlot(row)}
                           aria-pressed={isSelected}
                         >
-                          {isSelected ? 'Selected' : 'Schedule'}
+                          {isSelected
+                            ? 'Selected'
+                            : movingAppointmentId
+                              ? 'Select'
+                              : 'Schedule'}
                         </Button>
                       )}
                     </td>

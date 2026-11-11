@@ -24,6 +24,7 @@ Decision D1 (parent, 2026-11-10): UI copy stays in English, matching the existin
 | T2 | S2, S3, S6 | worker | Scheduling board at `/booking`: specialty, professionals, calendar, exceptions, patient search, day agenda, action bar |
 | T3 | S4, S5 | worker | Patient file dialog and new-patient dialog, wired to the board |
 | T4 | S2-S6 | parent | Remove the retired vertical booking form and its exclusive tests; add screen tests |
+| T5 | S1 | worker | Restore cancel and reschedule on the day agenda, which the retired form offered and the first board cut |
 
 ## Log
 
@@ -38,3 +39,15 @@ L4 (verbatim): "que abra un modal, con respecto a lo demas, trata de poner lo qu
 L5: API audit performed (see `design/call-center-scheduling/design.json` brief). Removed from the design because the API cannot supply them: plan/coverage, account number, medical-record number, "internal patient", convenio per appointment, agenda prose observations, per-professional specialty name. Availability returns windows, not slots; slots are derived in the client from windows plus the day's appointments.
 
 L6 (verbatim): "esta perfecto como base inicial, hacelo" — implementation authorised on branch `feat/scheduling-workbench`.
+
+L7: delivery slices recorded. S1 `15fa162` design boards, design-system refresh and this document. S2 `02176b4` shell rail. S3 `b0f7d42` scheduling board. Cumulative 2986 authored lines, past the ~400-line slice guidance; the excess is design HTML, which is not reviewable code. Remaining work ships as two further slices: T3 dialogs, T4 retirement plus tests.
+
+L8: `CreateAppointmentRequest` and `BookAppointment.Command` carry no duration — the server derives it from the specialty. The board therefore no longer offers a duration field; it projects the specialty default and says so. Changing duration per appointment is a backend change, not a UI one.
+
+L9 (deviations accepted inside T3): the patient file renders only readable data, so it has no coverage section (that endpoint is write-only) and no consent mutation button (`ConsentPending` is read-only in `PatientDto`). A patient under 18 blocks the new-patient submit with an explicit message instead of a fake responsible picker, because `CreatePatient` requires a real `ResponsiblePatientId`.
+
+L10: fixed a pre-existing defect the new-patient dialog would have inherited. The frontend typed a single `'LC/LE'` document type and posted it verbatim, while `CreatePatient.IsValidDocumentType` only accepts `"LC"` and `"LE"` — choosing that option in the existing Patients screen returned `Patient.InvalidDocumentType`. `DocumentType`, `DOCUMENT_TYPES`, the dialog options and the schema test now carry `LC` and `LE` separately, which repairs the Patients screen and the new dialog together.
+
+L11: delivery strategy for the oversized slice. One branch and one pull request; review commit by commit, because each commit is a self-contained slice with its own tests and message: `15fa162` design and docs, `02176b4` shell rail, `b0f7d42` board, `d90392c` document-type fix, plus the closing commit carrying the dialogs, the new screen tests and the retirement of the vertical form. No slice is pushed or merged without the human's decision.
+
+L12: regression caught in T4's behaviour mapping and fixed as T5. The retired `BookingPage` let staff cancel and reschedule an existing appointment; the new board only created them, which violates spec S1 ("no es necesario sacar el dashborard ni las demas funciones"). `cancelAppointment` and `rescheduleAppointment` already existed and are allowed for reception staff, so T5 restores both on occupied rows: a two-step confirm for cancel, with the `isLateCancellation` penalty reported, and a pending-reschedule mode where the picked slot moves the appointment. Completion and no-show stay off the screen because the API restricts them to clinical staff while this route is reception-gated.
