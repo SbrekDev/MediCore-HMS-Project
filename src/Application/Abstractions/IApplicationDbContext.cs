@@ -15,6 +15,7 @@ public interface IApplicationDbContext
     DbSet<Agenda> Agendas { get; }
     DbSet<AvailabilityBlock> AvailabilityBlocks { get; }
     DbSet<AgendaException> AgendaExceptions { get; }
+    DbSet<AgendaBookingRule> AgendaBookingRules { get; }
     DbSet<Appointment> Appointments { get; }
 
     Task<IDbContextTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default);

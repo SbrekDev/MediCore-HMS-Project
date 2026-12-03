@@ -24,7 +24,8 @@ public static class AgendaEndpoints
                         Enum.Parse<DayOfWeek>(b.DayOfWeek, true),
                         TimeOnly.Parse(b.Start),
                         TimeOnly.Parse(b.End))).ToList(),
-                    request.BookingNotes),
+                    request.BookingNotes,
+                    MapRules(request.Rules)),
                 cancellationToken);
 
             return result.IsSuccess
@@ -102,6 +103,22 @@ public static class AgendaEndpoints
         return string.IsNullOrWhiteSpace(value) ? null : TimeOnly.Parse(value);
     }
 
+    private static List<UpdateAgenda.AgendaBookingRuleRequest>? MapRules(
+        IReadOnlyList<AgendaBookingRuleInput>? rules)
+    {
+        if (rules is null || rules.Count == 0)
+        {
+            return null;
+        }
+
+        return rules.Select(r => new UpdateAgenda.AgendaBookingRuleRequest(
+            r.RuleType,
+            r.InsurerId,
+            r.MaxPerDay,
+            ParseOptionalTime(r.StartTime),
+            ParseOptionalTime(r.EndTime))).ToList();
+    }
+
     private static IResult MapErrorResult(string code, string message)
     {
         return code switch
@@ -116,6 +133,17 @@ public static class AgendaEndpoints
 
 public sealed record AvailabilityBlockRequest(string DayOfWeek, string Start, string End);
 
-public sealed record UpdateAgendaRequest(int MaxSobreturnosPerDay, IReadOnlyList<AvailabilityBlockRequest> Blocks, string? BookingNotes = null);
+public sealed record UpdateAgendaRequest(
+    int MaxSobreturnosPerDay,
+    IReadOnlyList<AvailabilityBlockRequest> Blocks,
+    string? BookingNotes = null,
+    IReadOnlyList<AgendaBookingRuleInput>? Rules = null);
+
+public sealed record AgendaBookingRuleInput(
+    string RuleType,
+    Guid? InsurerId,
+    int? MaxPerDay,
+    string? StartTime,
+    string? EndTime);
 
 public sealed record CreateAgendaExceptionRequest(string Date, string? Start, string? End, string Reason);

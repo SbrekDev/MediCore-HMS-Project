@@ -11,12 +11,21 @@ public static class GetAgenda
 
     public sealed record AgendaExceptionDto(Guid Id, string Date, string? Start, string? End, string Reason);
 
+    public sealed record AgendaBookingRuleDto(
+        Guid Id,
+        string RuleType,
+        Guid? InsurerId,
+        int? MaxPerDay,
+        string? StartTime,
+        string? EndTime);
+
     public sealed record AgendaResponse(
         Guid ProfessionalId,
         int MaxSobreturnosPerDay,
         IReadOnlyList<AvailabilityBlockDto> Blocks,
         IReadOnlyList<AgendaExceptionDto> Exceptions,
-        string? BookingNotes = null);
+        string? BookingNotes = null,
+        IReadOnlyList<AgendaBookingRuleDto>? Rules = null);
 
     public sealed record Query(Guid ProfessionalId);
 
@@ -79,12 +88,26 @@ public static class GetAgenda
                     b.End.ToString("HH:mm")))
                 .ToList();
 
+            var rules = await _context.AgendaBookingRules
+                .AsNoTracking()
+                .Where(r => r.AgendaId == agenda.Id)
+                .OrderBy(r => r.RuleType)
+                .Select(r => new AgendaBookingRuleDto(
+                    r.Id,
+                    r.RuleType.ToString(),
+                    r.InsurerId,
+                    r.MaxPerDay,
+                    r.StartTime.HasValue ? r.StartTime.Value.ToString("HH:mm") : null,
+                    r.EndTime.HasValue ? r.EndTime.Value.ToString("HH:mm") : null))
+                .ToListAsync(cancellationToken);
+
             return Result<AgendaResponse>.Success(new AgendaResponse(
                 query.ProfessionalId,
                 agenda.MaxSobreturnosPerDay,
                 blocks,
                 exceptions,
-                agenda.BookingNotes));
+                agenda.BookingNotes,
+                rules));
         }
     }
 }

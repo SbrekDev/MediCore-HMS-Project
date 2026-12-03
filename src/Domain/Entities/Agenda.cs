@@ -23,6 +23,8 @@ public class Agenda : AuditableEntity<Guid>
 
     public ICollection<AvailabilityBlock> Blocks { get; set; } = new List<AvailabilityBlock>();
 
+    public ICollection<AgendaBookingRule> Rules { get; set; } = new List<AgendaBookingRule>();
+
     public bool CanAddSobreturno(int currentSobreturnosCount)
     {
         return currentSobreturnosCount < MaxSobreturnosPerDay;

@@ -60,6 +60,49 @@ namespace MediCore.Infrastructure.Persistence.Migrations
                     b.ToTable("Agendas", (string)null);
                 });
 
+            modelBuilder.Entity("MediCore.Domain.Entities.AgendaBookingRule", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("AgendaId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<TimeOnly?>("EndTime")
+                        .HasColumnType("time");
+
+                    b.Property<Guid?>("InsurerId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int?>("MaxPerDay")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("ModifiedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("ModifiedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("RuleType")
+                        .HasColumnType("int");
+
+                    b.Property<TimeOnly?>("StartTime")
+                        .HasColumnType("time");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AgendaId");
+
+                    b.ToTable("AgendaBookingRules");
+                });
+
             modelBuilder.Entity("MediCore.Domain.Entities.AgendaException", b =>
                 {
                     b.Property<Guid>("Id")
@@ -740,6 +783,15 @@ namespace MediCore.Infrastructure.Persistence.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("MediCore.Domain.Entities.AgendaBookingRule", b =>
+                {
+                    b.HasOne("MediCore.Domain.Entities.Agenda", null)
+                        .WithMany("Rules")
+                        .HasForeignKey("AgendaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("MediCore.Domain.Entities.AgendaException", b =>
                 {
                     b.HasOne("MediCore.Domain.Entities.Agenda", null)
@@ -965,6 +1017,8 @@ namespace MediCore.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("MediCore.Domain.Entities.Agenda", b =>
                 {
                     b.Navigation("Blocks");
+
+                    b.Navigation("Rules");
                 });
 
             modelBuilder.Entity("MediCore.Domain.Entities.Patient", b =>

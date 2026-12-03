@@ -29,5 +29,10 @@ public class AgendaConfiguration : IEntityTypeConfiguration<Agenda>
             .WithOne()
             .HasForeignKey(b => b.AgendaId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        builder.HasMany(a => a.Rules)
+            .WithOne()
+            .HasForeignKey(r => r.AgendaId)
+            .OnDelete(DeleteBehavior.Cascade);
     }
 }
