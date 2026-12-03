@@ -36,9 +36,13 @@ import { MonthCalendar } from '../components/MonthCalendar';
 import { DayAgenda, type Slot } from '../components/DayAgenda';
 import { PatientFileDialog } from '../components/PatientFileDialog';
 import { NewPatientDialog } from '../components/NewPatientDialog';
+import { useSession } from '../../../auth/session';
 import type { SpecialtyDto, ProfessionalDto } from '../../professionals/types';
 import type { PatientDto } from '../../patients/types';
-import type { AppointmentListItemDto } from '../../booking/types';
+import type {
+  AppointmentListItemDto,
+  CreateAppointmentRequest,
+} from '../../booking/types';
 
 function toDateString(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
@@ -88,6 +92,8 @@ function SearchIcon({ className }: { className?: string }): ReactElement {
 
 export function SchedulingPage(): ReactElement {
   const queryClient = useQueryClient();
+  const session = useSession();
+  const isAdmin = session?.roles.includes('Admin') ?? false;
   const [selectedSpecialtyId, setSelectedSpecialtyId] = useState('');
   const [selectedProfessionalId, setSelectedProfessionalId] = useState('');
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
@@ -99,6 +105,10 @@ export function SchedulingPage(): ReactElement {
   const [selectedSlot, setSelectedSlot] = useState<Slot | null>(null);
   const [isSobreturno, setIsSobreturno] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
+  const [bookingWarning, setBookingWarning] = useState<{
+    request: CreateAppointmentRequest;
+    message: string;
+  } | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [movingAppointment, setMovingAppointment] =
     useState<AppointmentListItemDto | null>(null);
@@ -216,6 +226,7 @@ export function SchedulingPage(): ReactElement {
     mutationFn: createAppointment,
     onSuccess: () => {
       setServerError(null);
+      setBookingWarning(null);
       setSuccessMessage(null);
       setSelectedSlot(null);
       queryClient.invalidateQueries({
@@ -225,14 +236,28 @@ export function SchedulingPage(): ReactElement {
         queryKey: ['availability', selectedProfessionalId, dateString],
       });
     },
-    onError: (error) => {
+    onError: (error, request) => {
       setSuccessMessage(null);
-      setServerError(
-        describeBookingError(
-          error,
-          'Unable to save the appointment. Please try again.'
-        )
+      const message = describeBookingError(
+        error,
+        'Unable to save the appointment. Please try again.'
       );
+      const response = (error as {
+        response?: { status?: number; data?: { code?: string } };
+      } | undefined)?.response;
+
+      if (
+        isAdmin &&
+        response?.status === 409 &&
+        response.data?.code === 'Appointment.InsurerDailyCapExceeded'
+      ) {
+        setServerError(null);
+        setBookingWarning({ request, message });
+        return;
+      }
+
+      setBookingWarning(null);
+      setServerError(message);
     },
   });
 
@@ -344,6 +369,8 @@ export function SchedulingPage(): ReactElement {
 
   function handleBook(): void {
     if (!canBook || !selectedSlot || !selectedPatient) return;
+    setServerError(null);
+    setBookingWarning(null);
     book.mutate({
       patientId: selectedPatient.id,
       professionalId: selectedProfessionalId,
@@ -351,7 +378,16 @@ export function SchedulingPage(): ReactElement {
       start: toLocalInstantString(selectedSlot.start),
       isSobreturno,
       insurerId: selectedInsurerId === '' ? null : selectedInsurerId,
+      overrideBookingRules: false,
     });
+  }
+
+  function handleBookWithOverride(): void {
+    if (!bookingWarning || book.isPending) return;
+    setServerError(null);
+    const request = bookingWarning.request;
+    setBookingWarning(null);
+    book.mutate({ ...request, overrideBookingRules: true });
   }
 
   function handleCancelAppointment(id: string): void {
@@ -381,6 +417,22 @@ export function SchedulingPage(): ReactElement {
   return (
     <div data-testid="scheduling-page" className="flex h-full flex-col gap-4">
       {serverError && <Alert>{serverError}</Alert>}
+      {bookingWarning && (
+        <Alert>
+          <span className="flex flex-wrap items-center gap-3">
+            <span className="flex-1">{bookingWarning.message}</span>
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              disabled={book.isPending}
+              onClick={handleBookWithOverride}
+            >
+              Book anyway
+            </Button>
+          </span>
+        </Alert>
+      )}
       {successMessage && <Alert tone="info">{successMessage}</Alert>}
 
       <div className="grid min-h-0 flex-1 grid-cols-[390px_1fr] gap-4">

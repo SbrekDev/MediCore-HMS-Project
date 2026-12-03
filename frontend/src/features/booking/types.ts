@@ -32,6 +32,7 @@ export interface CreateAppointmentRequest {
   start: string;
   isSobreturno: boolean;
   insurerId?: string | null;
+  overrideBookingRules?: boolean;
 }
 
 export interface RescheduleAppointmentRequest {

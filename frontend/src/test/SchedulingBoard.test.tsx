@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { apiClient } from '../api/axios';
 import { SchedulingPage } from '../features/scheduling/pages/SchedulingPage';
@@ -11,6 +11,7 @@ import type {
   AvailabilityResponse,
 } from '../features/booking/types';
 import type { AgendaDto } from '../features/agenda/types';
+import { sessionStore } from '../auth/session';
 
 const professional: ProfessionalDto = {
   id: 'prof-1',
@@ -217,6 +218,7 @@ async function searchAndSelectPatient(user: ReturnType<typeof userEvent.setup>):
 describe('SchedulingBoard', () => {
   afterEach(() => {
     vi.restoreAllMocks();
+    act(() => sessionStore.clear());
   });
 
   it('shows the professional observaciones so the booking agent can read them', async () => {
@@ -354,6 +356,88 @@ describe('SchedulingBoard', () => {
     const [url, body] = post.mock.calls[0];
     expect(url).toBe('/appointments');
     expect(body).toMatchObject({ insurerId: null });
+  });
+
+  it('lets an admin confirm the insurer cap warning with an override for the same booking', async () => {
+    sessionStore.set({
+      accessToken: 'token',
+      userId: 'admin-1',
+      email: 'admin@example.com',
+      roles: ['Admin'],
+    });
+    const post = vi.spyOn(apiClient, 'post')
+      .mockRejectedValueOnce({
+        response: {
+          status: 409,
+          data: {
+            code: 'Appointment.InsurerDailyCapExceeded',
+            message: 'The insurer daily cap of 1 for this professional and day has been reached.',
+          },
+        },
+      })
+      .mockResolvedValueOnce({ data: { id: 'appt-new' } });
+    mockGetApis();
+    renderWithProviders(<SchedulingPage />);
+    const user = userEvent.setup();
+
+    await selectSpecialty(user);
+    await selectProfessional(user);
+    await searchAndSelectPatient(user);
+    await user.selectOptions(screen.getByLabelText('Coverage'), 'ins-1');
+    await user.click(screen.getAllByRole('button', { name: 'Schedule' })[0]);
+    await user.click(screen.getByRole('button', { name: /save appointment/i }));
+
+    const warning = await screen.findByRole('alert');
+    expect(warning).toHaveTextContent(/daily cap/i);
+    await user.click(screen.getByRole('button', { name: 'Book anyway' }));
+
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(2));
+    const firstBody = post.mock.calls[0][1] as Record<string, unknown>;
+    const secondBody = post.mock.calls[1][1] as Record<string, unknown>;
+    expect(firstBody).toMatchObject({
+      patientId: patient.id,
+      professionalId: professional.id,
+      insurerId: 'ins-1',
+      overrideBookingRules: false,
+    });
+    expect(secondBody).toEqual({
+      ...firstBody,
+      overrideBookingRules: true,
+    });
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Book anyway' })).not.toBeInTheDocument()
+    );
+  });
+
+  it('shows the insurer cap rejection to a receptionist without an override action', async () => {
+    sessionStore.set({
+      accessToken: 'token',
+      userId: 'reception-1',
+      email: 'reception@example.com',
+      roles: ['Receptionist'],
+    });
+    vi.spyOn(apiClient, 'post').mockRejectedValue({
+      response: {
+        status: 409,
+        data: {
+          code: 'Appointment.InsurerDailyCapExceeded',
+          message: 'The insurer daily cap of 1 for this professional and day has been reached.',
+        },
+      },
+    });
+    mockGetApis();
+    renderWithProviders(<SchedulingPage />);
+    const user = userEvent.setup();
+
+    await selectSpecialty(user);
+    await selectProfessional(user);
+    await searchAndSelectPatient(user);
+    await user.click(screen.getAllByRole('button', { name: 'Schedule' })[0]);
+    await user.click(screen.getByRole('button', { name: /save appointment/i }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(/daily cap/i);
+    expect(screen.queryByRole('button', { name: 'Book anyway' })).not.toBeInTheDocument();
   });
 
   it('surfaces the server message in an alert when booking fails', async () => {

@@ -24,7 +24,8 @@ public static class AppointmentEndpoints
                     request.SpecialtyId,
                     request.Start,
                     request.IsSobreturno,
-                    request.InsurerId),
+                    request.InsurerId,
+                    request.OverrideBookingRules),
                 cancellationToken);
 
             return result.IsSuccess
@@ -195,6 +196,9 @@ public static class AppointmentEndpoints
             "Appointment.ProfessionalOverlap" => Results.Conflict(new { code, message }),
             "Appointment.PatientOverlap" => Results.Conflict(new { code, message }),
             "Appointment.InvalidState" => Results.Conflict(new { code, message }),
+            "Appointment.InsurerDailyCapExceeded" => Results.Conflict(new { code, message }),
+            "Appointment.SobreturnoCapExceeded" => Results.Conflict(new { code, message }),
+            "Appointment.SobreturnoWithinNormalCapacity" => Results.Conflict(new { code, message }),
             "Appointment.NotFound" => Results.NotFound(new { code, message }),
             "Appointment.SobreturnoNotAuthorized" => Results.Json(new { code, message }, statusCode: StatusCodes.Status403Forbidden),
             "Appointment.NotOwner" => Results.Json(new { code, message }, statusCode: StatusCodes.Status403Forbidden),
@@ -212,6 +216,7 @@ public sealed record CreateAppointmentRequest(
     Guid SpecialtyId,
     DateTimeOffset Start,
     bool IsSobreturno = false,
-    Guid? InsurerId = null);
+    Guid? InsurerId = null,
+    bool OverrideBookingRules = false);
 
 public sealed record RescheduleAppointmentRequest(DateTimeOffset Start);

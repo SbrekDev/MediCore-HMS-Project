@@ -16,7 +16,8 @@ public static class BookAppointment
         Guid SpecialtyId,
         DateTimeOffset Start,
         bool IsSobreturno = false,
-        Guid? InsurerId = null);
+        Guid? InsurerId = null,
+        bool OverrideBookingRules = false);
 
     public sealed class Handler
     {
@@ -102,6 +103,7 @@ public static class BookAppointment
 
                 var agenda = await _context.Agendas
                     .Include(a => a.Blocks)
+                    .Include(a => a.Rules)
                     .FirstOrDefaultAsync(a => a.ProfessionalId == command.ProfessionalId, cancellationToken);
 
                 var exceptions = agenda is null
@@ -162,6 +164,38 @@ public static class BookAppointment
                 if (scheduleResult.IsFailure)
                 {
                     return Result<Guid>.Failure(scheduleResult.Error);
+                }
+
+                var insurerDailyCap = command.InsurerId.HasValue
+                    ? agenda?.Rules
+                        .Where(r =>
+                            r.RuleType == AgendaBookingRuleType.InsurerDailyCap &&
+                            r.InsurerId == command.InsurerId.Value)
+                        .Select(r => r.MaxPerDay)
+                        .Min()
+                    : null;
+
+                if (insurerDailyCap.HasValue)
+                {
+                    // The professional row is locked for the whole transaction. Counting here
+                    // keeps two simultaneous bookings from both consuming the last cap slot.
+                    var insurerAppointmentCount = await _context.Appointments.CountAsync(
+                        a =>
+                            a.ProfessionalId == command.ProfessionalId &&
+                            a.InsurerId == command.InsurerId.Value &&
+                            a.StartDateTime >= dayStart &&
+                            a.StartDateTime < dayEnd &&
+                            a.Status != AppointmentStatus.Cancelled,
+                        cancellationToken);
+
+                    var canOverride = command.OverrideBookingRules &&
+                                      _currentUserService.Roles.Contains("Admin");
+                    if (insurerAppointmentCount >= insurerDailyCap.Value && !canOverride)
+                    {
+                        return Result<Guid>.Failure(DomainError.Conflict(
+                            "Appointment.InsurerDailyCapExceeded",
+                            $"The insurer daily cap of {insurerDailyCap.Value} for this professional and day has been reached."));
+                    }
                 }
 
                 var now = _timeProvider.GetUtcNow();

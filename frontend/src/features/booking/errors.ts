@@ -20,6 +20,10 @@ export function describeBookingError(error: unknown, fallback: string): string {
     return 'You are not authorized to book a sobreturno.';
   }
 
+  if (status === 409 && code === 'Appointment.InsurerDailyCapExceeded') {
+    return 'The insurer daily cap for this professional and day has been reached.';
+  }
+
   if (status === 409 && code === 'Appointment.SobreturnoCapExceeded') {
     return 'The daily sobreturno cap has been reached.';
   }
