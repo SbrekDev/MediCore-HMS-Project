@@ -187,6 +187,34 @@ public class AppointmentEndpointTests : IntegrationTestBase
         appointments.Select(a => a.PatientId).Should().BeEquivalentTo([firstPatientId, secondPatientId]);
     }
 
+    [Fact]
+    public async Task Post_appointment_with_override_flag_below_cap_rejects_receptionist_without_mutating_state()
+    {
+        Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
+
+        var (client, adminToken, professionalId, patientId) = await SeedScenarioAsync();
+        var insurers = await GetInsurersAsync(client);
+        var insurerId = insurers[0].Id;
+
+        var adminClient = Factory.CreateClient();
+        adminClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
+        await SetInsurerDailyCapAsync(adminClient, professionalId, insurerId, maxPerDay: 1);
+
+        var start = BuildStart();
+        var response = await BookAsync(
+            client,
+            patientId,
+            professionalId,
+            start,
+            insurerId,
+            overrideBookingRules: true);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        var error = await response.Content.ReadFromJsonAsync<ErrorResponse>();
+        error!.Code.Should().Be("Appointment.BookingRuleOverrideNotAuthorized");
+        (await GetAppointmentsAsync(client, professionalId, start)).Should().BeEmpty();
+    }
+
     [Theory]
     [InlineData(AppointmentStatus.Confirmed, HttpStatusCode.Conflict)]
     [InlineData(AppointmentStatus.Completed, HttpStatusCode.Conflict)]

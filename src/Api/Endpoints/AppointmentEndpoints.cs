@@ -201,6 +201,7 @@ public static class AppointmentEndpoints
             "Appointment.SobreturnoWithinNormalCapacity" => Results.Conflict(new { code, message }),
             "Appointment.NotFound" => Results.NotFound(new { code, message }),
             "Appointment.SobreturnoNotAuthorized" => Results.Json(new { code, message }, statusCode: StatusCodes.Status403Forbidden),
+            "Appointment.BookingRuleOverrideNotAuthorized" => Results.Json(new { code, message }, statusCode: StatusCodes.Status403Forbidden),
             "Appointment.NotOwner" => Results.Json(new { code, message }, statusCode: StatusCodes.Status403Forbidden),
             "Professional.NotFound" => Results.NotFound(new { code, message }),
             "Patient.NotFound" => Results.NotFound(new { code, message }),

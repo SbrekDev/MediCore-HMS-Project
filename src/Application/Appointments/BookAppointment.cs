@@ -172,6 +172,7 @@ public static class BookAppointment
                             r.RuleType == AgendaBookingRuleType.InsurerDailyCap &&
                             r.InsurerId == command.InsurerId.Value)
                         .Select(r => r.MaxPerDay)
+                        .DefaultIfEmpty()
                         .Min()
                     : null;
 
@@ -196,6 +197,13 @@ public static class BookAppointment
                             "Appointment.InsurerDailyCapExceeded",
                             $"The insurer daily cap of {insurerDailyCap.Value} for this professional and day has been reached."));
                     }
+                }
+
+                if (command.OverrideBookingRules && !_currentUserService.Roles.Contains("Admin"))
+                {
+                    return Result<Guid>.Failure(DomainError.Forbidden(
+                        "Appointment.BookingRuleOverrideNotAuthorized",
+                        "Only Admin users can override booking rules."));
                 }
 
                 var now = _timeProvider.GetUtcNow();
