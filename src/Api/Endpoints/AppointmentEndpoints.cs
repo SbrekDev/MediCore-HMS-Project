@@ -23,7 +23,8 @@ public static class AppointmentEndpoints
                     request.ProfessionalId,
                     request.SpecialtyId,
                     request.Start,
-                    request.IsSobreturno),
+                    request.IsSobreturno,
+                    request.InsurerId),
                 cancellationToken);
 
             return result.IsSuccess
@@ -210,6 +211,7 @@ public sealed record CreateAppointmentRequest(
     Guid ProfessionalId,
     Guid SpecialtyId,
     DateTimeOffset Start,
-    bool IsSobreturno = false);
+    bool IsSobreturno = false,
+    Guid? InsurerId = null);
 
 public sealed record RescheduleAppointmentRequest(DateTimeOffset Start);

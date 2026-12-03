@@ -15,7 +15,8 @@ public static class BookAppointment
         Guid ProfessionalId,
         Guid SpecialtyId,
         DateTimeOffset Start,
-        bool IsSobreturno = false);
+        bool IsSobreturno = false,
+        Guid? InsurerId = null);
 
     public sealed class Handler
     {
@@ -60,6 +61,19 @@ public static class BookAppointment
                     return Result<Guid>.Failure(DomainError.NotFound(
                         "Patient.NotFound",
                         $"Patient '{command.PatientId}' was not found."));
+                }
+
+                if (command.InsurerId.HasValue)
+                {
+                    var insurerExists = await _context.Insurers
+                        .AnyAsync(i => i.Id == command.InsurerId.Value, cancellationToken);
+
+                    if (!insurerExists)
+                    {
+                        return Result<Guid>.Failure(DomainError.Validation(
+                            "Insurer.NotFound",
+                            $"Insurer '{command.InsurerId}' was not found."));
+                    }
                 }
 
                 var professionalSpecialtyIds = await _context.ProfessionalSpecialties
@@ -163,6 +177,7 @@ public static class BookAppointment
                     Status = AppointmentStatus.Confirmed,
                     IsSobreturno = command.IsSobreturno,
                     IsLateCancellation = false,
+                    InsurerId = command.InsurerId,
                     CreatedAt = now,
                     CreatedBy = userId,
                     ModifiedAt = now,

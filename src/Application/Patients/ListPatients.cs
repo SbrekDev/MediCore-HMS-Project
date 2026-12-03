@@ -18,6 +18,11 @@ public static class ListPatients
         string Province,
         string PostalCode);
 
+    public sealed record ActiveCoverageDto(
+        Guid? InsurerId,
+        string? InsurerName,
+        string CoverageType);
+
     public sealed record PatientDto(
         Guid Id,
         string DocumentType,
@@ -27,7 +32,8 @@ public static class ListPatients
         DateTimeOffset BirthDate,
         ContactDto Contact,
         AddressDto Address,
-        bool ConsentPending);
+        bool ConsentPending,
+        ActiveCoverageDto? ActiveCoverage = null);
 
     public sealed class Handler
     {
@@ -56,6 +62,8 @@ public static class ListPatients
             }
 
             var patients = await query
+                .Include(p => p.CoverageEntries)
+                    .ThenInclude(c => c.Insurer)
                 .OrderBy(p => p.LastName)
                 .ThenBy(p => p.FirstName)
                 .ToListAsync(cancellationToken);
@@ -66,6 +74,16 @@ public static class ListPatients
 
     public static PatientDto MapToDto(Patient patient)
     {
+        var activeCoverage = patient.CoverageEntries
+            .FirstOrDefault(c => c.IsActive);
+
+        var activeCoverageDto = activeCoverage is null
+            ? null
+            : new ActiveCoverageDto(
+                activeCoverage.InsurerId,
+                activeCoverage.Insurer?.Name,
+                activeCoverage.Type.ToString());
+
         return new PatientDto(
             patient.Id,
             patient.DocumentType,
@@ -83,6 +101,7 @@ public static class ListPatients
                 patient.Address.City,
                 patient.Address.Province,
                 patient.Address.PostalCode),
-            patient.ConsentPending);
+            patient.ConsentPending,
+            activeCoverageDto);
     }
 }

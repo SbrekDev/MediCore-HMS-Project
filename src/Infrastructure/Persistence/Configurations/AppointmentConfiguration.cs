@@ -36,6 +36,9 @@ public class AppointmentConfiguration : IEntityTypeConfiguration<Appointment>
         builder.Property(a => a.IsLateCancellation)
             .IsRequired();
 
+        builder.Property(a => a.InsurerId)
+            .IsRequired(false);
+
         builder.HasIndex(a => new { a.ProfessionalId, a.StartDateTime });
 
         builder.HasIndex(a => new { a.PatientId, a.StartDateTime });

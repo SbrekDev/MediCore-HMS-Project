@@ -4,6 +4,7 @@ using MediCore.Application;
 using MediCore.Application.Agendas;
 using MediCore.Application.Appointments;
 using MediCore.Application.Dashboard;
+using MediCore.Application.Insurers;
 using MediCore.Application.Patients;
 using MediCore.Application.Professionals;
 using MediCore.Application.Specialties;
@@ -29,6 +30,7 @@ public static class DependencyInjection
         services.AddScoped<UpdateProfessional.Handler>();
         services.AddScoped<ListSpecialties.Handler>();
         services.AddScoped<ToggleSpecialtyActive.Handler>();
+        services.AddScoped<ListInsurers.Handler>();
         services.AddScoped<UpdateAgenda.Handler>();
         services.AddScoped<CreateAgendaException.Handler>();
         services.AddScoped<DeleteAgendaException.Handler>();
@@ -57,6 +59,7 @@ public static class DependencyInjection
         app.MapAgendaEndpoints();
         app.MapAppointmentEndpoints();
         app.MapDashboardEndpoints();
+        app.MapInsurerEndpoints();
         app.MapPatientEndpoints();
         app.MapProfessionalEndpoints();
         app.MapSpecialtyEndpoints();

@@ -18,6 +18,7 @@ import {
 import { getProfessionals, getSpecialties } from '../../professionals/api';
 import { getAgenda } from '../../agenda/api';
 import { searchPatients } from '../../patients/api';
+import { getInsurers } from '../../insurers/api';
 import {
   cancelAppointment,
   createAppointment,
@@ -94,6 +95,7 @@ export function SchedulingPage(): ReactElement {
   const [patientQuery, setPatientQuery] = useState('');
   const deferredPatientQuery = useDeferredValue(patientQuery);
   const [selectedPatient, setSelectedPatient] = useState<PatientDto | null>(null);
+  const [selectedInsurerId, setSelectedInsurerId] = useState('');
   const [selectedSlot, setSelectedSlot] = useState<Slot | null>(null);
   const [isSobreturno, setIsSobreturno] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
@@ -118,6 +120,11 @@ export function SchedulingPage(): ReactElement {
   >({
     queryKey: ['professionals'],
     queryFn: getProfessionals,
+  });
+
+  const { data: insurers = [] } = useQuery({
+    queryKey: ['insurers'],
+    queryFn: getInsurers,
   });
 
   const {
@@ -331,6 +338,7 @@ export function SchedulingPage(): ReactElement {
 
   function handleSelectPatient(patient: PatientDto): void {
     setSelectedPatient(patient);
+    setSelectedInsurerId(patient.activeCoverage?.insurerId ?? '');
     setPatientQuery('');
   }
 
@@ -342,6 +350,7 @@ export function SchedulingPage(): ReactElement {
       specialtyId: selectedSpecialtyId,
       start: toLocalInstantString(selectedSlot.start),
       isSobreturno,
+      insurerId: selectedInsurerId === '' ? null : selectedInsurerId,
     });
   }
 
@@ -667,6 +676,29 @@ export function SchedulingPage(): ReactElement {
                     Patient file
                   </Button>
                 </div>
+              </div>
+            )}
+
+            {selectedPatient && (
+              <div className="mt-3">
+                <Field
+                  label="Coverage"
+                  htmlFor="scheduling-coverage"
+                  hint="The insurer this appointment is booked under."
+                >
+                  <Select
+                    id="scheduling-coverage"
+                    value={selectedInsurerId}
+                    onChange={(event) => setSelectedInsurerId(event.target.value)}
+                  >
+                    <option value="">Particular</option>
+                    {insurers.map((insurer) => (
+                      <option key={insurer.id} value={insurer.id}>
+                        {insurer.name}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
               </div>
             )}
           </div>

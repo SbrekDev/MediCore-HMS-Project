@@ -21,5 +21,9 @@ public class Appointment : AuditableEntity<Guid>
     public AppointmentStatus Status { get; set; } = AppointmentStatus.Confirmed;
     public bool IsSobreturno { get; set; }
     public bool IsLateCancellation { get; set; }
+
+    /// <summary>The insurer this appointment was booked under, or null for Particular.</summary>
+    public Guid? InsurerId { get; set; }
+
     public byte[] RowVersion { get; set; } = null!;
 }

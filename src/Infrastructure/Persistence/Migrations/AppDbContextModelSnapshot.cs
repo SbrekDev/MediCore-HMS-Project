@@ -149,6 +149,9 @@ namespace MediCore.Infrastructure.Persistence.Migrations
                     b.Property<int>("DurationMinutes")
                         .HasColumnType("int");
 
+                    b.Property<Guid?>("InsurerId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<bool>("IsLateCancellation")
                         .HasColumnType("bit");
 

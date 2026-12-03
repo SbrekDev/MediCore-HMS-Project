@@ -144,6 +144,7 @@ function mockGetApis(overrides: {
   professionals?: ProfessionalDto[];
   specialties?: SpecialtyDto[];
   patients?: PatientDto[];
+  insurers?: { id: string; name: string; type: string }[];
   availability?: AvailabilityResponse;
   agenda?: AgendaDto;
   appointments?: AppointmentListItemDto[];
@@ -151,6 +152,7 @@ function mockGetApis(overrides: {
   const professionals = overrides.professionals ?? [professional];
   const specialties = overrides.specialties ?? [specialtyCardio, specialtyPedia];
   const patients = overrides.patients ?? [patient];
+  const insurers = overrides.insurers ?? [{ id: 'ins-1', name: 'Swiss Medical', type: 'ObraSocial' }];
   const availability = overrides.availability ?? availabilityFixture();
   const agenda = overrides.agenda ?? agendaFixture(professional.id);
   const appointments = overrides.appointments ?? [];
@@ -162,6 +164,9 @@ function mockGetApis(overrides: {
     }
     if (url === '/specialties') {
       return Promise.resolve({ data: specialties });
+    }
+    if (url === '/insurers') {
+      return Promise.resolve({ data: insurers });
     }
     if (url === '/patients') {
       const search = params?.search;
@@ -315,6 +320,40 @@ describe('SchedulingBoard', () => {
       expect(screen.queryByRole('button', { name: 'Selected' })).not.toBeInTheDocument()
     );
     expect(screen.getAllByRole('button', { name: 'Schedule' }).length).toBeGreaterThan(0);
+  });
+
+  it('pre-fills the coverage select from the patient active coverage and sends insurerId', async () => {
+    const coveredPatient: PatientDto = {
+      ...patient,
+      activeCoverage: {
+        insurerId: 'ins-1',
+        insurerName: 'Swiss Medical',
+        type: 'ObraSocial',
+      },
+    };
+    const post = vi.spyOn(apiClient, 'post').mockResolvedValue({ data: { id: 'appt-new' } });
+    mockGetApis({ patients: [coveredPatient] });
+    renderWithProviders(<SchedulingPage />);
+    const user = userEvent.setup();
+
+    await selectSpecialty(user);
+    await selectProfessional(user);
+    await searchAndSelectPatient(user);
+
+    const coverageSelect = screen.getByLabelText('Coverage');
+    expect(coverageSelect).toHaveValue('ins-1');
+
+    await user.selectOptions(coverageSelect, '');
+    expect(screen.getByLabelText('Coverage')).toHaveValue('');
+
+    const slotButton = screen.getAllByRole('button', { name: 'Schedule' })[0];
+    await user.click(slotButton);
+    await user.click(screen.getByRole('button', { name: /save appointment/i }));
+
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
+    const [url, body] = post.mock.calls[0];
+    expect(url).toBe('/appointments');
+    expect(body).toMatchObject({ insurerId: null });
   });
 
   it('surfaces the server message in an alert when booking fails', async () => {

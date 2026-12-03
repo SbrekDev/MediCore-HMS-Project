@@ -47,6 +47,55 @@ public class AppointmentEndpointTests : IntegrationTestBase
     }
 
     [Fact]
+    public async Task Post_appointment_with_insurer_persists_the_insurer()
+    {
+        Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
+
+        var (client, _, professionalId, patientId) = await SeedScenarioAsync();
+
+        using var scope = Factory.Services.CreateScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var insurerId = await dbContext.Insurers.Select(i => i.Id).FirstAsync();
+
+        var start = BuildStart();
+        var response = await client.PostAsJsonAsync("/api/appointments", new
+        {
+            patientId,
+            professionalId,
+            specialtyId = CardiologySpecialtyId,
+            start,
+            isSobreturno = false,
+            insurerId
+        });
+
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+        var result = await response.Content.ReadFromJsonAsync<CreateAppointmentResponse>();
+        var appointment = await dbContext.Appointments.SingleAsync(a => a.Id == result!.Id);
+        appointment.InsurerId.Should().Be(insurerId);
+    }
+
+    [Fact]
+    public async Task Post_appointment_with_unknown_insurer_returns_bad_request()
+    {
+        Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
+
+        var (client, _, professionalId, patientId) = await SeedScenarioAsync();
+
+        var start = BuildStart();
+        var response = await client.PostAsJsonAsync("/api/appointments", new
+        {
+            patientId,
+            professionalId,
+            specialtyId = CardiologySpecialtyId,
+            start,
+            isSobreturno = false,
+            insurerId = Guid.NewGuid()
+        });
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
     public async Task Post_appointment_uses_professional_specialty_override_duration()
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");

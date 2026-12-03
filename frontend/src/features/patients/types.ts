@@ -24,6 +24,11 @@ export interface PatientDto {
   contact: PatientContactDto;
   address: PatientAddressDto;
   consentPending: boolean;
+  activeCoverage?: {
+    insurerId: string | null;
+    insurerName: string | null;
+    type: string;
+  } | null;
 }
 
 export interface CreatePatientRequest {

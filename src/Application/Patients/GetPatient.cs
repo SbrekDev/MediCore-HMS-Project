@@ -22,6 +22,8 @@ public static class GetPatient
         {
             var patient = await _context.Patients
                 .AsNoTracking()
+                .Include(p => p.CoverageEntries)
+                    .ThenInclude(c => c.Insurer)
                 .FirstOrDefaultAsync(p => p.Id == patientId, cancellationToken);
 
             if (patient is null)
