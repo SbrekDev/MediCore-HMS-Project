@@ -13,7 +13,8 @@ public static class UpdateAgenda
     public sealed record Command(
         Guid ProfessionalId,
         int MaxSobreturnosPerDay,
-        IReadOnlyList<AvailabilityBlockRequest> Blocks);
+        IReadOnlyList<AvailabilityBlockRequest> Blocks,
+        string? BookingNotes = null);
 
     public sealed class Handler
     {
@@ -43,6 +44,13 @@ public static class UpdateAgenda
                 return Result<Unit>.Failure(DomainError.NotFound(
                     "Professional.NotFound",
                     $"Professional '{command.ProfessionalId}' was not found."));
+            }
+
+            if (command.BookingNotes is { Length: > 1000 })
+            {
+                return Result<Unit>.Failure(DomainError.Validation(
+                    "Agenda.BookingNotesTooLong",
+                    "Booking notes cannot exceed 1000 characters."));
             }
 
             foreach (var block in command.Blocks)
@@ -85,6 +93,7 @@ public static class UpdateAgenda
                 {
                     ProfessionalId = command.ProfessionalId,
                     MaxSobreturnosPerDay = command.MaxSobreturnosPerDay,
+                    BookingNotes = command.BookingNotes,
                     CreatedAt = now,
                     CreatedBy = userId,
                     ModifiedAt = now,
@@ -95,6 +104,7 @@ public static class UpdateAgenda
             else
             {
                 agenda.MaxSobreturnosPerDay = command.MaxSobreturnosPerDay;
+                agenda.BookingNotes = command.BookingNotes;
                 agenda.ModifiedAt = now;
                 agenda.ModifiedBy = userId;
 

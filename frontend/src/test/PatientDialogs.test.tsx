@@ -73,6 +73,7 @@ function agendaFixture(): AgendaDto {
     maxSobreturnosPerDay: 2,
     blocks: [],
     exceptions: [],
+    bookingNotes: null,
   };
 }
 
@@ -82,6 +83,7 @@ function availabilityFixture(): AvailabilityResponse {
     date: todayLocalString(),
     windows: [{ start: '08:00:00', end: '12:00:00' }],
     maxSobreturnosPerDay: 2,
+    bookingNotes: null,
   };
 }
 

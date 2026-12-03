@@ -31,11 +31,14 @@ export interface AgendaDto {
   maxSobreturnosPerDay: number;
   blocks: AvailabilityBlockDto[];
   exceptions: AgendaExceptionDto[];
+  /** "Observaciones": the professional's free-text instructions for whoever books. */
+  bookingNotes: string | null;
 }
 
 export interface UpdateAgendaRequest {
   maxSobreturnosPerDay: number;
   blocks: AvailabilityBlockDto[];
+  bookingNotes: string | null;
 }
 
 export interface CreateAgendaExceptionRequest {

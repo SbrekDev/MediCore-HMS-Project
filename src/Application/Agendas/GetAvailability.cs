@@ -14,7 +14,8 @@ public static class GetAvailability
         Guid ProfessionalId,
         DateOnly Date,
         IReadOnlyList<AvailabilityWindow> Windows,
-        int MaxSobreturnosPerDay);
+        int MaxSobreturnosPerDay,
+        string? BookingNotes = null);
 
     public sealed record Query(Guid ProfessionalId, DateOnly Date);
 
@@ -73,7 +74,8 @@ public static class GetAvailability
                 query.ProfessionalId,
                 query.Date,
                 windows,
-                agenda.MaxSobreturnosPerDay));
+                agenda.MaxSobreturnosPerDay,
+                agenda.BookingNotes));
         }
 
         private static IReadOnlyList<AvailabilityWindow> ComputeAvailableWindows(

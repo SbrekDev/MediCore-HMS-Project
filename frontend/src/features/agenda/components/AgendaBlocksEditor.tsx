@@ -10,6 +10,7 @@ import {
   Field,
   Input,
   Select,
+  Textarea,
 } from '../../../components/ui';
 import {
   agendaFormSchema,
@@ -24,6 +25,7 @@ function toFormValues(agenda: AgendaDto): AgendaFormData {
   return {
     maxSobreturnosPerDay: agenda.maxSobreturnosPerDay,
     blocks: agenda.blocks.map((block) => ({ ...block })),
+    bookingNotes: agenda.bookingNotes ?? '',
   };
 }
 
@@ -178,6 +180,32 @@ export function AgendaBlocksEditor({
               >
                 Add block
               </Button>
+            </div>
+          </div>
+        </Card>
+
+        <Card className="mt-5">
+          <CardHeader title="Observaciones" />
+          <div className="p-5">
+            <p className="text-[13px] text-muted">
+              Instructions from the professional for the agents booking appointments.
+              They are shown on the scheduling screen.
+            </p>
+            <div className="mt-4">
+              <Field
+                label="Observaciones"
+                htmlFor="bookingNotes"
+                error={errors.bookingNotes?.message}
+                hint="e.g. Solo 3 pacientes de Swiss Medical por día"
+              >
+                <Textarea
+                  id="bookingNotes"
+                  rows={3}
+                  maxLength={1000}
+                  placeholder="e.g. Solo 3 pacientes de Swiss Medical por día"
+                  {...register('bookingNotes')}
+                />
+              </Field>
             </div>
           </div>
         </Card>

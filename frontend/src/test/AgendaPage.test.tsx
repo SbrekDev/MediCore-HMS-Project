@@ -42,6 +42,7 @@ function agendaFixture(overrides: Partial<AgendaDto> = {}): AgendaDto {
       { dayOfWeek: 'Monday', start: '14:00', end: '18:00' },
     ],
     exceptions: [],
+    bookingNotes: null,
     ...overrides,
   };
 }
@@ -97,6 +98,7 @@ describe('AgendaPage', () => {
         { dayOfWeek: 'Monday', start: '08:00', end: '12:00' },
         { dayOfWeek: 'Monday', start: '14:00', end: '18:00' },
       ],
+      bookingNotes: null,
     });
   });
 

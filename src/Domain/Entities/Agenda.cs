@@ -14,6 +14,13 @@ public class Agenda : AuditableEntity<Guid>
 
     public Guid ProfessionalId { get; set; }
     public int MaxSobreturnosPerDay { get; set; } = 0;
+
+    /// <summary>
+    /// Free-text instructions from the professional ("observaciones") that reception staff
+    /// must know when booking, e.g. "Solo 3 pacientes de Swiss Medical por día".
+    /// </summary>
+    public string? BookingNotes { get; set; }
+
     public ICollection<AvailabilityBlock> Blocks { get; set; } = new List<AvailabilityBlock>();
 
     public bool CanAddSobreturno(int currentSobreturnosCount)

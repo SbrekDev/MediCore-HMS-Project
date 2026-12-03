@@ -497,6 +497,18 @@ export function SchedulingPage(): ReactElement {
             ) : null}
           </div>
 
+          {/* Observaciones: the professional's own instructions for whoever books */}
+          {availability?.bookingNotes && (
+            <div className="border-b border-line px-4 py-3.5">
+              <h3 className="mb-1.5 text-[12px] font-semibold uppercase tracking-wide text-muted">
+                Observaciones
+              </h3>
+              <p className="whitespace-pre-wrap text-[13px] text-text">
+                {availability.bookingNotes}
+              </p>
+            </div>
+          )}
+
           {/* Exceptions */}
           <div className="px-4 py-3.5">
             {isAgendaError && (

@@ -22,6 +22,9 @@ public class AgendaConfiguration : IEntityTypeConfiguration<Agenda>
             .IsRequired()
             .HasDefaultValue(0);
 
+        builder.Property(a => a.BookingNotes)
+            .HasMaxLength(1000);
+
         builder.HasMany(a => a.Blocks)
             .WithOne()
             .HasForeignKey(b => b.AgendaId)

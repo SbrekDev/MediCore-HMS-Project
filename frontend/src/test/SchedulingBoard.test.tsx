@@ -73,6 +73,7 @@ function agendaFixture(professionalId: string): AgendaDto {
     maxSobreturnosPerDay: 2,
     blocks: [],
     exceptions: [],
+    bookingNotes: null,
   };
 }
 
@@ -85,6 +86,7 @@ function availabilityFixture(
     date,
     windows,
     maxSobreturnosPerDay: 2,
+    bookingNotes: null,
   };
 }
 
@@ -210,6 +212,24 @@ async function searchAndSelectPatient(user: ReturnType<typeof userEvent.setup>):
 describe('SchedulingBoard', () => {
   afterEach(() => {
     vi.restoreAllMocks();
+  });
+
+  it('shows the professional observaciones so the booking agent can read them', async () => {
+    mockGetApis({
+      availability: {
+        ...availabilityFixture(),
+        bookingNotes: 'Solo 3 pacientes de Swiss Medical por día',
+      },
+    });
+    renderWithProviders(<SchedulingPage />);
+    const user = userEvent.setup();
+
+    await selectSpecialty(user);
+    await selectProfessional(user);
+
+    expect(
+      await screen.findByText('Solo 3 pacientes de Swiss Medical por día')
+    ).toBeInTheDocument();
   });
 
   it('loads specialties and professionals and shows every professional regardless of specialty', async () => {

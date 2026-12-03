@@ -41,6 +41,7 @@ export const agendaFormSchema = z.object({
     .int('Must be a whole number')
     .min(0, 'Cannot be negative'),
   blocks: z.array(availabilityBlockSchema),
+  bookingNotes: z.string().max(1000, 'Cannot exceed 1000 characters'),
 });
 
 export type AgendaFormData = z.infer<typeof agendaFormSchema>;
@@ -76,6 +77,7 @@ export function toUpdateAgendaRequest(values: AgendaFormData): UpdateAgendaReque
       start: block.start,
       end: block.end,
     })),
+    bookingNotes: values.bookingNotes.trim() === '' ? null : values.bookingNotes.trim(),
   };
 }
 

@@ -23,7 +23,8 @@ public static class AgendaEndpoints
                     request.Blocks.Select(b => new UpdateAgenda.AvailabilityBlockRequest(
                         Enum.Parse<DayOfWeek>(b.DayOfWeek, true),
                         TimeOnly.Parse(b.Start),
-                        TimeOnly.Parse(b.End))).ToList()),
+                        TimeOnly.Parse(b.End))).ToList(),
+                    request.BookingNotes),
                 cancellationToken);
 
             return result.IsSuccess
@@ -115,6 +116,6 @@ public static class AgendaEndpoints
 
 public sealed record AvailabilityBlockRequest(string DayOfWeek, string Start, string End);
 
-public sealed record UpdateAgendaRequest(int MaxSobreturnosPerDay, IReadOnlyList<AvailabilityBlockRequest> Blocks);
+public sealed record UpdateAgendaRequest(int MaxSobreturnosPerDay, IReadOnlyList<AvailabilityBlockRequest> Blocks, string? BookingNotes = null);
 
 public sealed record CreateAgendaExceptionRequest(string Date, string? Start, string? End, string Reason);

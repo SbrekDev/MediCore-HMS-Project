@@ -15,7 +15,8 @@ public static class GetAgenda
         Guid ProfessionalId,
         int MaxSobreturnosPerDay,
         IReadOnlyList<AvailabilityBlockDto> Blocks,
-        IReadOnlyList<AgendaExceptionDto> Exceptions);
+        IReadOnlyList<AgendaExceptionDto> Exceptions,
+        string? BookingNotes = null);
 
     public sealed record Query(Guid ProfessionalId);
 
@@ -82,7 +83,8 @@ public static class GetAgenda
                 query.ProfessionalId,
                 agenda.MaxSobreturnosPerDay,
                 blocks,
-                exceptions));
+                exceptions,
+                agenda.BookingNotes));
         }
     }
 }
