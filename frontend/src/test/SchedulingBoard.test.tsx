@@ -457,6 +457,41 @@ describe('SchedulingBoard', () => {
     });
   });
 
+  it('lets an admin override the first-time daily cap warning', async () => {
+    sessionStore.set({
+      accessToken: 'token',
+      userId: 'admin-1',
+      email: 'admin@example.com',
+      roles: ['Admin'],
+    });
+    vi.spyOn(apiClient, 'post')
+      .mockRejectedValueOnce({
+        response: {
+          status: 409,
+          data: {
+            code: 'Appointment.FirstTimeDailyCapExceeded',
+            message: 'The first-time patient daily cap of 1 for this professional and day has been reached.',
+          },
+        },
+      })
+      .mockResolvedValueOnce({ data: { id: 'appt-new' } });
+    mockGetApis();
+    renderWithProviders(<SchedulingPage />);
+    const user = userEvent.setup();
+
+    await selectSpecialty(user);
+    await selectProfessional(user);
+    await searchAndSelectPatient(user);
+    await user.click(screen.getAllByRole('button', { name: 'Schedule' })[0]);
+    await user.click(screen.getByRole('button', { name: /save appointment/i }));
+
+    const warning = await screen.findByRole('alert');
+    expect(warning).toHaveTextContent(/first-time patient daily cap/i);
+    await user.click(screen.getByRole('button', { name: 'Book anyway' }));
+
+    await waitFor(() => expect(apiClient.post).toHaveBeenCalledTimes(2));
+  });
+
   it('shows the insurer cap rejection to a receptionist without an override action', async () => {
     sessionStore.set({
       accessToken: 'token',

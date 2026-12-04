@@ -35,6 +35,66 @@ export const availabilityBlockSchema = z
     path: ['end'],
   });
 
+const BOOKING_RULE_TYPES = [
+  'InsurerDailyCap',
+  'FirstTimeDailyCap',
+  'FirstTimeTimeBlock',
+] as const;
+
+export type BookingRuleType = (typeof BOOKING_RULE_TYPES)[number];
+
+function positiveMaxPerDayIssue(value: string): boolean {
+  const parsed = Number(value);
+  return value.trim() === '' || !Number.isInteger(parsed) || parsed < 1;
+}
+
+/** A booking rule row kept as strings so the inputs stay controlled and nullable-safe. */
+export const bookingRuleSchema = z
+  .object({
+    ruleType: z.enum(BOOKING_RULE_TYPES),
+    insurerId: z.string(),
+    maxPerDay: z.string(),
+    startTime: z.string(),
+    endTime: z.string(),
+  })
+  .superRefine((rule, ctx) => {
+    if (rule.ruleType === 'InsurerDailyCap') {
+      if (rule.insurerId === '') {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Required', path: ['insurerId'] });
+      }
+      if (positiveMaxPerDayIssue(rule.maxPerDay)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Must be a whole number of at least 1',
+          path: ['maxPerDay'],
+        });
+      }
+    } else if (rule.ruleType === 'FirstTimeDailyCap') {
+      if (positiveMaxPerDayIssue(rule.maxPerDay)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Must be a whole number of at least 1',
+          path: ['maxPerDay'],
+        });
+      }
+    } else {
+      if (!TIME_PATTERN.test(rule.startTime.trim())) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Required', path: ['startTime'] });
+      }
+      if (!TIME_PATTERN.test(rule.endTime.trim())) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Required', path: ['endTime'] });
+      } else if (!isEndAfterStart(rule.startTime, rule.endTime)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: END_BEFORE_START_MESSAGE,
+          path: ['endTime'],
+        });
+      }
+    }
+  });
+
+export type BookingRuleFormData = z.infer<typeof bookingRuleSchema>;
+
 export const agendaFormSchema = z.object({
   maxSobreturnosPerDay: z
     .number({ error: 'Required' })
@@ -42,6 +102,7 @@ export const agendaFormSchema = z.object({
     .min(0, 'Cannot be negative'),
   blocks: z.array(availabilityBlockSchema),
   bookingNotes: z.string().max(1000, 'Cannot exceed 1000 characters'),
+  rules: z.array(bookingRuleSchema),
 });
 
 export type AgendaFormData = z.infer<typeof agendaFormSchema>;
@@ -78,6 +139,13 @@ export function toUpdateAgendaRequest(values: AgendaFormData): UpdateAgendaReque
       end: block.end,
     })),
     bookingNotes: values.bookingNotes.trim() === '' ? null : values.bookingNotes.trim(),
+    rules: values.rules.map((rule) => ({
+      ruleType: rule.ruleType,
+      insurerId: rule.ruleType === 'InsurerDailyCap' ? rule.insurerId : null,
+      maxPerDay: rule.ruleType === 'FirstTimeTimeBlock' ? null : Number(rule.maxPerDay),
+      startTime: rule.ruleType === 'FirstTimeTimeBlock' ? rule.startTime : null,
+      endTime: rule.ruleType === 'FirstTimeTimeBlock' ? rule.endTime : null,
+    })),
   };
 }
 

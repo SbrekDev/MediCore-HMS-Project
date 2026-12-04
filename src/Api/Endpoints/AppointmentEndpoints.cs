@@ -197,6 +197,8 @@ public static class AppointmentEndpoints
             "Appointment.PatientOverlap" => Results.Conflict(new { code, message }),
             "Appointment.InvalidState" => Results.Conflict(new { code, message }),
             "Appointment.InsurerDailyCapExceeded" => Results.Conflict(new { code, message }),
+            "Appointment.FirstTimeDailyCapExceeded" => Results.Conflict(new { code, message }),
+            "Appointment.FirstTimeTimeBlockNotAllowed" => Results.Conflict(new { code, message }),
             "Appointment.SobreturnoCapExceeded" => Results.Conflict(new { code, message }),
             "Appointment.SobreturnoWithinNormalCapacity" => Results.Conflict(new { code, message }),
             "Appointment.NotFound" => Results.NotFound(new { code, message }),

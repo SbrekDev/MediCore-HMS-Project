@@ -166,6 +166,8 @@ public static class BookAppointment
                     return Result<Guid>.Failure(scheduleResult.Error);
                 }
 
+                var isAdmin = _currentUserService.Roles.Contains("Admin");
+
                 var insurerDailyCap = command.InsurerId.HasValue
                     ? agenda?.Rules
                         .Where(r =>
@@ -189,8 +191,7 @@ public static class BookAppointment
                             a.Status != AppointmentStatus.Cancelled,
                         cancellationToken);
 
-                    var canOverride = command.OverrideBookingRules &&
-                                      _currentUserService.Roles.Contains("Admin");
+                    var canOverride = command.OverrideBookingRules && isAdmin;
                     if (insurerAppointmentCount >= insurerDailyCap.Value && !canOverride)
                     {
                         return Result<Guid>.Failure(DomainError.Conflict(
@@ -199,7 +200,61 @@ public static class BookAppointment
                     }
                 }
 
-                if (command.OverrideBookingRules && !_currentUserService.Roles.Contains("Admin"))
+                // First-time rules apply only when the patient has no prior non-cancelled
+                // appointment with this professional before the requested day (S8).
+                var hasPriorAppointment = await _context.Appointments.AnyAsync(
+                    a =>
+                        a.PatientId == command.PatientId &&
+                        a.ProfessionalId == command.ProfessionalId &&
+                        a.StartDateTime < dayStart &&
+                        a.Status != AppointmentStatus.Cancelled,
+                    cancellationToken);
+
+                if (!hasPriorAppointment)
+                {
+                    var canOverride = command.OverrideBookingRules && isAdmin;
+
+                    var requestTime = TimeOnly.FromDateTime(start.UtcDateTime);
+                    var blockedByTimeBlock = agenda?.Rules
+                        .Where(r =>
+                            r.RuleType == AgendaBookingRuleType.FirstTimeTimeBlock &&
+                            r.StartTime is not null &&
+                            r.EndTime is not null &&
+                            requestTime >= r.StartTime &&
+                            requestTime < r.EndTime)
+                        .Any() ?? false;
+
+                    if (blockedByTimeBlock && !canOverride)
+                    {
+                        return Result<Guid>.Failure(DomainError.Conflict(
+                            "Appointment.FirstTimeTimeBlockNotAllowed",
+                            "First-time patients cannot be booked in this time block."));
+                    }
+
+                    var firstTimeDailyCap = agenda?.Rules
+                        .Where(r => r.RuleType == AgendaBookingRuleType.FirstTimeDailyCap)
+                        .Select(r => r.MaxPerDay)
+                        .DefaultIfEmpty()
+                        .Min();
+
+                    if (firstTimeDailyCap.HasValue && !canOverride)
+                    {
+                        var firstTimeCount = await CountFirstTimePatientsAsync(
+                            command.ProfessionalId,
+                            dayStart,
+                            dayEnd,
+                            cancellationToken);
+
+                        if (firstTimeCount >= firstTimeDailyCap.Value)
+                        {
+                            return Result<Guid>.Failure(DomainError.Conflict(
+                                "Appointment.FirstTimeDailyCapExceeded",
+                                $"The first-time patient daily cap of {firstTimeDailyCap.Value} for this professional and day has been reached."));
+                        }
+                    }
+                }
+
+                if (command.OverrideBookingRules && !isAdmin)
                 {
                     return Result<Guid>.Failure(DomainError.Forbidden(
                         "Appointment.BookingRuleOverrideNotAuthorized",
@@ -237,6 +292,42 @@ public static class BookAppointment
                 await transaction.RollbackAsync(cancellationToken);
                 throw;
             }
+        }
+
+        private async Task<int> CountFirstTimePatientsAsync(
+            Guid professionalId,
+            DateTimeOffset dayStart,
+            DateTimeOffset dayEnd,
+            CancellationToken cancellationToken)
+        {
+            var dayPatientIds = await _context.Appointments
+                .Where(a =>
+                    a.ProfessionalId == professionalId &&
+                    a.StartDateTime >= dayStart &&
+                    a.StartDateTime < dayEnd &&
+                    a.Status != AppointmentStatus.Cancelled)
+                .Select(a => a.PatientId)
+                .Distinct()
+                .ToListAsync(cancellationToken);
+
+            var firstTimeCount = 0;
+            foreach (var patientId in dayPatientIds)
+            {
+                var hasPrior = await _context.Appointments.AnyAsync(
+                    a =>
+                        a.PatientId == patientId &&
+                        a.ProfessionalId == professionalId &&
+                        a.StartDateTime < dayStart &&
+                        a.Status != AppointmentStatus.Cancelled,
+                    cancellationToken);
+
+                if (!hasPrior)
+                {
+                    firstTimeCount++;
+                }
+            }
+
+            return firstTimeCount;
         }
 
         private static int ComputeDailyNormalCapacity(

@@ -242,11 +242,13 @@ export function SchedulingPage(): ReactElement {
         response?: { status?: number; data?: { code?: string } };
       } | undefined)?.response;
 
-      if (
-        isAdmin &&
-        response?.status === 409 &&
-        response.data?.code === 'Appointment.InsurerDailyCapExceeded'
-      ) {
+      const capCode = response?.data?.code;
+      const isOverridableRule =
+        capCode === 'Appointment.InsurerDailyCapExceeded' ||
+        capCode === 'Appointment.FirstTimeDailyCapExceeded' ||
+        capCode === 'Appointment.FirstTimeTimeBlockNotAllowed';
+
+      if (isAdmin && response?.status === 409 && isOverridableRule) {
         setServerError(null);
         setBookingWarning({ message });
         return;

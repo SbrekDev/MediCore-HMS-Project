@@ -325,6 +325,127 @@ public class AppointmentEndpointTests : IntegrationTestBase
         (await GetAppointmentsAsync(client, professionalId, start)).Should().ContainSingle();
     }
 
+    [Fact]
+    public async Task Post_appointment_beyond_first_time_daily_cap_rejects_receptionist_and_books_admin_override()
+    {
+        Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
+
+        var (client, adminToken, professionalId, firstPatientId) = await SeedScenarioAsync();
+        var adminClient = Factory.CreateClient();
+        adminClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
+
+        await SetRulesAsync(adminClient, professionalId, new[]
+        {
+            new
+            {
+                ruleType = "FirstTimeDailyCap",
+                insurerId = (string?)null,
+                maxPerDay = 1,
+                startTime = (string?)null,
+                endTime = (string?)null
+            }
+        });
+
+        var start = BuildStart();
+        var first = await BookAsync(client, firstPatientId, professionalId, start, insurerId: null);
+        first.StatusCode.Should().Be(HttpStatusCode.Created);
+
+        var secondPatientId = await CreatePatientAsync(adminClient, "DNI", "39111222");
+        var blocked = await BookAsync(client, secondPatientId, professionalId, start.AddHours(1), insurerId: null);
+        blocked.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        var error = await blocked.Content.ReadFromJsonAsync<ErrorResponse>();
+        error!.Code.Should().Be("Appointment.FirstTimeDailyCapExceeded");
+
+        var overrideAttempt = await BookAsync(
+            adminClient,
+            secondPatientId,
+            professionalId,
+            start.AddHours(2),
+            insurerId: null,
+            overrideBookingRules: true);
+        overrideAttempt.StatusCode.Should().Be(HttpStatusCode.Created);
+    }
+
+    [Fact]
+    public async Task Post_first_time_patient_in_blocked_time_block_rejects_receptionist_and_books_admin_override()
+    {
+        Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
+
+        var (client, adminToken, professionalId, patientId) = await SeedScenarioAsync();
+        var adminClient = Factory.CreateClient();
+        adminClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
+
+        // BuildStart is 10:00 UTC; a 08:00-12:00 block covers it.
+        await SetRulesAsync(adminClient, professionalId, new[]
+        {
+            new
+            {
+                ruleType = "FirstTimeTimeBlock",
+                insurerId = (string?)null,
+                maxPerDay = (int?)null,
+                startTime = "08:00",
+                endTime = "12:00"
+            }
+        });
+
+        var start = BuildStart();
+        var blocked = await BookAsync(client, patientId, professionalId, start, insurerId: null);
+        blocked.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        var error = await blocked.Content.ReadFromJsonAsync<ErrorResponse>();
+        error!.Code.Should().Be("Appointment.FirstTimeTimeBlockNotAllowed");
+
+        var overrideAttempt = await BookAsync(
+            adminClient,
+            patientId,
+            professionalId,
+            start.AddHours(1),
+            insurerId: null,
+            overrideBookingRules: true);
+        overrideAttempt.StatusCode.Should().Be(HttpStatusCode.Created);
+    }
+
+    [Fact]
+    public async Task Post_first_time_rules_do_not_block_patient_with_a_prior_appointment()
+    {
+        Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
+
+        var (client, adminToken, professionalId, patientId) = await SeedScenarioAsync();
+        var adminClient = Factory.CreateClient();
+        adminClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
+
+        var start = BuildStart();
+        // A prior non-cancelled appointment the day before makes the patient not "first-time".
+        await SeedAppointmentAsync(
+            patientId,
+            professionalId,
+            start.AddDays(-1),
+            Guid.Empty,
+            AppointmentStatus.Confirmed);
+
+        await SetRulesAsync(adminClient, professionalId, new object[]
+        {
+            new
+            {
+                ruleType = "FirstTimeDailyCap",
+                insurerId = (string?)null,
+                maxPerDay = 1,
+                startTime = (string?)null,
+                endTime = (string?)null
+            },
+            new
+            {
+                ruleType = "FirstTimeTimeBlock",
+                insurerId = (string?)null,
+                maxPerDay = (int?)null,
+                startTime = "08:00",
+                endTime = "12:00"
+            }
+        });
+
+        var booked = await BookAsync(client, patientId, professionalId, start, insurerId: null);
+        booked.StatusCode.Should().Be(HttpStatusCode.Created);
+    }
+
     [Theory]
     [InlineData(false, "Appointment.SobreturnoCapExceeded")]
     [InlineData(true, "Appointment.SobreturnoWithinNormalCapacity")]
@@ -543,6 +664,20 @@ public class AppointmentEndpointTests : IntegrationTestBase
                     endTime = (string?)null
                 }
             }
+        });
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+    }
+
+    private static async Task SetRulesAsync(
+        HttpClient adminClient,
+        Guid professionalId,
+        object[] rules)
+    {
+        var response = await adminClient.PutAsJsonAsync($"/api/professionals/{professionalId}/agenda", new
+        {
+            maxSobreturnosPerDay = 0,
+            blocks = Array.Empty<object>(),
+            rules
         });
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
     }

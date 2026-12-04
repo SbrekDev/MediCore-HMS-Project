@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { useFieldArray, useForm } from 'react-hook-form';
+import { useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
   Alert,
@@ -18,19 +18,42 @@ import {
   type AgendaFormData,
 } from './agendaSchema';
 import { DAYS_OF_WEEK, type AgendaDto, type UpdateAgendaRequest } from '../types';
+import type { InsurerDto } from '../../insurers/types';
 
 const NEW_BLOCK = { dayOfWeek: 'Monday', start: '08:00', end: '12:00' } as const;
+
+const NEW_RULE = {
+  ruleType: 'InsurerDailyCap',
+  insurerId: '',
+  maxPerDay: '',
+  startTime: '',
+  endTime: '',
+} as const;
+
+const RULE_TYPE_OPTIONS = [
+  { value: 'InsurerDailyCap', label: 'Insurer daily cap' },
+  { value: 'FirstTimeDailyCap', label: 'First-time patients per day' },
+  { value: 'FirstTimeTimeBlock', label: 'No first-time patients in a time block' },
+] as const;
 
 function toFormValues(agenda: AgendaDto): AgendaFormData {
   return {
     maxSobreturnosPerDay: agenda.maxSobreturnosPerDay,
     blocks: agenda.blocks.map((block) => ({ ...block })),
     bookingNotes: agenda.bookingNotes ?? '',
+    rules: (agenda.rules ?? []).map((rule) => ({
+      ruleType: rule.ruleType,
+      insurerId: rule.insurerId ?? '',
+      maxPerDay: rule.maxPerDay?.toString() ?? '',
+      startTime: rule.startTime ?? '',
+      endTime: rule.endTime ?? '',
+    })),
   };
 }
 
 interface AgendaBlocksEditorProps {
   agenda: AgendaDto;
+  insurers: InsurerDto[];
   isSaving: boolean;
   serverError: string | null;
   onSave: (request: UpdateAgendaRequest) => void;
@@ -38,6 +61,7 @@ interface AgendaBlocksEditorProps {
 
 export function AgendaBlocksEditor({
   agenda,
+  insurers,
   isSaving,
   serverError,
   onSave,
@@ -54,6 +78,12 @@ export function AgendaBlocksEditor({
   });
 
   const { fields, append, remove } = useFieldArray({ control, name: 'blocks' });
+  const {
+    fields: ruleFields,
+    append: appendRule,
+    remove: removeRule,
+  } = useFieldArray({ control, name: 'rules' });
+  const watchedRules = useWatch({ control, name: 'rules' });
 
   // The template is the server's copy: whenever a save or a refetch replaces it, the
   // editor starts from the persisted blocks instead of keeping unsaved ones.
@@ -179,6 +209,155 @@ export function AgendaBlocksEditor({
                 onClick={() => append({ ...NEW_BLOCK })}
               >
                 Add block
+              </Button>
+            </div>
+          </div>
+        </Card>
+
+        <Card className="mt-5">
+          <CardHeader title="Booking rules" />
+          <div className="p-5">
+            <p className="text-[13px] text-muted">
+              Rules enforced when a booking is created. Receptionists are
+              hard-blocked; admins get a warning and can override.
+            </p>
+
+            {ruleFields.length === 0 && (
+              <EmptyState>No booking rules configured.</EmptyState>
+            )}
+
+            {ruleFields.map((field, index) => {
+              const ruleType = watchedRules?.[index]?.ruleType;
+              return (
+                <div
+                  key={field.id}
+                  className="flex flex-wrap items-end gap-4 border-b border-line py-4 last:border-b-0"
+                >
+                  <div className="w-full sm:w-60">
+                    <Field
+                      label={`Rule type ${index + 1}`}
+                      htmlFor={`rule-type-${index}`}
+                    >
+                      <Select
+                        id={`rule-type-${index}`}
+                        {...register(`rules.${index}.ruleType`)}
+                      >
+                        {RULE_TYPE_OPTIONS.map((option) => (
+                          <option key={option.value} value={option.value}>
+                            {option.label}
+                          </option>
+                        ))}
+                      </Select>
+                    </Field>
+                  </div>
+
+                  {ruleType === 'InsurerDailyCap' && (
+                    <>
+                      <div className="w-full sm:w-56">
+                        <Field
+                          label="Insurer"
+                          htmlFor={`rule-insurer-${index}`}
+                          error={errors.rules?.[index]?.insurerId?.message}
+                        >
+                          <Select
+                            id={`rule-insurer-${index}`}
+                            {...register(`rules.${index}.insurerId`)}
+                          >
+                            <option value="">Select an insurer</option>
+                            {insurers.map((insurer) => (
+                              <option key={insurer.id} value={insurer.id}>
+                                {insurer.name}
+                              </option>
+                            ))}
+                          </Select>
+                        </Field>
+                      </div>
+                      <div className="w-full sm:w-32">
+                        <Field
+                          label="Max per day"
+                          htmlFor={`rule-max-${index}`}
+                          error={errors.rules?.[index]?.maxPerDay?.message}
+                        >
+                          <Input
+                            id={`rule-max-${index}`}
+                            type="number"
+                            min={1}
+                            {...register(`rules.${index}.maxPerDay`)}
+                          />
+                        </Field>
+                      </div>
+                    </>
+                  )}
+
+                  {ruleType === 'FirstTimeDailyCap' && (
+                    <div className="w-full sm:w-32">
+                      <Field
+                        label="Max per day"
+                        htmlFor={`rule-max-${index}`}
+                        error={errors.rules?.[index]?.maxPerDay?.message}
+                      >
+                        <Input
+                          id={`rule-max-${index}`}
+                          type="number"
+                          min={1}
+                          {...register(`rules.${index}.maxPerDay`)}
+                        />
+                      </Field>
+                    </div>
+                  )}
+
+                  {ruleType === 'FirstTimeTimeBlock' && (
+                    <>
+                      <div className="w-full sm:w-32">
+                        <Field
+                          label="Start"
+                          htmlFor={`rule-start-${index}`}
+                          error={errors.rules?.[index]?.startTime?.message}
+                        >
+                          <Input
+                            id={`rule-start-${index}`}
+                            type="time"
+                            {...register(`rules.${index}.startTime`)}
+                          />
+                        </Field>
+                      </div>
+                      <div className="w-full sm:w-32">
+                        <Field
+                          label="End"
+                          htmlFor={`rule-end-${index}`}
+                          error={errors.rules?.[index]?.endTime?.message}
+                        >
+                          <Input
+                            id={`rule-end-${index}`}
+                            type="time"
+                            {...register(`rules.${index}.endTime`)}
+                          />
+                        </Field>
+                      </div>
+                    </>
+                  )}
+
+                  <div className="pb-0.5">
+                    <Button
+                      type="button"
+                      variant="danger"
+                      size="sm"
+                      onClick={() => removeRule(index)}
+                    >
+                      Remove rule {index + 1}
+                    </Button>
+                  </div>
+                </div>
+              );
+            })}
+
+            <div className="mt-5 flex items-center gap-2">
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => appendRule({ ...NEW_RULE })}
+              >
+                Add rule
               </Button>
             </div>
           </div>

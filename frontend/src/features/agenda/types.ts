@@ -33,12 +33,37 @@ export interface AgendaDto {
   exceptions: AgendaExceptionDto[];
   /** "Observaciones": the professional's free-text instructions for whoever books. */
   bookingNotes: string | null;
+  /** Configurable booking rules; absent or null when the agenda has never been configured. */
+  rules?: AgendaBookingRuleDto[] | null;
+}
+
+export type AgendaBookingRuleType =
+  | 'InsurerDailyCap'
+  | 'FirstTimeDailyCap'
+  | 'FirstTimeTimeBlock';
+
+export interface AgendaBookingRuleDto {
+  id: string;
+  ruleType: AgendaBookingRuleType;
+  insurerId: string | null;
+  maxPerDay: number | null;
+  startTime: string | null;
+  endTime: string | null;
+}
+
+export interface AgendaBookingRuleInput {
+  ruleType: AgendaBookingRuleType;
+  insurerId: string | null;
+  maxPerDay: number | null;
+  startTime: string | null;
+  endTime: string | null;
 }
 
 export interface UpdateAgendaRequest {
   maxSobreturnosPerDay: number;
   blocks: AvailabilityBlockDto[];
   bookingNotes: string | null;
+  rules: AgendaBookingRuleInput[];
 }
 
 export interface CreateAgendaExceptionRequest {
