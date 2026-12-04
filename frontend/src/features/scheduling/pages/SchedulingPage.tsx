@@ -39,10 +39,7 @@ import { NewPatientDialog } from '../components/NewPatientDialog';
 import { useSession } from '../../../auth/session';
 import type { SpecialtyDto, ProfessionalDto } from '../../professionals/types';
 import type { PatientDto } from '../../patients/types';
-import type {
-  AppointmentListItemDto,
-  CreateAppointmentRequest,
-} from '../../booking/types';
+import type { AppointmentListItemDto } from '../../booking/types';
 
 function toDateString(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
@@ -106,7 +103,6 @@ export function SchedulingPage(): ReactElement {
   const [isSobreturno, setIsSobreturno] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const [bookingWarning, setBookingWarning] = useState<{
-    request: CreateAppointmentRequest;
     message: string;
   } | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -236,7 +232,7 @@ export function SchedulingPage(): ReactElement {
         queryKey: ['availability', selectedProfessionalId, dateString],
       });
     },
-    onError: (error, request) => {
+    onError: (error) => {
       setSuccessMessage(null);
       const message = describeBookingError(
         error,
@@ -252,7 +248,7 @@ export function SchedulingPage(): ReactElement {
         response.data?.code === 'Appointment.InsurerDailyCapExceeded'
       ) {
         setServerError(null);
-        setBookingWarning({ request, message });
+        setBookingWarning({ message });
         return;
       }
 
@@ -385,9 +381,17 @@ export function SchedulingPage(): ReactElement {
   function handleBookWithOverride(): void {
     if (!bookingWarning || book.isPending) return;
     setServerError(null);
-    const request = bookingWarning.request;
     setBookingWarning(null);
-    book.mutate({ ...request, overrideBookingRules: true });
+    if (!selectedSlot || !selectedPatient) return;
+    book.mutate({
+      patientId: selectedPatient.id,
+      professionalId: selectedProfessionalId,
+      specialtyId: selectedSpecialtyId,
+      start: toLocalInstantString(selectedSlot.start),
+      isSobreturno,
+      insurerId: selectedInsurerId === '' ? null : selectedInsurerId,
+      overrideBookingRules: true,
+    });
   }
 
   function handleCancelAppointment(id: string): void {

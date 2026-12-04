@@ -409,6 +409,54 @@ describe('SchedulingBoard', () => {
     );
   });
 
+  it('books the current selection, not the stale warning request, when an admin overrides after changing coverage', async () => {
+    sessionStore.set({
+      accessToken: 'token',
+      userId: 'admin-1',
+      email: 'admin@example.com',
+      roles: ['Admin'],
+    });
+    const post = vi.spyOn(apiClient, 'post')
+      .mockRejectedValueOnce({
+        response: {
+          status: 409,
+          data: {
+            code: 'Appointment.InsurerDailyCapExceeded',
+            message: 'The insurer daily cap of 1 for this professional and day has been reached.',
+          },
+        },
+      })
+      .mockResolvedValueOnce({ data: { id: 'appt-new' } });
+    mockGetApis({
+      insurers: [
+        { id: 'ins-1', name: 'Swiss Medical', type: 'ObraSocial' },
+        { id: 'ins-2', name: 'OSDE', type: 'ObraSocial' },
+      ],
+    });
+    renderWithProviders(<SchedulingPage />);
+    const user = userEvent.setup();
+
+    await selectSpecialty(user);
+    await selectProfessional(user);
+    await searchAndSelectPatient(user);
+    await user.selectOptions(screen.getByLabelText('Coverage'), 'ins-1');
+    await user.click(screen.getAllByRole('button', { name: 'Schedule' })[0]);
+    await user.click(screen.getByRole('button', { name: /save appointment/i }));
+
+    await screen.findByRole('alert');
+
+    // Change coverage while the warning is visible.
+    await user.selectOptions(screen.getByLabelText('Coverage'), 'ins-2');
+    await user.click(screen.getByRole('button', { name: 'Book anyway' }));
+
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(2));
+    const secondBody = post.mock.calls[1][1] as Record<string, unknown>;
+    expect(secondBody).toMatchObject({
+      insurerId: 'ins-2',
+      overrideBookingRules: true,
+    });
+  });
+
   it('shows the insurer cap rejection to a receptionist without an override action', async () => {
     sessionStore.set({
       accessToken: 'token',
