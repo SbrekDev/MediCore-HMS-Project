@@ -239,17 +239,33 @@ public static class BookAppointment
 
                     if (firstTimeDailyCap.HasValue && !canOverride)
                     {
-                        var firstTimeCount = await CountFirstTimePatientsAsync(
-                            command.ProfessionalId,
-                            dayStart,
-                            dayEnd,
+                        // A first-time patient who already has a non-cancelled appointment
+                        // today is already counted in the day's distinct first-time patients;
+                        // booking them again adds no new distinct patient, so it must not be
+                        // blocked as if it exceeded the cap.
+                        var alreadyBookedToday = await _context.Appointments.AnyAsync(
+                            a =>
+                                a.PatientId == command.PatientId &&
+                                a.ProfessionalId == command.ProfessionalId &&
+                                a.StartDateTime >= dayStart &&
+                                a.StartDateTime < dayEnd &&
+                                a.Status != AppointmentStatus.Cancelled,
                             cancellationToken);
 
-                        if (firstTimeCount >= firstTimeDailyCap.Value)
+                        if (!alreadyBookedToday)
                         {
-                            return Result<Guid>.Failure(DomainError.Conflict(
-                                "Appointment.FirstTimeDailyCapExceeded",
-                                $"The first-time patient daily cap of {firstTimeDailyCap.Value} for this professional and day has been reached."));
+                            var firstTimeCount = await CountFirstTimePatientsAsync(
+                                command.ProfessionalId,
+                                dayStart,
+                                dayEnd,
+                                cancellationToken);
+
+                            if (firstTimeCount >= firstTimeDailyCap.Value)
+                            {
+                                return Result<Guid>.Failure(DomainError.Conflict(
+                                    "Appointment.FirstTimeDailyCapExceeded",
+                                    $"The first-time patient daily cap of {firstTimeDailyCap.Value} for this professional and day has been reached."));
+                            }
                         }
                     }
                 }

@@ -367,6 +367,37 @@ public class AppointmentEndpointTests : IntegrationTestBase
     }
 
     [Fact]
+    public async Task Post_second_same_day_appointment_for_first_time_patient_is_not_blocked_by_the_cap()
+    {
+        Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
+
+        var (client, adminToken, professionalId, patientId) = await SeedScenarioAsync();
+        var adminClient = Factory.CreateClient();
+        adminClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
+
+        await SetRulesAsync(adminClient, professionalId, new object[]
+        {
+            new
+            {
+                ruleType = "FirstTimeDailyCap",
+                insurerId = (string?)null,
+                maxPerDay = 1,
+                startTime = (string?)null,
+                endTime = (string?)null
+            }
+        });
+
+        var start = BuildStart();
+        var first = await BookAsync(client, patientId, professionalId, start, insurerId: null);
+        first.StatusCode.Should().Be(HttpStatusCode.Created);
+
+        // The same patient booking a second slot the same day adds no new distinct
+        // first-time patient, so the cap must not block it.
+        var second = await BookAsync(client, patientId, professionalId, start.AddHours(1), insurerId: null);
+        second.StatusCode.Should().Be(HttpStatusCode.Created);
+    }
+
+    [Fact]
     public async Task Post_first_time_patient_in_blocked_time_block_rejects_receptionist_and_books_admin_override()
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
