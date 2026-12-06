@@ -22,9 +22,17 @@ public class AgendaConfiguration : IEntityTypeConfiguration<Agenda>
             .IsRequired()
             .HasDefaultValue(0);
 
+        builder.Property(a => a.BookingNotes)
+            .HasMaxLength(1000);
+
         builder.HasMany(a => a.Blocks)
             .WithOne()
             .HasForeignKey(b => b.AgendaId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.HasMany(a => a.Rules)
+            .WithOne()
+            .HasForeignKey(r => r.AgendaId)
             .OnDelete(DeleteBehavior.Cascade);
     }
 }

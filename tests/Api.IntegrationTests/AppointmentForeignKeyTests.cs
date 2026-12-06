@@ -60,6 +60,8 @@ public class AppointmentForeignKeyTests : IntegrationTestBase
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for the appointment FK tests");
 
+        await DemoDataSeeder.SeedAsync(Factory.Services);
+
         using var client = Factory.CreateClient();
         var login = await client.PostAsJsonAsync(
             "/api/auth/login",

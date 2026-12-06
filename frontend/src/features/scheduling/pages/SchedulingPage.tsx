@@ -18,6 +18,7 @@ import {
 import { getProfessionals, getSpecialties } from '../../professionals/api';
 import { getAgenda } from '../../agenda/api';
 import { searchPatients } from '../../patients/api';
+import { getInsurers } from '../../insurers/api';
 import {
   cancelAppointment,
   createAppointment,
@@ -35,6 +36,7 @@ import { MonthCalendar } from '../components/MonthCalendar';
 import { DayAgenda, type Slot } from '../components/DayAgenda';
 import { PatientFileDialog } from '../components/PatientFileDialog';
 import { NewPatientDialog } from '../components/NewPatientDialog';
+import { useSession } from '../../../auth/session';
 import type { SpecialtyDto, ProfessionalDto } from '../../professionals/types';
 import type { PatientDto } from '../../patients/types';
 import type { AppointmentListItemDto } from '../../booking/types';
@@ -87,6 +89,8 @@ function SearchIcon({ className }: { className?: string }): ReactElement {
 
 export function SchedulingPage(): ReactElement {
   const queryClient = useQueryClient();
+  const session = useSession();
+  const isAdmin = session?.roles.includes('Admin') ?? false;
   const [selectedSpecialtyId, setSelectedSpecialtyId] = useState('');
   const [selectedProfessionalId, setSelectedProfessionalId] = useState('');
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
@@ -94,9 +98,13 @@ export function SchedulingPage(): ReactElement {
   const [patientQuery, setPatientQuery] = useState('');
   const deferredPatientQuery = useDeferredValue(patientQuery);
   const [selectedPatient, setSelectedPatient] = useState<PatientDto | null>(null);
+  const [selectedInsurerId, setSelectedInsurerId] = useState('');
   const [selectedSlot, setSelectedSlot] = useState<Slot | null>(null);
   const [isSobreturno, setIsSobreturno] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
+  const [bookingWarning, setBookingWarning] = useState<{
+    message: string;
+  } | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [movingAppointment, setMovingAppointment] =
     useState<AppointmentListItemDto | null>(null);
@@ -118,6 +126,11 @@ export function SchedulingPage(): ReactElement {
   >({
     queryKey: ['professionals'],
     queryFn: getProfessionals,
+  });
+
+  const { data: insurers = [] } = useQuery({
+    queryKey: ['insurers'],
+    queryFn: getInsurers,
   });
 
   const {
@@ -209,6 +222,7 @@ export function SchedulingPage(): ReactElement {
     mutationFn: createAppointment,
     onSuccess: () => {
       setServerError(null);
+      setBookingWarning(null);
       setSuccessMessage(null);
       setSelectedSlot(null);
       queryClient.invalidateQueries({
@@ -220,12 +234,28 @@ export function SchedulingPage(): ReactElement {
     },
     onError: (error) => {
       setSuccessMessage(null);
-      setServerError(
-        describeBookingError(
-          error,
-          'Unable to save the appointment. Please try again.'
-        )
+      const message = describeBookingError(
+        error,
+        'Unable to save the appointment. Please try again.'
       );
+      const response = (error as {
+        response?: { status?: number; data?: { code?: string } };
+      } | undefined)?.response;
+
+      const capCode = response?.data?.code;
+      const isOverridableRule =
+        capCode === 'Appointment.InsurerDailyCapExceeded' ||
+        capCode === 'Appointment.FirstTimeDailyCapExceeded' ||
+        capCode === 'Appointment.FirstTimeTimeBlockNotAllowed';
+
+      if (isAdmin && response?.status === 409 && isOverridableRule) {
+        setServerError(null);
+        setBookingWarning({ message });
+        return;
+      }
+
+      setBookingWarning(null);
+      setServerError(message);
     },
   });
 
@@ -331,17 +361,38 @@ export function SchedulingPage(): ReactElement {
 
   function handleSelectPatient(patient: PatientDto): void {
     setSelectedPatient(patient);
+    setSelectedInsurerId(patient.activeCoverage?.insurerId ?? '');
     setPatientQuery('');
   }
 
   function handleBook(): void {
     if (!canBook || !selectedSlot || !selectedPatient) return;
+    setServerError(null);
+    setBookingWarning(null);
     book.mutate({
       patientId: selectedPatient.id,
       professionalId: selectedProfessionalId,
       specialtyId: selectedSpecialtyId,
       start: toLocalInstantString(selectedSlot.start),
       isSobreturno,
+      insurerId: selectedInsurerId === '' ? null : selectedInsurerId,
+      overrideBookingRules: false,
+    });
+  }
+
+  function handleBookWithOverride(): void {
+    if (!bookingWarning || book.isPending) return;
+    setServerError(null);
+    setBookingWarning(null);
+    if (!selectedSlot || !selectedPatient) return;
+    book.mutate({
+      patientId: selectedPatient.id,
+      professionalId: selectedProfessionalId,
+      specialtyId: selectedSpecialtyId,
+      start: toLocalInstantString(selectedSlot.start),
+      isSobreturno,
+      insurerId: selectedInsurerId === '' ? null : selectedInsurerId,
+      overrideBookingRules: true,
     });
   }
 
@@ -372,6 +423,22 @@ export function SchedulingPage(): ReactElement {
   return (
     <div data-testid="scheduling-page" className="flex h-full flex-col gap-4">
       {serverError && <Alert>{serverError}</Alert>}
+      {bookingWarning && (
+        <Alert>
+          <span className="flex flex-wrap items-center gap-3">
+            <span className="flex-1">{bookingWarning.message}</span>
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              disabled={book.isPending}
+              onClick={handleBookWithOverride}
+            >
+              Book anyway
+            </Button>
+          </span>
+        </Alert>
+      )}
       {successMessage && <Alert tone="info">{successMessage}</Alert>}
 
       <div className="grid min-h-0 flex-1 grid-cols-[390px_1fr] gap-4">
@@ -496,6 +563,18 @@ export function SchedulingPage(): ReactElement {
               />
             ) : null}
           </div>
+
+          {/* Observaciones: the professional's own instructions for whoever books */}
+          {availability?.bookingNotes && (
+            <div className="border-b border-line px-4 py-3.5">
+              <h3 className="mb-1.5 text-[12px] font-semibold uppercase tracking-wide text-muted">
+                Observaciones
+              </h3>
+              <p className="whitespace-pre-wrap text-[13px] text-text">
+                {availability.bookingNotes}
+              </p>
+            </div>
+          )}
 
           {/* Exceptions */}
           <div className="px-4 py-3.5">
@@ -655,6 +734,29 @@ export function SchedulingPage(): ReactElement {
                     Patient file
                   </Button>
                 </div>
+              </div>
+            )}
+
+            {selectedPatient && (
+              <div className="mt-3">
+                <Field
+                  label="Coverage"
+                  htmlFor="scheduling-coverage"
+                  hint="The insurer this appointment is booked under."
+                >
+                  <Select
+                    id="scheduling-coverage"
+                    value={selectedInsurerId}
+                    onChange={(event) => setSelectedInsurerId(event.target.value)}
+                  >
+                    <option value="">Particular</option>
+                    {insurers.map((insurer) => (
+                      <option key={insurer.id} value={insurer.id}>
+                        {insurer.name}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
               </div>
             )}
           </div>

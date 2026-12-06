@@ -10,10 +10,19 @@ public static class UpdateAgenda
 {
     public sealed record AvailabilityBlockRequest(DayOfWeek DayOfWeek, TimeOnly Start, TimeOnly End);
 
+    public sealed record AgendaBookingRuleRequest(
+        string RuleType,
+        Guid? InsurerId,
+        int? MaxPerDay,
+        TimeOnly? StartTime,
+        TimeOnly? EndTime);
+
     public sealed record Command(
         Guid ProfessionalId,
         int MaxSobreturnosPerDay,
-        IReadOnlyList<AvailabilityBlockRequest> Blocks);
+        IReadOnlyList<AvailabilityBlockRequest> Blocks,
+        string? BookingNotes = null,
+        IReadOnlyList<AgendaBookingRuleRequest>? Rules = null);
 
     public sealed class Handler
     {
@@ -43,6 +52,55 @@ public static class UpdateAgenda
                 return Result<Unit>.Failure(DomainError.NotFound(
                     "Professional.NotFound",
                     $"Professional '{command.ProfessionalId}' was not found."));
+            }
+
+            if (command.BookingNotes is { Length: > 1000 })
+            {
+                return Result<Unit>.Failure(DomainError.Validation(
+                    "Agenda.BookingNotesTooLong",
+                    "Booking notes cannot exceed 1000 characters."));
+            }
+
+            var rules = command.Rules ?? [];
+            var parsedRules = new List<(AgendaBookingRuleType RuleType, AgendaBookingRuleRequest Request)>(rules.Count);
+            foreach (var rule in rules)
+            {
+                if (!Enum.TryParse<AgendaBookingRuleType>(rule.RuleType, true, out var ruleType))
+                {
+                    return Result<Unit>.Failure(DomainError.Validation(
+                        "Agenda.RuleTypeInvalid",
+                        $"Unknown booking rule type '{rule.RuleType}'."));
+                }
+
+                var ruleError = ValidateRule(ruleType, rule);
+                if (ruleError is not null)
+                {
+                    return Result<Unit>.Failure(ruleError);
+                }
+
+                parsedRules.Add((ruleType, rule));
+            }
+
+            var insurerIds = rules
+                .Where(r => r.InsurerId.HasValue)
+                .Select(r => r.InsurerId!.Value)
+                .Distinct()
+                .ToList();
+
+            if (insurerIds.Count > 0)
+            {
+                var knownInsurerIds = await _context.Insurers
+                    .Where(i => insurerIds.Contains(i.Id))
+                    .Select(i => i.Id)
+                    .ToListAsync(cancellationToken);
+
+                var unknownInsurerId = insurerIds.FirstOrDefault(id => !knownInsurerIds.Contains(id));
+                if (unknownInsurerId != default)
+                {
+                    return Result<Unit>.Failure(DomainError.Validation(
+                        "Agenda.RuleInsurerNotFound",
+                        $"Insurer '{unknownInsurerId}' was not found."));
+                }
             }
 
             foreach (var block in command.Blocks)
@@ -85,6 +143,7 @@ public static class UpdateAgenda
                 {
                     ProfessionalId = command.ProfessionalId,
                     MaxSobreturnosPerDay = command.MaxSobreturnosPerDay,
+                    BookingNotes = command.BookingNotes,
                     CreatedAt = now,
                     CreatedBy = userId,
                     ModifiedAt = now,
@@ -95,6 +154,7 @@ public static class UpdateAgenda
             else
             {
                 agenda.MaxSobreturnosPerDay = command.MaxSobreturnosPerDay;
+                agenda.BookingNotes = command.BookingNotes;
                 agenda.ModifiedAt = now;
                 agenda.ModifiedBy = userId;
 
@@ -102,6 +162,11 @@ public static class UpdateAgenda
                     .Where(b => b.AgendaId == agenda.Id)
                     .ToListAsync(cancellationToken);
                 _context.AvailabilityBlocks.RemoveRange(existingBlocks);
+
+                var existingRules = await _context.AgendaBookingRules
+                    .Where(r => r.AgendaId == agenda.Id)
+                    .ToListAsync(cancellationToken);
+                _context.AgendaBookingRules.RemoveRange(existingRules);
             }
 
             foreach (var block in command.Blocks)
@@ -116,8 +181,75 @@ public static class UpdateAgenda
                 });
             }
 
+            foreach (var (ruleType, rule) in parsedRules)
+            {
+                _context.AgendaBookingRules.Add(new AgendaBookingRule(Guid.NewGuid())
+                {
+                    AgendaId = agenda.Id,
+                    RuleType = ruleType,
+                    InsurerId = rule.InsurerId,
+                    MaxPerDay = rule.MaxPerDay,
+                    StartTime = rule.StartTime,
+                    EndTime = rule.EndTime,
+                    CreatedAt = now,
+                    CreatedBy = userId,
+                    ModifiedAt = now,
+                    ModifiedBy = userId
+                });
+            }
+
             await _context.SaveChangesAsync(cancellationToken);
             return Result<Unit>.Success(Unit.Value);
+        }
+
+        private static DomainError? ValidateRule(
+            AgendaBookingRuleType ruleType,
+            AgendaBookingRuleRequest rule)
+        {
+            switch (ruleType)
+            {
+                case AgendaBookingRuleType.InsurerDailyCap:
+                    if (rule.InsurerId is null)
+                    {
+                        return DomainError.Validation(
+                            "Agenda.RuleInsurerRequired",
+                            "An insurer daily cap rule requires an insurer.");
+                    }
+
+                    if (rule.MaxPerDay is null or < 1)
+                    {
+                        return DomainError.Validation(
+                            "Agenda.RuleMaxPerDayRequired",
+                            "A daily cap rule requires a maximum greater than zero.");
+                    }
+
+                    return null;
+
+                case AgendaBookingRuleType.FirstTimeDailyCap:
+                    if (rule.MaxPerDay is null or < 1)
+                    {
+                        return DomainError.Validation(
+                            "Agenda.RuleMaxPerDayRequired",
+                            "A daily cap rule requires a maximum greater than zero.");
+                    }
+
+                    return null;
+
+                case AgendaBookingRuleType.FirstTimeTimeBlock:
+                    if (rule.StartTime is null || rule.EndTime is null || rule.StartTime >= rule.EndTime)
+                    {
+                        return DomainError.Validation(
+                            "Agenda.RuleWindowInvalid",
+                            "A time block rule requires a start before its end.");
+                    }
+
+                    return null;
+
+                default:
+                    return DomainError.Validation(
+                        "Agenda.RuleTypeInvalid",
+                        $"Unknown booking rule type '{ruleType}'.");
+            }
         }
     }
 }

@@ -42,6 +42,7 @@ function agendaFixture(overrides: Partial<AgendaDto> = {}): AgendaDto {
       { dayOfWeek: 'Monday', start: '14:00', end: '18:00' },
     ],
     exceptions: [],
+    bookingNotes: null,
     ...overrides,
   };
 }
@@ -51,6 +52,9 @@ function mockGet(agenda: () => AgendaDto) {
   return vi.spyOn(apiClient, 'get').mockImplementation((url: string) => {
     if (url === '/professionals') return Promise.resolve({ data: professionals });
     if (url === '/professionals/prof-1/agenda') return Promise.resolve({ data: agenda() });
+    if (url === '/insurers') {
+      return Promise.resolve({ data: [{ id: 'ins-1', name: 'Swiss Medical', type: 'ObraSocial' }] });
+    }
     return Promise.reject(new Error(`Unexpected GET ${url}`));
   });
 }
@@ -97,6 +101,8 @@ describe('AgendaPage', () => {
         { dayOfWeek: 'Monday', start: '08:00', end: '12:00' },
         { dayOfWeek: 'Monday', start: '14:00', end: '18:00' },
       ],
+      bookingNotes: null,
+      rules: [],
     });
   });
 
@@ -112,6 +118,38 @@ describe('AgendaPage', () => {
 
     expect(await screen.findByText(/end time must be after the start time/i)).toBeInTheDocument();
     expect(put).not.toHaveBeenCalled();
+  });
+
+  it('adds an insurer daily cap rule and sends it in the PUT', async () => {
+    mockGet(() => agendaFixture());
+    const put = vi.spyOn(apiClient, 'put').mockResolvedValue({ data: undefined });
+    const user = userEvent.setup();
+
+    await openAgendaForLaura();
+
+    await user.click(await screen.findByRole('button', { name: /add rule/i }));
+    await user.selectOptions(await screen.findByLabelText('Insurer'), 'ins-1');
+    await user.type(screen.getByLabelText('Max per day'), '3');
+    await user.click(screen.getByRole('button', { name: /save agenda/i }));
+
+    await waitFor(() => expect(put).toHaveBeenCalledTimes(1));
+    expect(put).toHaveBeenCalledWith('/professionals/prof-1/agenda', {
+      maxSobreturnosPerDay: 2,
+      blocks: [
+        { dayOfWeek: 'Monday', start: '08:00', end: '12:00' },
+        { dayOfWeek: 'Monday', start: '14:00', end: '18:00' },
+      ],
+      bookingNotes: null,
+      rules: [
+        {
+          ruleType: 'InsurerDailyCap',
+          insurerId: 'ins-1',
+          maxPerDay: 3,
+          startTime: null,
+          endTime: null,
+        },
+      ],
+    });
   });
 
   it('adds a full-day exception through the POST and shows it in the list', async () => {

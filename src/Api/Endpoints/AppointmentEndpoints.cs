@@ -23,7 +23,9 @@ public static class AppointmentEndpoints
                     request.ProfessionalId,
                     request.SpecialtyId,
                     request.Start,
-                    request.IsSobreturno),
+                    request.IsSobreturno,
+                    request.InsurerId,
+                    request.OverrideBookingRules),
                 cancellationToken);
 
             return result.IsSuccess
@@ -194,8 +196,14 @@ public static class AppointmentEndpoints
             "Appointment.ProfessionalOverlap" => Results.Conflict(new { code, message }),
             "Appointment.PatientOverlap" => Results.Conflict(new { code, message }),
             "Appointment.InvalidState" => Results.Conflict(new { code, message }),
+            "Appointment.InsurerDailyCapExceeded" => Results.Conflict(new { code, message }),
+            "Appointment.FirstTimeDailyCapExceeded" => Results.Conflict(new { code, message }),
+            "Appointment.FirstTimeTimeBlockNotAllowed" => Results.Conflict(new { code, message }),
+            "Appointment.SobreturnoCapExceeded" => Results.Conflict(new { code, message }),
+            "Appointment.SobreturnoWithinNormalCapacity" => Results.Conflict(new { code, message }),
             "Appointment.NotFound" => Results.NotFound(new { code, message }),
             "Appointment.SobreturnoNotAuthorized" => Results.Json(new { code, message }, statusCode: StatusCodes.Status403Forbidden),
+            "Appointment.BookingRuleOverrideNotAuthorized" => Results.Json(new { code, message }, statusCode: StatusCodes.Status403Forbidden),
             "Appointment.NotOwner" => Results.Json(new { code, message }, statusCode: StatusCodes.Status403Forbidden),
             "Professional.NotFound" => Results.NotFound(new { code, message }),
             "Patient.NotFound" => Results.NotFound(new { code, message }),
@@ -210,6 +218,8 @@ public sealed record CreateAppointmentRequest(
     Guid ProfessionalId,
     Guid SpecialtyId,
     DateTimeOffset Start,
-    bool IsSobreturno = false);
+    bool IsSobreturno = false,
+    Guid? InsurerId = null,
+    bool OverrideBookingRules = false);
 
 public sealed record RescheduleAppointmentRequest(DateTimeOffset Start);

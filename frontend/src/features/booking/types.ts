@@ -8,6 +8,8 @@ export interface AvailabilityResponse {
   date: string;
   windows: AvailabilityWindowDto[];
   maxSobreturnosPerDay: number;
+  /** "Observaciones" from the professional's agenda, shown to the booking agent. */
+  bookingNotes: string | null;
 }
 
 export interface AppointmentListItemDto {
@@ -29,6 +31,8 @@ export interface CreateAppointmentRequest {
   specialtyId: string;
   start: string;
   isSobreturno: boolean;
+  insurerId?: string | null;
+  overrideBookingRules?: boolean;
 }
 
 export interface RescheduleAppointmentRequest {

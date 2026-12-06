@@ -9,6 +9,7 @@ import {
   Select,
 } from '../../../components/ui';
 import { getProfessionals } from '../../professionals/api';
+import { getInsurers } from '../../insurers/api';
 import {
   createAgendaException,
   deleteAgendaException,
@@ -35,6 +36,11 @@ export function AgendaPage() {
     isLoading: isLoadingProfessionals,
     isError: isProfessionalsError,
   } = useQuery({ queryKey: ['professionals'], queryFn: getProfessionals });
+
+  const { data: insurers = [] } = useQuery({
+    queryKey: ['insurers'],
+    queryFn: getInsurers,
+  });
 
   const {
     data: agenda,
@@ -148,6 +154,7 @@ export function AgendaPage() {
         <>
           <AgendaBlocksEditor
             agenda={agenda}
+            insurers={insurers}
             isSaving={save.isPending}
             serverError={saveError}
             onSave={(request) => save.mutate(request)}

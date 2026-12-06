@@ -79,6 +79,13 @@ public abstract class IntegrationTestBase : IAsyncLifetime
                 {
                     builder.UseEnvironment("Development");
                     builder.UseSetting("ConnectionStrings:DefaultConnection", connectionString);
+                    builder.ConfigureAppConfiguration((_, config) =>
+                    {
+                        config.AddInMemoryCollection(new Dictionary<string, string?>
+                        {
+                            ["Seeding:EnableDemoData"] = "false"
+                        });
+                    });
                 });
         }
         catch (Exception ex) when (ex.GetType().FullName?.Contains("DockerUnavailable") == true)

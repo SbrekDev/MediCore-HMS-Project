@@ -32,7 +32,10 @@ using (var scope = app.Services.CreateScope())
         await DbSeeder.SeedInsurersAsync(dbContext);
 
         // Demo accounts carry a published password, so they must never reach production.
-        if (app.Environment.IsDevelopment())
+        // The flag defaults to true so the Development host keeps seeding, while the
+        // integration-test factory disables it to keep its database deterministic.
+        var enableDemoData = app.Configuration.GetValue<bool>("Seeding:EnableDemoData", true);
+        if (app.Environment.IsDevelopment() && enableDemoData)
         {
             await DemoDataSeeder.SeedAsync(scope.ServiceProvider);
             await DemoClinicSeeder.SeedAsync(scope.ServiceProvider);

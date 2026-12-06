@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { apiClient } from '../api/axios';
 import { SchedulingPage } from '../features/scheduling/pages/SchedulingPage';
@@ -11,6 +11,7 @@ import type {
   AvailabilityResponse,
 } from '../features/booking/types';
 import type { AgendaDto } from '../features/agenda/types';
+import { sessionStore } from '../auth/session';
 
 const professional: ProfessionalDto = {
   id: 'prof-1',
@@ -73,6 +74,7 @@ function agendaFixture(professionalId: string): AgendaDto {
     maxSobreturnosPerDay: 2,
     blocks: [],
     exceptions: [],
+    bookingNotes: null,
   };
 }
 
@@ -85,6 +87,7 @@ function availabilityFixture(
     date,
     windows,
     maxSobreturnosPerDay: 2,
+    bookingNotes: null,
   };
 }
 
@@ -142,6 +145,7 @@ function mockGetApis(overrides: {
   professionals?: ProfessionalDto[];
   specialties?: SpecialtyDto[];
   patients?: PatientDto[];
+  insurers?: { id: string; name: string; type: string }[];
   availability?: AvailabilityResponse;
   agenda?: AgendaDto;
   appointments?: AppointmentListItemDto[];
@@ -149,6 +153,7 @@ function mockGetApis(overrides: {
   const professionals = overrides.professionals ?? [professional];
   const specialties = overrides.specialties ?? [specialtyCardio, specialtyPedia];
   const patients = overrides.patients ?? [patient];
+  const insurers = overrides.insurers ?? [{ id: 'ins-1', name: 'Swiss Medical', type: 'ObraSocial' }];
   const availability = overrides.availability ?? availabilityFixture();
   const agenda = overrides.agenda ?? agendaFixture(professional.id);
   const appointments = overrides.appointments ?? [];
@@ -160,6 +165,9 @@ function mockGetApis(overrides: {
     }
     if (url === '/specialties') {
       return Promise.resolve({ data: specialties });
+    }
+    if (url === '/insurers') {
+      return Promise.resolve({ data: insurers });
     }
     if (url === '/patients') {
       const search = params?.search;
@@ -210,6 +218,25 @@ async function searchAndSelectPatient(user: ReturnType<typeof userEvent.setup>):
 describe('SchedulingBoard', () => {
   afterEach(() => {
     vi.restoreAllMocks();
+    act(() => sessionStore.clear());
+  });
+
+  it('shows the professional observaciones so the booking agent can read them', async () => {
+    mockGetApis({
+      availability: {
+        ...availabilityFixture(),
+        bookingNotes: 'Solo 3 pacientes de Swiss Medical por día',
+      },
+    });
+    renderWithProviders(<SchedulingPage />);
+    const user = userEvent.setup();
+
+    await selectSpecialty(user);
+    await selectProfessional(user);
+
+    expect(
+      await screen.findByText('Solo 3 pacientes de Swiss Medical por día')
+    ).toBeInTheDocument();
   });
 
   it('loads specialties and professionals and shows every professional regardless of specialty', async () => {
@@ -295,6 +322,205 @@ describe('SchedulingBoard', () => {
       expect(screen.queryByRole('button', { name: 'Selected' })).not.toBeInTheDocument()
     );
     expect(screen.getAllByRole('button', { name: 'Schedule' }).length).toBeGreaterThan(0);
+  });
+
+  it('pre-fills the coverage select from the patient active coverage and sends insurerId', async () => {
+    const coveredPatient: PatientDto = {
+      ...patient,
+      activeCoverage: {
+        insurerId: 'ins-1',
+        insurerName: 'Swiss Medical',
+        type: 'ObraSocial',
+      },
+    };
+    const post = vi.spyOn(apiClient, 'post').mockResolvedValue({ data: { id: 'appt-new' } });
+    mockGetApis({ patients: [coveredPatient] });
+    renderWithProviders(<SchedulingPage />);
+    const user = userEvent.setup();
+
+    await selectSpecialty(user);
+    await selectProfessional(user);
+    await searchAndSelectPatient(user);
+
+    const coverageSelect = screen.getByLabelText('Coverage');
+    expect(coverageSelect).toHaveValue('ins-1');
+
+    await user.selectOptions(coverageSelect, '');
+    expect(screen.getByLabelText('Coverage')).toHaveValue('');
+
+    const slotButton = screen.getAllByRole('button', { name: 'Schedule' })[0];
+    await user.click(slotButton);
+    await user.click(screen.getByRole('button', { name: /save appointment/i }));
+
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
+    const [url, body] = post.mock.calls[0];
+    expect(url).toBe('/appointments');
+    expect(body).toMatchObject({ insurerId: null });
+  });
+
+  it('lets an admin confirm the insurer cap warning with an override for the same booking', async () => {
+    sessionStore.set({
+      accessToken: 'token',
+      userId: 'admin-1',
+      email: 'admin@example.com',
+      roles: ['Admin'],
+    });
+    const post = vi.spyOn(apiClient, 'post')
+      .mockRejectedValueOnce({
+        response: {
+          status: 409,
+          data: {
+            code: 'Appointment.InsurerDailyCapExceeded',
+            message: 'The insurer daily cap of 1 for this professional and day has been reached.',
+          },
+        },
+      })
+      .mockResolvedValueOnce({ data: { id: 'appt-new' } });
+    mockGetApis();
+    renderWithProviders(<SchedulingPage />);
+    const user = userEvent.setup();
+
+    await selectSpecialty(user);
+    await selectProfessional(user);
+    await searchAndSelectPatient(user);
+    await user.selectOptions(screen.getByLabelText('Coverage'), 'ins-1');
+    await user.click(screen.getAllByRole('button', { name: 'Schedule' })[0]);
+    await user.click(screen.getByRole('button', { name: /save appointment/i }));
+
+    const warning = await screen.findByRole('alert');
+    expect(warning).toHaveTextContent(/daily cap/i);
+    await user.click(screen.getByRole('button', { name: 'Book anyway' }));
+
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(2));
+    const firstBody = post.mock.calls[0][1] as Record<string, unknown>;
+    const secondBody = post.mock.calls[1][1] as Record<string, unknown>;
+    expect(firstBody).toMatchObject({
+      patientId: patient.id,
+      professionalId: professional.id,
+      insurerId: 'ins-1',
+      overrideBookingRules: false,
+    });
+    expect(secondBody).toEqual({
+      ...firstBody,
+      overrideBookingRules: true,
+    });
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Book anyway' })).not.toBeInTheDocument()
+    );
+  });
+
+  it('books the current selection, not the stale warning request, when an admin overrides after changing coverage', async () => {
+    sessionStore.set({
+      accessToken: 'token',
+      userId: 'admin-1',
+      email: 'admin@example.com',
+      roles: ['Admin'],
+    });
+    const post = vi.spyOn(apiClient, 'post')
+      .mockRejectedValueOnce({
+        response: {
+          status: 409,
+          data: {
+            code: 'Appointment.InsurerDailyCapExceeded',
+            message: 'The insurer daily cap of 1 for this professional and day has been reached.',
+          },
+        },
+      })
+      .mockResolvedValueOnce({ data: { id: 'appt-new' } });
+    mockGetApis({
+      insurers: [
+        { id: 'ins-1', name: 'Swiss Medical', type: 'ObraSocial' },
+        { id: 'ins-2', name: 'OSDE', type: 'ObraSocial' },
+      ],
+    });
+    renderWithProviders(<SchedulingPage />);
+    const user = userEvent.setup();
+
+    await selectSpecialty(user);
+    await selectProfessional(user);
+    await searchAndSelectPatient(user);
+    await user.selectOptions(screen.getByLabelText('Coverage'), 'ins-1');
+    await user.click(screen.getAllByRole('button', { name: 'Schedule' })[0]);
+    await user.click(screen.getByRole('button', { name: /save appointment/i }));
+
+    await screen.findByRole('alert');
+
+    // Change coverage while the warning is visible.
+    await user.selectOptions(screen.getByLabelText('Coverage'), 'ins-2');
+    await user.click(screen.getByRole('button', { name: 'Book anyway' }));
+
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(2));
+    const secondBody = post.mock.calls[1][1] as Record<string, unknown>;
+    expect(secondBody).toMatchObject({
+      insurerId: 'ins-2',
+      overrideBookingRules: true,
+    });
+  });
+
+  it('lets an admin override the first-time daily cap warning', async () => {
+    sessionStore.set({
+      accessToken: 'token',
+      userId: 'admin-1',
+      email: 'admin@example.com',
+      roles: ['Admin'],
+    });
+    vi.spyOn(apiClient, 'post')
+      .mockRejectedValueOnce({
+        response: {
+          status: 409,
+          data: {
+            code: 'Appointment.FirstTimeDailyCapExceeded',
+            message: 'The first-time patient daily cap of 1 for this professional and day has been reached.',
+          },
+        },
+      })
+      .mockResolvedValueOnce({ data: { id: 'appt-new' } });
+    mockGetApis();
+    renderWithProviders(<SchedulingPage />);
+    const user = userEvent.setup();
+
+    await selectSpecialty(user);
+    await selectProfessional(user);
+    await searchAndSelectPatient(user);
+    await user.click(screen.getAllByRole('button', { name: 'Schedule' })[0]);
+    await user.click(screen.getByRole('button', { name: /save appointment/i }));
+
+    const warning = await screen.findByRole('alert');
+    expect(warning).toHaveTextContent(/first-time patient daily cap/i);
+    await user.click(screen.getByRole('button', { name: 'Book anyway' }));
+
+    await waitFor(() => expect(apiClient.post).toHaveBeenCalledTimes(2));
+  });
+
+  it('shows the insurer cap rejection to a receptionist without an override action', async () => {
+    sessionStore.set({
+      accessToken: 'token',
+      userId: 'reception-1',
+      email: 'reception@example.com',
+      roles: ['Receptionist'],
+    });
+    vi.spyOn(apiClient, 'post').mockRejectedValue({
+      response: {
+        status: 409,
+        data: {
+          code: 'Appointment.InsurerDailyCapExceeded',
+          message: 'The insurer daily cap of 1 for this professional and day has been reached.',
+        },
+      },
+    });
+    mockGetApis();
+    renderWithProviders(<SchedulingPage />);
+    const user = userEvent.setup();
+
+    await selectSpecialty(user);
+    await selectProfessional(user);
+    await searchAndSelectPatient(user);
+    await user.click(screen.getAllByRole('button', { name: 'Schedule' })[0]);
+    await user.click(screen.getByRole('button', { name: /save appointment/i }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(/daily cap/i);
+    expect(screen.queryByRole('button', { name: 'Book anyway' })).not.toBeInTheDocument();
   });
 
   it('surfaces the server message in an alert when booking fails', async () => {
