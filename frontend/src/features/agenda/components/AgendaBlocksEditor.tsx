@@ -122,18 +122,7 @@ export function AgendaBlocksEditor({
         noValidate
       >
         <Card>
-          <CardHeader
-            title="Weekly availability"
-            actions={
-              <Button
-                type="submit"
-                variant="primary"
-                disabled={isSaving}
-              >
-                Save agenda
-              </Button>
-            }
-          />
+          <CardHeader title="Weekly availability" />
           <div className="p-5">
             {serverError && (
               <div className="mb-5">
@@ -388,6 +377,12 @@ export function AgendaBlocksEditor({
             </div>
           </div>
         </Card>
+
+        <div className="mt-5 flex justify-end">
+          <Button type="submit" variant="primary" disabled={isSaving}>
+            Save agenda
+          </Button>
+        </div>
       </form>
     </div>
   );
