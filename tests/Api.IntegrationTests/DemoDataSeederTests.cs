@@ -92,6 +92,8 @@ public class DemoDataSeederTests : IntegrationTestBase
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for the demo seed tests");
 
+        await DemoDataSeeder.SeedAsync(Factory.Services);
+
         Guid professionalId;
 
         using (var scope = Factory.Services.CreateScope())

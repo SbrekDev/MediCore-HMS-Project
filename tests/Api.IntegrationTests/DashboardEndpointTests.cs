@@ -37,7 +37,7 @@ public class DashboardEndpointTests : IntegrationTestBase
         result.Appointments.Sobreturnos.Should().Be(1);
         result.Patients.Total.Should().Be(3);
         result.Patients.AddedInRange.Should().Be(2);
-        result.Professionals.Total.Should().Be(3);
+        result.Professionals.Total.Should().Be(2);
         result.Professionals.WithTemplate.Should().Be(1);
     }
 
@@ -63,7 +63,7 @@ public class DashboardEndpointTests : IntegrationTestBase
         result.Appointments.Sobreturnos.Should().Be(0);
         result.Patients.Total.Should().Be(3);
         result.Patients.AddedInRange.Should().Be(0);
-        result.Professionals.Total.Should().Be(3);
+        result.Professionals.Total.Should().Be(2);
         result.Professionals.WithTemplate.Should().Be(1);
     }
 

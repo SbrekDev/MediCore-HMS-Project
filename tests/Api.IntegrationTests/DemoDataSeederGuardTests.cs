@@ -71,6 +71,8 @@ public class DemoDataSeederGuardTests : IntegrationTestBase
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for the demo seed tests");
 
+        await DemoDataSeeder.SeedAsync(Factory.Services);
+
         using var scope = Factory.Services.CreateScope();
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -123,6 +125,8 @@ public class DemoDataSeederGuardTests : IntegrationTestBase
     public async Task The_demo_professional_rejects_a_specialty_it_does_not_hold()
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for the booking guard test");
+
+        await DemoDataSeeder.SeedAsync(Factory.Services);
 
         using var seedScope = Factory.Services.CreateScope();
         var context = seedScope.ServiceProvider.GetRequiredService<AppDbContext>();
