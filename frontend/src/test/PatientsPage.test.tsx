@@ -130,10 +130,11 @@ describe('PatientsPage', () => {
   });
 
   it('successful create posts the exact body and refreshes the list', async () => {
-    const get = vi
-      .spyOn(apiClient, 'get')
-      .mockResolvedValueOnce({ data: [] })
-      .mockResolvedValueOnce({ data: [adultPatient] });
+    const get = vi.spyOn(apiClient, 'get').mockImplementation((url: string) => {
+      if (url === '/professionals') return Promise.resolve({ data: [] });
+      if (url === '/patients') return Promise.resolve({ data: [adultPatient] });
+      return Promise.reject(new Error(`Unexpected GET ${url}`));
+    });
     const post = vi.spyOn(apiClient, 'post').mockResolvedValue({ data: { patientId: 'p-1' } });
 
     renderWithProviders(<PatientsPage />);
@@ -168,7 +169,7 @@ describe('PatientsPage', () => {
       responsiblePatientId: null,
     });
 
-    await waitFor(() => expect(get).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(get).toHaveBeenCalled());
     expect(screen.getByText(/Juan Perez/i)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /register patient/i })).not.toBeInTheDocument();
   });

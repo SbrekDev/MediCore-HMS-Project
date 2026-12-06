@@ -168,6 +168,35 @@ public static class BookAppointment
 
                 var isAdmin = _currentUserService.Roles.Contains("Admin");
 
+                var requestTime = TimeOnly.FromDateTime(start.UtcDateTime);
+
+                // An insurer time block restricts that insurer's patients inside a window,
+                // regardless of whether the patient is first-time (mirrors FirstTimeTimeBlock
+                // but keyed by insurer).
+                if (command.InsurerId.HasValue)
+                {
+                    var blockedByInsurerTimeBlock = agenda?.Rules
+                        .Where(r =>
+                            r.RuleType == AgendaBookingRuleType.InsurerTimeBlock &&
+                            r.InsurerId == command.InsurerId.Value &&
+                            r.StartTime is not null &&
+                            r.EndTime is not null &&
+                            requestTime >= r.StartTime &&
+                            requestTime < r.EndTime)
+                        .Any() ?? false;
+
+                    if (blockedByInsurerTimeBlock)
+                    {
+                        var canOverride = command.OverrideBookingRules && isAdmin;
+                        if (!canOverride)
+                        {
+                            return Result<Guid>.Failure(DomainError.Conflict(
+                                "Appointment.InsurerTimeBlockNotAllowed",
+                                "Patients of this insurer cannot be booked in this time block."));
+                        }
+                    }
+                }
+
                 var insurerDailyCap = command.InsurerId.HasValue
                     ? agenda?.Rules
                         .Where(r =>
@@ -214,7 +243,6 @@ public static class BookAppointment
                 {
                     var canOverride = command.OverrideBookingRules && isAdmin;
 
-                    var requestTime = TimeOnly.FromDateTime(start.UtcDateTime);
                     var blockedByTimeBlock = agenda?.Rules
                         .Where(r =>
                             r.RuleType == AgendaBookingRuleType.FirstTimeTimeBlock &&

@@ -245,6 +245,23 @@ public static class UpdateAgenda
 
                     return null;
 
+                case AgendaBookingRuleType.InsurerTimeBlock:
+                    if (rule.InsurerId is null)
+                    {
+                        return DomainError.Validation(
+                            "Agenda.RuleInsurerRequired",
+                            "An insurer time block rule requires an insurer.");
+                    }
+
+                    if (rule.StartTime is null || rule.EndTime is null || rule.StartTime >= rule.EndTime)
+                    {
+                        return DomainError.Validation(
+                            "Agenda.RuleWindowInvalid",
+                            "A time block rule requires a start before its end.");
+                    }
+
+                    return null;
+
                 default:
                     return DomainError.Validation(
                         "Agenda.RuleTypeInvalid",

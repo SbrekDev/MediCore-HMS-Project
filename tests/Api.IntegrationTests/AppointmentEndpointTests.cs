@@ -477,6 +477,196 @@ public class AppointmentEndpointTests : IntegrationTestBase
         booked.StatusCode.Should().Be(HttpStatusCode.Created);
     }
 
+    [Fact]
+    public async Task Post_insurer_time_block_rejects_receptionist_and_books_admin_override()
+    {
+        Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
+
+        var (client, adminToken, professionalId, patientId) = await SeedScenarioAsync();
+        var insurers = await GetInsurersAsync(client);
+        var insurerId = insurers[0].Id;
+
+        var adminClient = Factory.CreateClient();
+        adminClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
+
+        // BuildStart is 10:00 UTC; an 08:00-12:00 block covers it.
+        await SetRulesAsync(adminClient, professionalId, new[]
+        {
+            new
+            {
+                ruleType = "InsurerTimeBlock",
+                insurerId,
+                maxPerDay = (int?)null,
+                startTime = "08:00",
+                endTime = "12:00"
+            }
+        });
+
+        var start = BuildStart();
+        var blocked = await BookAsync(client, patientId, professionalId, start, insurerId);
+        blocked.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        var error = await blocked.Content.ReadFromJsonAsync<ErrorResponse>();
+        error!.Code.Should().Be("Appointment.InsurerTimeBlockNotAllowed");
+
+        var overrideAttempt = await BookAsync(
+            adminClient,
+            patientId,
+            professionalId,
+            start.AddHours(1),
+            insurerId,
+            overrideBookingRules: true);
+        overrideAttempt.StatusCode.Should().Be(HttpStatusCode.Created);
+    }
+
+    [Fact]
+    public async Task Post_insurer_time_block_does_not_block_other_insurers_or_times()
+    {
+        Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
+
+        var (client, adminToken, professionalId, patientId) = await SeedScenarioAsync();
+        var insurers = await GetInsurersAsync(client);
+        var blockedInsurerId = insurers[0].Id;
+        var otherInsurerId = insurers[1].Id;
+
+        var adminClient = Factory.CreateClient();
+        adminClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
+
+        await SetRulesAsync(adminClient, professionalId, new[]
+        {
+            new
+            {
+                ruleType = "InsurerTimeBlock",
+                insurerId = blockedInsurerId,
+                maxPerDay = (int?)null,
+                startTime = "08:00",
+                endTime = "12:00"
+            }
+        });
+
+        var start = BuildStart();
+
+        // A different insurer inside the blocked window is allowed.
+        var otherInsurer = await BookAsync(client, patientId, professionalId, start, otherInsurerId);
+        otherInsurer.StatusCode.Should().Be(HttpStatusCode.Created);
+
+        // The blocked insurer outside the window is allowed.
+        var outsideWindow = await BookAsync(
+            client,
+            patientId,
+            professionalId,
+            start.AddHours(4),
+            blockedInsurerId);
+        outsideWindow.StatusCode.Should().Be(HttpStatusCode.Created);
+    }
+
+    [Fact]
+    public async Task Post_insurer_time_block_blocks_patient_with_prior_appointment()
+    {
+        Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
+
+        var (client, adminToken, professionalId, patientId) = await SeedScenarioAsync();
+        var insurers = await GetInsurersAsync(client);
+        var insurerId = insurers[0].Id;
+
+        var adminClient = Factory.CreateClient();
+        adminClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
+
+        var start = BuildStart();
+        // A prior appointment makes the patient not first-time; the insurer block still applies.
+        await SeedAppointmentAsync(
+            patientId,
+            professionalId,
+            start.AddDays(-1),
+            Guid.Empty,
+            AppointmentStatus.Confirmed);
+
+        await SetRulesAsync(adminClient, professionalId, new[]
+        {
+            new
+            {
+                ruleType = "InsurerTimeBlock",
+                insurerId,
+                maxPerDay = (int?)null,
+                startTime = "08:00",
+                endTime = "12:00"
+            }
+        });
+
+        var blocked = await BookAsync(client, patientId, professionalId, start, insurerId);
+        blocked.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        var error = await blocked.Content.ReadFromJsonAsync<ErrorResponse>();
+        error!.Code.Should().Be("Appointment.InsurerTimeBlockNotAllowed");
+    }
+
+    [Fact]
+    public async Task Post_insurer_time_block_with_null_insurer_is_not_blocked()
+    {
+        Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
+
+        var (client, adminToken, professionalId, patientId) = await SeedScenarioAsync();
+        var insurers = await GetInsurersAsync(client);
+        var insurerId = insurers[0].Id;
+
+        var adminClient = Factory.CreateClient();
+        adminClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
+
+        await SetRulesAsync(adminClient, professionalId, new[]
+        {
+            new
+            {
+                ruleType = "InsurerTimeBlock",
+                insurerId,
+                maxPerDay = (int?)null,
+                startTime = "08:00",
+                endTime = "12:00"
+            }
+        });
+
+        var start = BuildStart();
+        var booked = await BookAsync(client, patientId, professionalId, start, insurerId: null);
+        booked.StatusCode.Should().Be(HttpStatusCode.Created);
+    }
+
+    [Fact]
+    public async Task Post_insurer_time_block_receptionist_override_still_rejected_without_mutation()
+    {
+        Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
+
+        var (client, adminToken, professionalId, patientId) = await SeedScenarioAsync();
+        var insurers = await GetInsurersAsync(client);
+        var insurerId = insurers[0].Id;
+
+        var adminClient = Factory.CreateClient();
+        adminClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
+
+        await SetRulesAsync(adminClient, professionalId, new[]
+        {
+            new
+            {
+                ruleType = "InsurerTimeBlock",
+                insurerId,
+                maxPerDay = (int?)null,
+                startTime = "08:00",
+                endTime = "12:00"
+            }
+        });
+
+        var start = BuildStart();
+        var rejected = await BookAsync(
+            client,
+            patientId,
+            professionalId,
+            start,
+            insurerId,
+            overrideBookingRules: true);
+        rejected.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        var error = await rejected.Content.ReadFromJsonAsync<ErrorResponse>();
+        error!.Code.Should().Be("Appointment.InsurerTimeBlockNotAllowed");
+
+        var appointments = await GetAppointmentsAsync(client, professionalId, start);
+        appointments.Should().BeEmpty();
+    }
+
     [Theory]
     [InlineData(false, "Appointment.SobreturnoCapExceeded")]
     [InlineData(true, "Appointment.SobreturnoWithinNormalCapacity")]

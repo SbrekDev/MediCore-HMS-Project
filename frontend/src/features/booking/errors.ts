@@ -32,6 +32,10 @@ export function describeBookingError(error: unknown, fallback: string): string {
     return 'First-time patients cannot be booked in this time block.';
   }
 
+  if (status === 409 && code === 'Appointment.InsurerTimeBlockNotAllowed') {
+    return 'Patients of this insurer cannot be booked in this time block.';
+  }
+
   if (status === 409 && code === 'Appointment.SobreturnoCapExceeded') {
     return 'The daily sobreturno cap has been reached.';
   }

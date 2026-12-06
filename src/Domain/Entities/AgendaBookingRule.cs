@@ -10,6 +10,7 @@ namespace MediCore.Domain.Entities;
 /// <item><see cref="AgendaBookingRuleType.InsurerDailyCap"/> — <see cref="InsurerId"/> + <see cref="MaxPerDay"/>.</item>
 /// <item><see cref="AgendaBookingRuleType.FirstTimeDailyCap"/> — <see cref="MaxPerDay"/>.</item>
 /// <item><see cref="AgendaBookingRuleType.FirstTimeTimeBlock"/> — <see cref="StartTime"/> + <see cref="EndTime"/>.</item>
+/// <item><see cref="AgendaBookingRuleType.InsurerTimeBlock"/> — <see cref="InsurerId"/> + <see cref="StartTime"/> + <see cref="EndTime"/>.</item>
 /// </list>
 /// </summary>
 public class AgendaBookingRule : AuditableEntity<Guid>
@@ -39,5 +40,6 @@ public enum AgendaBookingRuleType
 {
     InsurerDailyCap = 1,
     FirstTimeDailyCap = 2,
-    FirstTimeTimeBlock = 3
+    FirstTimeTimeBlock = 3,
+    InsurerTimeBlock = 4
 }

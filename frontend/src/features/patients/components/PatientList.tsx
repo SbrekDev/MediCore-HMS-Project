@@ -1,12 +1,13 @@
-import { Badge, EmptyState, Table, Td, Th } from '../../../components/ui';
+import { Badge, Button, EmptyState, Table, Td, Th } from '../../../components/ui';
 import type { PatientDto } from '../types';
 
 interface PatientListProps {
   patients: PatientDto[];
   isLoading: boolean;
+  onViewPatient: (patientId: string) => void;
 }
 
-export function PatientList({ patients, isLoading }: PatientListProps) {
+export function PatientList({ patients, isLoading, onViewPatient }: PatientListProps) {
   if (isLoading) {
     return (
       <p className="px-5 py-8 text-center text-[13px] text-muted-2">
@@ -26,6 +27,7 @@ export function PatientList({ patients, isLoading }: PatientListProps) {
           <Th>Document</Th>
           <Th>Name</Th>
           <Th>Status</Th>
+          <Th className="w-24">Actions</Th>
         </tr>
       </thead>
       <tbody>
@@ -37,6 +39,16 @@ export function PatientList({ patients, isLoading }: PatientListProps) {
               {patient.consentPending && (
                 <Badge tone="warn">Consent pending</Badge>
               )}
+            </Td>
+            <Td>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => onViewPatient(patient.id)}
+              >
+                Patient file
+              </Button>
             </Td>
           </tr>
         ))}

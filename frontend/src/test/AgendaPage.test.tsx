@@ -152,6 +152,43 @@ describe('AgendaPage', () => {
     });
   });
 
+  it('adds an insurer time block rule and sends it in the PUT', async () => {
+    mockGet(() => agendaFixture());
+    const put = vi.spyOn(apiClient, 'put').mockResolvedValue({ data: undefined });
+    const user = userEvent.setup();
+
+    await openAgendaForLaura();
+
+    await user.click(await screen.findByRole('button', { name: /add rule/i }));
+    await user.selectOptions(
+      await screen.findByLabelText(/rule type/i),
+      'InsurerTimeBlock'
+    );
+    await user.selectOptions(await screen.findByLabelText('Insurer'), 'ins-1');
+    fireEvent.change(screen.getByLabelText('Start'), { target: { value: '08:00' } });
+    fireEvent.change(screen.getByLabelText('End'), { target: { value: '12:00' } });
+    await user.click(screen.getByRole('button', { name: /save agenda/i }));
+
+    await waitFor(() => expect(put).toHaveBeenCalledTimes(1));
+    expect(put).toHaveBeenCalledWith('/professionals/prof-1/agenda', {
+      maxSobreturnosPerDay: 2,
+      blocks: [
+        { dayOfWeek: 'Monday', start: '08:00', end: '12:00' },
+        { dayOfWeek: 'Monday', start: '14:00', end: '18:00' },
+      ],
+      bookingNotes: null,
+      rules: [
+        {
+          ruleType: 'InsurerTimeBlock',
+          insurerId: 'ins-1',
+          maxPerDay: null,
+          startTime: '08:00',
+          endTime: '12:00',
+        },
+      ],
+    });
+  });
+
   it('adds a full-day exception through the POST and shows it in the list', async () => {
     let current = agendaFixture();
     mockGet(() => current);

@@ -34,7 +34,7 @@ import {
 } from '../../booking/components/bookingSchema';
 import { MonthCalendar } from '../components/MonthCalendar';
 import { DayAgenda, type Slot } from '../components/DayAgenda';
-import { PatientFileDialog } from '../components/PatientFileDialog';
+import { PatientFileDialog } from '../../patients/components/PatientFileDialog';
 import { NewPatientDialog } from '../components/NewPatientDialog';
 import { useSession } from '../../../auth/session';
 import type { SpecialtyDto, ProfessionalDto } from '../../professionals/types';
@@ -246,7 +246,8 @@ export function SchedulingPage(): ReactElement {
       const isOverridableRule =
         capCode === 'Appointment.InsurerDailyCapExceeded' ||
         capCode === 'Appointment.FirstTimeDailyCapExceeded' ||
-        capCode === 'Appointment.FirstTimeTimeBlockNotAllowed';
+        capCode === 'Appointment.FirstTimeTimeBlockNotAllowed' ||
+        capCode === 'Appointment.InsurerTimeBlockNotAllowed';
 
       if (isAdmin && response?.status === 409 && isOverridableRule) {
         setServerError(null);

@@ -13,6 +13,8 @@ import {
 import { createPatient, searchPatients } from '../api';
 import { PatientForm } from '../components/PatientForm';
 import { PatientList } from '../components/PatientList';
+import { PatientFileDialog } from '../components/PatientFileDialog';
+import { getProfessionals } from '../../professionals/api';
 
 export function PatientsPage() {
   const queryClient = useQueryClient();
@@ -20,10 +22,17 @@ export function PatientsPage() {
   const [inputValue, setInputValue] = useState('');
   const [showForm, setShowForm] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
+  const [selectedPatientId, setSelectedPatientId] = useState('');
+  const [patientFileOpen, setPatientFileOpen] = useState(false);
 
   const { data: patients = [], isLoading, isError } = useQuery({
     queryKey: ['patients', search],
     queryFn: () => searchPatients(search),
+  });
+
+  const { data: professionals = [] } = useQuery({
+    queryKey: ['professionals'],
+    queryFn: getProfessionals,
   });
 
   const create = useMutation({
@@ -103,7 +112,14 @@ export function PatientsPage() {
               <Alert>Unable to load patients. Please try again.</Alert>
             </div>
           ) : (
-            <PatientList patients={patients} isLoading={isLoading} />
+            <PatientList
+              patients={patients}
+              isLoading={isLoading}
+              onViewPatient={(id) => {
+                setSelectedPatientId(id);
+                setPatientFileOpen(true);
+              }}
+            />
           )}
         </Card>
       ) : (
@@ -132,6 +148,14 @@ export function PatientsPage() {
             }}
           />
         </Card>
+      )}
+      {patientFileOpen && selectedPatientId !== '' && (
+        <PatientFileDialog
+          patientId={selectedPatientId}
+          professionals={professionals}
+          open={patientFileOpen}
+          onClose={() => setPatientFileOpen(false)}
+        />
       )}
     </div>
   );

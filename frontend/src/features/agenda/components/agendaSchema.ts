@@ -39,6 +39,7 @@ const BOOKING_RULE_TYPES = [
   'InsurerDailyCap',
   'FirstTimeDailyCap',
   'FirstTimeTimeBlock',
+  'InsurerTimeBlock',
 ] as const;
 
 export type BookingRuleType = (typeof BOOKING_RULE_TYPES)[number];
@@ -75,6 +76,22 @@ export const bookingRuleSchema = z
           code: z.ZodIssueCode.custom,
           message: 'Must be a whole number of at least 1',
           path: ['maxPerDay'],
+        });
+      }
+    } else if (rule.ruleType === 'InsurerTimeBlock') {
+      if (rule.insurerId === '') {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Required', path: ['insurerId'] });
+      }
+      if (!TIME_PATTERN.test(rule.startTime.trim())) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Required', path: ['startTime'] });
+      }
+      if (!TIME_PATTERN.test(rule.endTime.trim())) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Required', path: ['endTime'] });
+      } else if (!isEndAfterStart(rule.startTime, rule.endTime)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: END_BEFORE_START_MESSAGE,
+          path: ['endTime'],
         });
       }
     } else {
@@ -141,10 +158,18 @@ export function toUpdateAgendaRequest(values: AgendaFormData): UpdateAgendaReque
     bookingNotes: values.bookingNotes.trim() === '' ? null : values.bookingNotes.trim(),
     rules: values.rules.map((rule) => ({
       ruleType: rule.ruleType,
-      insurerId: rule.ruleType === 'InsurerDailyCap' ? rule.insurerId : null,
-      maxPerDay: rule.ruleType === 'FirstTimeTimeBlock' ? null : Number(rule.maxPerDay),
-      startTime: rule.ruleType === 'FirstTimeTimeBlock' ? rule.startTime : null,
-      endTime: rule.ruleType === 'FirstTimeTimeBlock' ? rule.endTime : null,
+      insurerId: rule.ruleType === 'InsurerDailyCap' || rule.ruleType === 'InsurerTimeBlock'
+        ? rule.insurerId
+        : null,
+      maxPerDay: rule.ruleType === 'FirstTimeTimeBlock' || rule.ruleType === 'InsurerTimeBlock'
+        ? null
+        : Number(rule.maxPerDay),
+      startTime: rule.ruleType === 'FirstTimeTimeBlock' || rule.ruleType === 'InsurerTimeBlock'
+        ? rule.startTime
+        : null,
+      endTime: rule.ruleType === 'FirstTimeTimeBlock' || rule.ruleType === 'InsurerTimeBlock'
+        ? rule.endTime
+        : null,
     })),
   };
 }

@@ -40,7 +40,8 @@ export interface AgendaDto {
 export type AgendaBookingRuleType =
   | 'InsurerDailyCap'
   | 'FirstTimeDailyCap'
-  | 'FirstTimeTimeBlock';
+  | 'FirstTimeTimeBlock'
+  | 'InsurerTimeBlock';
 
 export interface AgendaBookingRuleDto {
   id: string;
