@@ -174,6 +174,79 @@ public class AgendaBookingRulesTests
     }
 
     [Fact]
+    public async Task UpdateAgenda_persists_insurer_time_block_rule()
+    {
+        var (context, professional, insurer) = await CreateContextAsync("RulesInsurerTimeBlock");
+        await using var _ = context;
+        var handler = new UpdateAgenda.Handler(context, new TestCurrentUserService());
+
+        var result = await handler.HandleAsync(new UpdateAgenda.Command(
+            professional.Id,
+            0,
+            [],
+            null,
+            [new UpdateAgenda.AgendaBookingRuleRequest(
+                "InsurerTimeBlock",
+                insurer.Id,
+                null,
+                new TimeOnly(8, 0),
+                new TimeOnly(12, 0))]));
+
+        result.IsSuccess.Should().BeTrue();
+        var rule = await context.AgendaBookingRules.SingleAsync();
+        rule.RuleType.Should().Be(AgendaBookingRuleType.InsurerTimeBlock);
+        rule.InsurerId.Should().Be(insurer.Id);
+        rule.StartTime.Should().Be(new TimeOnly(8, 0));
+        rule.EndTime.Should().Be(new TimeOnly(12, 0));
+    }
+
+    [Fact]
+    public async Task UpdateAgenda_rejects_insurer_time_block_without_insurer()
+    {
+        var (context, professional, _) = await CreateContextAsync("RulesInsurerTimeBlockNoInsurer");
+        await using var _ = context;
+        var handler = new UpdateAgenda.Handler(context, new TestCurrentUserService());
+
+        var result = await handler.HandleAsync(new UpdateAgenda.Command(
+            professional.Id,
+            0,
+            [],
+            null,
+            [new UpdateAgenda.AgendaBookingRuleRequest(
+                "InsurerTimeBlock",
+                null,
+                null,
+                new TimeOnly(8, 0),
+                new TimeOnly(12, 0))]));
+
+        result.IsSuccess.Should().BeFalse();
+        result.Error.Code.Should().Be("Agenda.RuleInsurerRequired");
+    }
+
+    [Fact]
+    public async Task UpdateAgenda_rejects_insurer_time_block_with_invalid_window()
+    {
+        var (context, professional, insurer) = await CreateContextAsync("RulesInsurerTimeBlockBadWindow");
+        await using var _ = context;
+        var handler = new UpdateAgenda.Handler(context, new TestCurrentUserService());
+
+        var result = await handler.HandleAsync(new UpdateAgenda.Command(
+            professional.Id,
+            0,
+            [],
+            null,
+            [new UpdateAgenda.AgendaBookingRuleRequest(
+                "InsurerTimeBlock",
+                insurer.Id,
+                null,
+                new TimeOnly(18, 0),
+                new TimeOnly(14, 0))]));
+
+        result.IsSuccess.Should().BeFalse();
+        result.Error.Code.Should().Be("Agenda.RuleWindowInvalid");
+    }
+
+    [Fact]
     public async Task UpdateAgenda_replaces_existing_rules()
     {
         var (context, professional, insurer) = await CreateContextAsync("RulesReplace");
