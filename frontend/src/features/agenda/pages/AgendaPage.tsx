@@ -19,10 +19,12 @@ import {
 import { AgendaBlocksEditor } from '../components/AgendaBlocksEditor';
 import { AgendaExceptionsEditor } from '../components/AgendaExceptionsEditor';
 import { describeAgendaError } from '../errors';
+import { useToast } from '../../../components/ui/toast';
 import type { CreateAgendaExceptionRequest, UpdateAgendaRequest } from '../types';
 
 export function AgendaPage() {
   const queryClient = useQueryClient();
+  const { showToast } = useToast();
   const [professionalId, setProfessionalId] = useState('');
   const [saveError, setSaveError] = useState<string | null>(null);
   const [exceptionError, setExceptionError] = useState<string | null>(null);
@@ -60,10 +62,12 @@ export function AgendaPage() {
     mutationFn: (request: UpdateAgendaRequest) => updateAgenda(professionalId, request),
     onSuccess: () => {
       setSaveError(null);
+      showToast('Agenda saved', 'success');
       invalidateAgenda();
     },
     onError: (error) => {
       setSaveError(describeAgendaError(error, 'Unable to save the agenda. Please try again.'));
+      showToast('Unable to save the agenda', 'error');
     },
   });
 

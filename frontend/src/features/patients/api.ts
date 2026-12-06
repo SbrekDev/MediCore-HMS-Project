@@ -1,5 +1,5 @@
 import { apiClient } from '../../api/axios';
-import type { CreatePatientRequest, PatientDto } from './types';
+import type { CreatePatientRequest, PatientDto, UpdatePatientRequest } from './types';
 
 export async function searchPatients(search: string): Promise<PatientDto[]> {
   const response = await apiClient.get<PatientDto[]>('/patients', {
@@ -18,4 +18,11 @@ export async function createPatient(
 ): Promise<{ patientId: string }> {
   const response = await apiClient.post<{ patientId: string }>('/patients', request);
   return response.data;
+}
+
+export async function updatePatient(
+  id: string,
+  request: UpdatePatientRequest
+): Promise<void> {
+  await apiClient.put(`/patients/${id}`, request);
 }

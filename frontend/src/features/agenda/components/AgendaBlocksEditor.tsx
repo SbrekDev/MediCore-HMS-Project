@@ -19,6 +19,7 @@ import {
 } from './agendaSchema';
 import { DAYS_OF_WEEK, type AgendaDto, type UpdateAgendaRequest } from '../types';
 import type { InsurerDto } from '../../insurers/types';
+import { useToast } from '../../../components/ui/toast';
 
 const NEW_BLOCK = { dayOfWeek: 'Monday', start: '08:00', end: '12:00' } as const;
 
@@ -34,6 +35,7 @@ const RULE_TYPE_OPTIONS = [
   { value: 'InsurerDailyCap', label: 'Insurer daily cap' },
   { value: 'FirstTimeDailyCap', label: 'First-time patients per day' },
   { value: 'FirstTimeTimeBlock', label: 'No first-time patients in a time block' },
+  { value: 'InsurerTimeBlock', label: 'No patients of an insurer in a time block' },
 ] as const;
 
 function toFormValues(agenda: AgendaDto): AgendaFormData {
@@ -84,6 +86,8 @@ export function AgendaBlocksEditor({
     remove: removeRule,
   } = useFieldArray({ control, name: 'rules' });
   const watchedRules = useWatch({ control, name: 'rules' });
+  const watchedBlocks = useWatch({ control, name: 'blocks' });
+  const { showToast } = useToast();
 
   // The template is the server's copy: whenever a save or a refetch replaces it, the
   // editor starts from the persisted blocks instead of keeping unsaved ones.
@@ -140,7 +144,7 @@ export function AgendaBlocksEditor({
                 className="grid grid-cols-1 items-start gap-4 border-b border-line pb-4 last:border-b-0 last:pb-0 sm:grid-cols-[1.25fr_1fr_1fr_auto] sm:items-end"
               >
                 <Field
-                  label={`Day ${index + 1}`}
+                  label={watchedBlocks?.[index]?.dayOfWeek ?? `Day ${index + 1}`}
                   htmlFor={`block-day-${index}`}
                   error={errors.blocks?.[index]?.dayOfWeek?.message}
                 >
@@ -278,6 +282,56 @@ export function AgendaBlocksEditor({
                     </>
                   )}
 
+                  {ruleType === 'InsurerTimeBlock' && (
+                    <>
+                      <div className="w-full sm:w-56">
+                        <Field
+                          label="Insurer"
+                          htmlFor={`rule-insurer-${index}`}
+                          error={errors.rules?.[index]?.insurerId?.message}
+                        >
+                          <Select
+                            id={`rule-insurer-${index}`}
+                            {...register(`rules.${index}.insurerId`)}
+                          >
+                            <option value="">Select an insurer</option>
+                            {insurers.map((insurer) => (
+                              <option key={insurer.id} value={insurer.id}>
+                                {insurer.name}
+                              </option>
+                            ))}
+                          </Select>
+                        </Field>
+                      </div>
+                      <div className="w-full sm:w-32">
+                        <Field
+                          label="Start"
+                          htmlFor={`rule-start-${index}`}
+                          error={errors.rules?.[index]?.startTime?.message}
+                        >
+                          <Input
+                            id={`rule-start-${index}`}
+                            type="time"
+                            {...register(`rules.${index}.startTime`)}
+                          />
+                        </Field>
+                      </div>
+                      <div className="w-full sm:w-32">
+                        <Field
+                          label="End"
+                          htmlFor={`rule-end-${index}`}
+                          error={errors.rules?.[index]?.endTime?.message}
+                        >
+                          <Input
+                            id={`rule-end-${index}`}
+                            type="time"
+                            {...register(`rules.${index}.endTime`)}
+                          />
+                        </Field>
+                      </div>
+                    </>
+                  )}
+
                   {ruleType === 'FirstTimeDailyCap' && (
                     <div className="w-full sm:w-32">
                       <Field
@@ -344,7 +398,10 @@ export function AgendaBlocksEditor({
               <Button
                 type="button"
                 variant="secondary"
-                onClick={() => appendRule({ ...NEW_RULE })}
+                onClick={() => {
+                  appendRule({ ...NEW_RULE });
+                  showToast('Rule added', 'success');
+                }}
               >
                 Add rule
               </Button>

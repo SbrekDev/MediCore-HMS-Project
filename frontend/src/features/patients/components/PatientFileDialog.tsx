@@ -1,12 +1,13 @@
-import { useMemo, type ReactElement, type ReactNode } from 'react';
+import { useMemo, useState, type ReactElement, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Badge, Dialog, Alert, Button } from '../../../components/ui';
 import { statusLabel, statusTone } from '../../../components/appointmentStatus';
-import { getPatient } from '../../patients/api';
+import { getPatient } from '../api';
 import { listAppointments } from '../../booking/api';
 import { toLocalInstantString } from '../../booking/components/bookingSchema';
 import type { ProfessionalDto } from '../../professionals/types';
 import type { AppointmentListItemDto } from '../../booking/types';
+import { EditPatientDialog } from './EditPatientDialog';
 
 interface PatientFileDialogProps {
   patientId: string;
@@ -261,8 +262,11 @@ export function PatientFileDialog({
     );
   }, [patient]);
 
+  const [editOpen, setEditOpen] = useState(false);
+
   return (
-    <Dialog
+    <>
+      <Dialog
       open={open}
       onClose={onClose}
       title={dialogTitle}
@@ -277,6 +281,15 @@ export function PatientFileDialog({
       descriptionId="patient-file-description"
       footer={
         <>
+          {patient && (
+            <Button
+              type="button"
+              variant="primary"
+              onClick={() => setEditOpen(true)}
+            >
+              Edit
+            </Button>
+          )}
           <Button type="button" variant="secondary" onClick={onClose}>
             Close
           </Button>
@@ -466,6 +479,14 @@ export function PatientFileDialog({
           </section>
         </div>
       </div>
-    </Dialog>
+      </Dialog>
+      {patient && (
+        <EditPatientDialog
+          patient={patient}
+          open={editOpen}
+          onClose={() => setEditOpen(false)}
+        />
+      )}
+    </>
   );
 }

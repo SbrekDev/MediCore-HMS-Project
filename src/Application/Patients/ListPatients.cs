@@ -33,7 +33,8 @@ public static class ListPatients
         ContactDto Contact,
         AddressDto Address,
         bool ConsentPending,
-        ActiveCoverageDto? ActiveCoverage = null);
+        ActiveCoverageDto? ActiveCoverage = null,
+        Guid? ResponsiblePatientId = null);
 
     public sealed class Handler
     {
@@ -102,6 +103,7 @@ public static class ListPatients
                 patient.Address.Province,
                 patient.Address.PostalCode),
             patient.ConsentPending,
-            activeCoverageDto);
+            activeCoverageDto,
+            patient.ResponsiblePatientId);
     }
 }
