@@ -2,6 +2,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -39,9 +40,21 @@ const AUTO_DISMISS_MS = 3500;
 export function ToastProvider({ children }: { children: ReactNode }): ReactElement {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const nextId = useRef(1);
+  const timers = useRef<Set<number>>(new Set());
 
   const dismiss = useCallback((id: number) => {
     setToasts((current) => current.filter((toast) => toast.id !== id));
+  }, []);
+
+  // Clear every pending dismiss timer on unmount, so a torn-down provider never
+  // schedules a state update afterwards (tests and route teardown included).
+  useEffect(() => {
+    return () => {
+      for (const timer of timers.current) {
+        window.clearTimeout(timer);
+      }
+      timers.current.clear();
+    };
   }, []);
 
   const showToast = useCallback(
@@ -49,7 +62,11 @@ export function ToastProvider({ children }: { children: ReactNode }): ReactEleme
       const id = nextId.current;
       nextId.current += 1;
       setToasts((current) => [...current, { id, tone, message }]);
-      window.setTimeout(() => dismiss(id), AUTO_DISMISS_MS);
+      const timer = window.setTimeout(() => {
+        timers.current.delete(timer);
+        dismiss(id);
+      }, AUTO_DISMISS_MS);
+      timers.current.add(timer);
     },
     [dismiss]
   );
