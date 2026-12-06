@@ -42,6 +42,28 @@ function describeError(error: unknown): string {
   );
 }
 
+/** The form's persisted-state seed for a patient, used on mount and on reset. */
+function seedForm(patient: PatientDto): EditPatientFormData {
+  return {
+    firstName: patient.firstName,
+    lastName: patient.lastName,
+    birthDate: toDateInputValue(patient.birthDate),
+    contact: {
+      mobilePhone: patient.contact.mobilePhone,
+      landlinePhone: patient.contact.landlinePhone ?? '',
+      email: patient.contact.email ?? '',
+    },
+    address: {
+      street: patient.address.street,
+      number: patient.address.number,
+      city: patient.address.city,
+      province: patient.address.province,
+      postalCode: patient.address.postalCode,
+    },
+    responsiblePatientId: patient.responsiblePatientId ?? '',
+  };
+}
+
 export function EditPatientDialog({
   patient,
   open,
@@ -58,47 +80,22 @@ export function EditPatientDialog({
     formState: { errors },
   } = useForm<EditPatientFormData>({
     resolver: zodResolver(editPatientSchema),
-    defaultValues: {
-      firstName: patient.firstName,
-      lastName: patient.lastName,
-      birthDate: toDateInputValue(patient.birthDate),
-      contact: {
-        mobilePhone: patient.contact.mobilePhone,
-        landlinePhone: patient.contact.landlinePhone ?? '',
-        email: patient.contact.email ?? '',
-      },
-      address: {
-        street: patient.address.street,
-        number: patient.address.number,
-        city: patient.address.city,
-        province: patient.address.province,
-        postalCode: patient.address.postalCode,
-      },
-      responsiblePatientId: patient.responsiblePatientId ?? '',
-    },
+    defaultValues: seedForm(patient),
   });
 
   // Re-seed the form whenever a different patient is opened, so stale edits never leak.
   useEffect(() => {
-    reset({
-      firstName: patient.firstName,
-      lastName: patient.lastName,
-      birthDate: toDateInputValue(patient.birthDate),
-      contact: {
-        mobilePhone: patient.contact.mobilePhone,
-        landlinePhone: patient.contact.landlinePhone ?? '',
-        email: patient.contact.email ?? '',
-      },
-      address: {
-        street: patient.address.street,
-        number: patient.address.number,
-        city: patient.address.city,
-        province: patient.address.province,
-        postalCode: patient.address.postalCode,
-      },
-      responsiblePatientId: patient.responsiblePatientId ?? '',
-    });
+    reset(seedForm(patient));
   }, [patient, reset]);
+
+  // Closing (Cancel or overlay/Escape) discards unsaved edits: re-seed the form so
+  // a later save never submits values the user already abandoned.
+  useEffect(() => {
+    if (!open) {
+      setServerError(null);
+      reset(seedForm(patient));
+    }
+  }, [open, patient, reset]);
 
   const save = useMutation({
     mutationFn: (request: UpdatePatientRequest) => updatePatient(patient.id, request),
