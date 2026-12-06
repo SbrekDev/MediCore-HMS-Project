@@ -11,7 +11,7 @@ const PAGE_TITLES: Record<string, string> = {
   '/patients': 'Patients',
   '/professionals': 'Professionals',
   '/agenda': 'Agenda',
-  '/booking': 'Booking',
+  '/booking': 'Scheduling',
   '/my-appointments': 'My appointments',
 };
 
@@ -49,7 +49,7 @@ export function Layout(): ReactElement {
   }
 
   return (
-    <div className="grid min-h-svh grid-cols-[72px_1fr] bg-canvas text-text lg:grid-cols-[272px_1fr]">
+    <div className="grid min-h-svh grid-cols-[72px_1fr] bg-canvas text-text">
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-control focus:bg-card focus:px-3 focus:py-2 focus:text-text"
@@ -65,7 +65,7 @@ export function Layout(): ReactElement {
           >
             M
           </div>
-          <div className="sr-only lg:not-sr-only lg:static">
+          <div className="sr-only">
             <p className="text-[15px] font-semibold tracking-wide text-text">
               MediCore HMS
             </p>
@@ -80,7 +80,6 @@ export function Layout(): ReactElement {
             Today
           </NavItem>
 
-          {(canViewPatients || canViewBooking) && <NavLabel>Front desk</NavLabel>}
           {canViewPatients && (
             <NavItem to="/patients" icon={<PatientsIcon />}>
               Patients
@@ -88,11 +87,10 @@ export function Layout(): ReactElement {
           )}
           {canViewBooking && (
             <NavItem to="/booking" icon={<BookingIcon />}>
-              Booking
+              Scheduling
             </NavItem>
           )}
 
-          {(canViewAgenda || professionalId) && <NavLabel>Clinical</NavLabel>}
           {canViewAgenda && (
             <NavItem to="/agenda" icon={<AgendaIcon />}>
               Agenda
@@ -104,7 +102,6 @@ export function Layout(): ReactElement {
             </NavItem>
           )}
 
-          {canViewProfessionals && <NavLabel>Administration</NavLabel>}
           {canViewProfessionals && (
             <NavItem to="/professionals" icon={<ProfessionalsIcon />}>
               Professionals
@@ -119,7 +116,7 @@ export function Layout(): ReactElement {
           >
             {initials(session.email)}
           </div>
-          <div className="sr-only lg:not-sr-only lg:static">
+          <div className="sr-only">
             <p className="text-[13px] text-text">{session.email}</p>
             <p className="text-[11px] text-muted-2">
               {session.roles.join(', ')}
@@ -175,12 +172,14 @@ interface NavItemProps {
 }
 
 function NavItem({ to, icon, children, end }: NavItemProps): ReactElement {
+  const label = typeof children === 'string' ? children : '';
   return (
     <NavLink
       to={to}
       end={end}
+      title={label}
       className={({ isActive }) =>
-        `flex items-center justify-center gap-2.5 rounded-control px-2.5 py-2 text-[13.5px] transition-colors lg:justify-start ${
+        `relative flex items-center justify-center gap-2.5 rounded-control px-2.5 py-2 text-[13.5px] transition-colors ${
           isActive
             ? 'bg-brand-wash font-semibold text-brand-ink'
             : 'text-sidebar-ink hover:bg-sidebar-hover hover:text-text'
@@ -189,24 +188,22 @@ function NavItem({ to, icon, children, end }: NavItemProps): ReactElement {
     >
       {({ isActive }) => (
         <>
+          {isActive && (
+            <span
+              className="absolute left-0 top-1/2 h-8 w-[3px] -translate-y-1/2 rounded-r-full bg-brand"
+              aria-hidden="true"
+            />
+          )}
           <span
             className={isActive ? 'text-brand' : 'text-muted-2'}
             aria-hidden="true"
           >
             {icon}
           </span>
-          <span className="sr-only lg:not-sr-only lg:static">{children}</span>
+          <span className="sr-only">{children}</span>
         </>
       )}
     </NavLink>
-  );
-}
-
-function NavLabel({ children }: { children: ReactNode }): ReactElement {
-  return (
-    <p className="sr-only px-2.5 pb-1.5 pt-3.5 text-[10.5px] uppercase tracking-widest text-muted lg:not-sr-only lg:static">
-      {children}
-    </p>
   );
 }
 
@@ -214,7 +211,7 @@ function TodayIcon(): ReactElement {
   return (
     <svg
       viewBox="0 0 24 24"
-      className="h-4 w-4"
+      className="h-[19px] w-[19px]"
       fill="none"
       stroke="currentColor"
       strokeWidth="1.7"
@@ -232,7 +229,7 @@ function PatientsIcon(): ReactElement {
   return (
     <svg
       viewBox="0 0 24 24"
-      className="h-4 w-4"
+      className="h-[19px] w-[19px]"
       fill="none"
       stroke="currentColor"
       strokeWidth="1.7"
@@ -250,7 +247,7 @@ function BookingIcon(): ReactElement {
   return (
     <svg
       viewBox="0 0 24 24"
-      className="h-4 w-4"
+      className="h-[19px] w-[19px]"
       fill="none"
       stroke="currentColor"
       strokeWidth="1.7"
@@ -267,7 +264,7 @@ function AgendaIcon(): ReactElement {
   return (
     <svg
       viewBox="0 0 24 24"
-      className="h-4 w-4"
+      className="h-[19px] w-[19px]"
       fill="none"
       stroke="currentColor"
       strokeWidth="1.7"
@@ -285,7 +282,7 @@ function ClockIcon(): ReactElement {
   return (
     <svg
       viewBox="0 0 24 24"
-      className="h-4 w-4"
+      className="h-[19px] w-[19px]"
       fill="none"
       stroke="currentColor"
       strokeWidth="1.7"
@@ -303,7 +300,7 @@ function ProfessionalsIcon(): ReactElement {
   return (
     <svg
       viewBox="0 0 24 24"
-      className="h-4 w-4"
+      className="h-[19px] w-[19px]"
       fill="none"
       stroke="currentColor"
       strokeWidth="1.7"

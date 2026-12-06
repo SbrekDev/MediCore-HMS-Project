@@ -1,0 +1,27 @@
+{
+  "title": "MediCore HMS — tablero de agendamiento de mostrador",
+  "brief": "Call-centre and front-desk scheduling screen for MediCore HMS, behind a permanent 72px sidebar rail where the Turnos nav item replaces /booking. Board 01 is the chosen structure, modelled on the one-screen working layout of the VBS/HMS in use today, but every field, state and action comes from the current API: specialties with DefaultDurationMinutes, professionals with national and provincial licences, agenda availability blocks and exceptions, the four real appointment statuses plus IsSobreturno and MaxSobreturnosPerDay, and PatientDto. Nothing the API cannot supply is drawn: no coverage, no account number, no medical-record number, no agenda prose observations. Boards 04 and 05 are open-modal states of board 01, not alternative directions.",
+  "artboards": [
+    {
+      "file": "01-espejo-legado.html",
+      "title": "01 · Espejo del legado (CHOSEN)",
+      "tradeoff": "Closest to the system the staff already learned: pick a specialty, pick the professional, read the calendar of agenda exceptions, then identify the patient. The free/occupied slots in the day table are derived client-side from availability windows plus the day's appointments, so they refresh only as fast as those two queries. A day with no exception still needs opening to know whether it is full.",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "04-ficha-paciente.html",
+      "title": "04 · Ficha del paciente sobre 01 (estado, no dirección)",
+      "tradeoff": "Everything shown exists in PatientDto — document, birth date, contact, full address, consent state — plus the patient's appointments from the same list endpoint. Coberturas cannot be read yet (write-only), so the section is an honest empty state with the register action, not a fake plan line.",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "05-alta-paciente.html",
+      "title": "05 · Alta de paciente desde el tablero (estado, no dirección)",
+      "tradeoff": "The form's required set is exactly what CreatePatient validates, so it cannot be shorter without a backend change: mobile phone and the full five-part address are mandatory today. The duplicate-document conflict is surfaced inline with a path to the existing patient, which is the only recovery the API offers.",
+      "width": 1440,
+      "height": 900
+    }
+  ]
+}

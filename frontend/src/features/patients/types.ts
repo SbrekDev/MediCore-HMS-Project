@@ -1,4 +1,4 @@
-export type DocumentType = 'DNI' | 'Pasaporte' | 'DNIExtranjero' | 'LC/LE';
+export type DocumentType = 'DNI' | 'Pasaporte' | 'DNIExtranjero' | 'LC' | 'LE';
 
 export interface PatientContactDto {
   mobilePhone: string;

@@ -7,7 +7,7 @@ import { LoginPage } from '../features/auth/pages/LoginPage';
 import { PatientsPage } from '../features/patients/pages/PatientsPage';
 import { ProfessionalsPage } from '../features/professionals/pages/ProfessionalsPage';
 import { AgendaPage } from '../features/agenda/pages/AgendaPage';
-import { BookingPage } from '../features/booking/pages/BookingPage';
+import { SchedulingPage } from '../features/scheduling/pages/SchedulingPage';
 import { MyAppointmentsPage } from '../features/my-appointments/pages/MyAppointmentsPage';
 import { TodayPage } from '../features/today/pages/TodayPage';
 
@@ -61,7 +61,7 @@ export const routes = [
         path: 'booking',
         element: (
           <RequireRole allowed={RECEPTION_STAFF}>
-            <BookingPage />
+            <SchedulingPage />
           </RequireRole>
         ),
       },

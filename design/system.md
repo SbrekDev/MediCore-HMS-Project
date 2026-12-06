@@ -34,12 +34,14 @@ Scale in use (Tailwind defaults, no custom overrides): page title `text-[17px]`/
 - Spacing: Tailwind default scale, in practice `gap-4`/`gap-5` between sections, `p-4`/`p-6` inside cards.
 
 ## Component rules
-- Shell: fixed 272px sidebar (`lg:` breakpoint and up, 72px icon rail below), 64px topbar, content on `canvas` with `p-6`.
+- Shell: fixed 272px sidebar (`lg:` breakpoint and up, 72px icon rail below), 64px topbar, content on `canvas` with `p-6`. A permanent 72px rail is under design in `design/call-center-scheduling/`; until that lands, 272px is the shipped truth.
 - Nav: **light gray sidebar** (`--color-sidebar`, a cool gray with a green cast so it belongs to the palette) with a right border, not a dark block; icons are inline SVG 16–19px, stroke 1.7, `aria-hidden`; the active item uses `aria-current="page"` with a brand wash and brand-ink text.
 - Cards: one `border border-line`, `rounded-card`, `bg-card`, `shadow-card`; never nested more than one level.
 - Tables: uppercase `text-[11px]` headers on `bg-card`, rows separated by `border-line`, hover `bg-canvas`.
 - Forms: label above field, `rounded-control`, `border-line`, focus ring in brand at 45% alpha, errors as `text-danger` plus `role="alert"`.
 - Feedback: page-level problems use `role="alert"`; inline field errors sit under the field.
+- Focus: `a`, `button` and `input` always show `3px solid rgba(13,148,136,.45)` with `2px` offset (`frontend/src/index.css`). Never remove it without an equivalent replacement.
+- Motion: `prefers-reduced-motion: reduce` collapses every transition and animation to `0.01ms`; no state may depend on animation alone.
 
 ## Component vocabulary
 Screens do not write utility classes for controls, tables, cards or badges: they compose

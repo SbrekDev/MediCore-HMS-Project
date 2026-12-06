@@ -1,9 +1,12 @@
-import type {
-  ButtonHTMLAttributes,
-  InputHTMLAttributes,
-  ReactNode,
-  SelectHTMLAttributes,
-  TextareaHTMLAttributes,
+import {
+  useEffect,
+  useRef,
+  type ButtonHTMLAttributes,
+  type InputHTMLAttributes,
+  type ReactElement,
+  type ReactNode,
+  type SelectHTMLAttributes,
+  type TextareaHTMLAttributes,
 } from 'react';
 
 /**
@@ -234,6 +237,147 @@ export function PageHeader({
         {description && <p className="mt-0.5 text-[13px] text-muted">{description}</p>}
       </div>
       {actions && <div className="ml-auto flex items-center gap-2">{actions}</div>}
+    </div>
+  );
+}
+
+const FOCUSABLE_SELECTOR =
+  'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
+
+interface DialogProps {
+  open: boolean;
+  onClose: () => void;
+  title: ReactNode;
+  titleId: string;
+  description?: ReactNode;
+  descriptionId?: string;
+  children: ReactNode;
+  footer?: ReactNode;
+}
+
+/**
+ * Minimal accessible modal dialog.
+ *
+ * - `role="dialog"`, `aria-modal="true"`, labelled by its heading.
+ * - Escape closes; clicking the overlay closes.
+ * - Focus is moved inside when opened and returned to the trigger on close.
+ * - Tab cycles within the dialog.
+ */
+export function Dialog({
+  open,
+  onClose,
+  title,
+  titleId,
+  description,
+  descriptionId,
+  children,
+  footer,
+}: DialogProps): ReactElement | null {
+  const dialogRef = useRef<HTMLElement>(null);
+  const triggerRef = useRef<Element | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+
+    triggerRef.current = document.activeElement;
+
+    // Focus the dialog itself; consumers can also auto-focus a control inside.
+    const dialog = dialogRef.current;
+    if (dialog) {
+      dialog.focus();
+    }
+
+    function handleKeyDown(event: KeyboardEvent): void {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onClose();
+        return;
+      }
+
+      if (event.key !== 'Tab') return;
+
+      const focusable = dialogRef.current?.querySelectorAll<HTMLElement>(
+        FOCUSABLE_SELECTOR
+      );
+      if (!focusable || focusable.length === 0) return;
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [open, onClose]);
+
+  useEffect(() => {
+    if (open) return;
+
+    const trigger = triggerRef.current;
+    if (trigger instanceof HTMLElement) {
+      trigger.focus();
+    }
+  }, [open]);
+
+  if (!open) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/45 p-4"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) {
+          onClose();
+        }
+      }}
+    >
+      <section
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        aria-describedby={descriptionId}
+        tabIndex={-1}
+        className="flex max-h-[86vh] w-full max-w-[920px] flex-col overflow-hidden rounded-card bg-card shadow-xl"
+      >
+        <header className="flex items-start gap-3 border-b border-line px-5 py-4">
+          <div className="min-w-0 flex-1">
+            <h2 id={titleId} className="text-lg font-semibold text-text">
+              {title}
+            </h2>
+            {description && (
+              <p id={descriptionId} className="mt-0.5 text-[13px] text-muted">
+                {description}
+              </p>
+            )}
+          </div>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={onClose}
+            aria-label="Close dialog"
+          >
+            ✕
+          </Button>
+        </header>
+
+        <div className="flex-1 overflow-auto">{children}</div>
+
+        {footer && (
+          <footer className="flex items-center gap-3 border-t border-line bg-card px-5 py-3">
+            {footer}
+          </footer>
+        )}
+      </section>
     </div>
   );
 }

@@ -35,27 +35,50 @@ function navHrefs(): string[] {
   return navLinks().map((a) => a.getAttribute('href') ?? '');
 }
 
+function navLabels(): string[] {
+  return navLinks().map((a) => a.textContent?.trim() ?? '');
+}
+
+function navTitles(): string[] {
+  return navLinks().map((a) => a.title);
+}
+
 describe('shell navigation matrix', () => {
   beforeEach(() => sessionStore.clear());
   afterEach(() => sessionStore.clear());
 
-  it.each<[string, Role, string | undefined, string[]]>([
+  it.each<[string, Role, string | undefined, string[], string[]]>([
     [
       'Admin',
       'Admin',
       undefined,
       ['/today', '/patients', '/booking', '/agenda', '/professionals'],
+      ['Today', 'Patients', 'Scheduling', 'Agenda', 'Professionals'],
     ],
-    ['Receptionist', 'Receptionist', undefined, ['/today', '/patients', '/booking']],
-    ['Professional without a claim', 'Professional', undefined, ['/today']],
-    ['Professional with a claim', 'Professional', 'p-1', ['/today', '/my-appointments']],
+    [
+      'Receptionist',
+      'Receptionist',
+      undefined,
+      ['/today', '/patients', '/booking'],
+      ['Today', 'Patients', 'Scheduling'],
+    ],
+    ['Professional without a claim', 'Professional', undefined, ['/today'], ['Today']],
+    [
+      'Professional with a claim',
+      'Professional',
+      'p-1',
+      ['/today', '/my-appointments'],
+      ['Today', 'My appointments'],
+    ],
   ])(
     'offers %s exactly the links their routes allow',
-    (_, role, claim, expected) => {
+    (_, role, claim, expectedHrefs, expectedLabels) => {
       signIn(role, claim);
       renderAt('/agenda');
 
-      expect(navHrefs()).toEqual(expected);
+      expect(navHrefs()).toEqual(expectedHrefs);
+      expect(navLabels()).toEqual(expectedLabels);
+      expect(navTitles()).toEqual(expectedLabels);
     }
   );
 
