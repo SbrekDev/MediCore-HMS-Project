@@ -68,7 +68,7 @@ public static class AgendaEndpoints
                 : MapErrorResult(result.Error.Code, result.Error.Message);
         });
 
-        group.MapGet("/{id:guid}/agenda", [Authorize(Policy = AuthorizationPolicies.AdminOnly)] async (
+        group.MapGet("/{id:guid}/agenda", [Authorize(Policy = AuthorizationPolicies.ReceptionStaff)] async (
             Guid id,
             GetAgenda.Handler handler,
             CancellationToken cancellationToken) =>

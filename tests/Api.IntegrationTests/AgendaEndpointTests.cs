@@ -187,14 +187,45 @@ public class AgendaEndpointTests : IntegrationTestBase
     }
 
     [Fact]
-    public async Task Get_agenda_requires_admin_role()
+    public async Task Get_agenda_is_readable_by_receptionist()
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for agenda endpoint tests");
 
         var client = Factory.CreateClient();
+        await SeedUserAsync("admin-agenda-rx@ceibos.demo", "TestPass123!", "Admin");
+        var adminToken = await LoginAsync(client, "admin-agenda-rx@ceibos.demo", "TestPass123!");
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
+
+        var create = await client.PostAsJsonAsync("/api/professionals", new
+        {
+            firstName = "Recep",
+            lastName = "Reader",
+            nationalLicenseMN = "AGENDA03",
+            provincialLicenses = Array.Empty<object>()
+        });
+        create.EnsureSuccessStatusCode();
+        var professional = await create.Content.ReadFromJsonAsync<CreateProfessionalResponse>();
+
         await SeedUserAsync("receptionist-agenda-read@ceibos.demo", "TestPass123!", "Receptionist");
         var receptionToken = await LoginAsync(client, "receptionist-agenda-read@ceibos.demo", "TestPass123!");
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", receptionToken);
+
+        var response = await client.GetAsync($"/api/professionals/{professional!.ProfessionalId}/agenda");
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var agenda = await response.Content.ReadFromJsonAsync<AgendaResponse>();
+        agenda!.ProfessionalId.Should().Be(professional.ProfessionalId);
+    }
+
+    [Fact]
+    public async Task Get_agenda_rejects_professional_role()
+    {
+        Skip.IfNot(ContainerAvailable, "SQL Server container is required for agenda endpoint tests");
+
+        var client = Factory.CreateClient();
+        await SeedUserAsync("professional-agenda-read@ceibos.demo", "TestPass123!", "Professional");
+        var professionalToken = await LoginAsync(client, "professional-agenda-read@ceibos.demo", "TestPass123!");
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", professionalToken);
 
         var response = await client.GetAsync($"/api/professionals/{Guid.NewGuid()}/agenda");
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
