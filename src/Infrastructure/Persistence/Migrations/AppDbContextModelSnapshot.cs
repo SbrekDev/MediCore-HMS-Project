@@ -149,6 +149,94 @@ namespace MediCore.Infrastructure.Persistence.Migrations
                     b.ToTable("AgendaExceptions", (string)null);
                 });
 
+            modelBuilder.Entity("MediCore.Domain.Entities.AgendaProfessional", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("AgendaId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("ModifiedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("ModifiedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ProfessionalId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("ServiceId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProfessionalId");
+
+                    b.HasIndex("ServiceId");
+
+                    b.HasIndex("AgendaId", "ProfessionalId")
+                        .IsUnique()
+                        .HasFilter("[ServiceId] IS NULL");
+
+                    b.HasIndex("AgendaId", "ProfessionalId", "ServiceId")
+                        .IsUnique()
+                        .HasFilter("[ServiceId] IS NOT NULL");
+
+                    b.ToTable("AgendaProfessionals", (string)null);
+                });
+
+            modelBuilder.Entity("MediCore.Domain.Entities.AgendaTechnician", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("AgendaId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("ModifiedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("ModifiedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("ServiceId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("TechnicianId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ServiceId");
+
+                    b.HasIndex("TechnicianId");
+
+                    b.HasIndex("AgendaId", "TechnicianId")
+                        .IsUnique()
+                        .HasFilter("[ServiceId] IS NULL");
+
+                    b.HasIndex("AgendaId", "TechnicianId", "ServiceId")
+                        .IsUnique()
+                        .HasFilter("[ServiceId] IS NOT NULL");
+
+                    b.ToTable("AgendaTechnicians", (string)null);
+                });
+
             modelBuilder.Entity("MediCore.Domain.Entities.Appointment", b =>
                 {
                     b.Property<Guid>("Id")
@@ -909,6 +997,46 @@ namespace MediCore.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("MediCore.Domain.Entities.AgendaProfessional", b =>
+                {
+                    b.HasOne("MediCore.Domain.Entities.Agenda", null)
+                        .WithMany("ProfessionalMemberships")
+                        .HasForeignKey("AgendaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("MediCore.Domain.Entities.Professional", null)
+                        .WithMany()
+                        .HasForeignKey("ProfessionalId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MediCore.Domain.Entities.Service", null)
+                        .WithMany()
+                        .HasForeignKey("ServiceId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("MediCore.Domain.Entities.AgendaTechnician", b =>
+                {
+                    b.HasOne("MediCore.Domain.Entities.Agenda", null)
+                        .WithMany("TechnicianMemberships")
+                        .HasForeignKey("AgendaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("MediCore.Domain.Entities.Service", null)
+                        .WithMany()
+                        .HasForeignKey("ServiceId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("MediCore.Domain.Entities.Technician", null)
+                        .WithMany()
+                        .HasForeignKey("TechnicianId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("MediCore.Domain.Entities.Appointment", b =>
                 {
                     b.HasOne("MediCore.Domain.Entities.Patient", null)
@@ -1135,9 +1263,13 @@ namespace MediCore.Infrastructure.Persistence.Migrations
                 {
                     b.Navigation("Blocks");
 
+                    b.Navigation("ProfessionalMemberships");
+
                     b.Navigation("Rules");
 
                     b.Navigation("Services");
+
+                    b.Navigation("TechnicianMemberships");
                 });
 
             modelBuilder.Entity("MediCore.Domain.Entities.Patient", b =>

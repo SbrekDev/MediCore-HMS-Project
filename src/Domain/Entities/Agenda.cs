@@ -35,6 +35,10 @@ public class Agenda : AuditableEntity<Guid>
 
     public ICollection<Service> Services { get; set; } = new List<Service>();
 
+    public ICollection<AgendaProfessional> ProfessionalMemberships { get; set; } = new List<AgendaProfessional>();
+
+    public ICollection<AgendaTechnician> TechnicianMemberships { get; set; } = new List<AgendaTechnician>();
+
     public bool CanAddSobreturno(int currentSobreturnosCount)
     {
         return currentSobreturnosCount < MaxSobreturnosPerDay;

@@ -18,6 +18,8 @@ public interface IApplicationDbContext
     DbSet<AgendaException> AgendaExceptions { get; }
     DbSet<AgendaBookingRule> AgendaBookingRules { get; }
     DbSet<Service> Services { get; }
+    DbSet<AgendaProfessional> AgendaProfessionals { get; }
+    DbSet<AgendaTechnician> AgendaTechnicians { get; }
     DbSet<Appointment> Appointments { get; }
 
     Task<IDbContextTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default);
