@@ -20,12 +20,13 @@ public class AppointmentEndpointTests : IntegrationTestBase
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
 
-        var (client, _, professionalId, patientId) = await SeedScenarioAsync();
+        var (client, _, professionalId, patientId, agendaId) = await SeedScenarioAsync();
 
         var start = BuildStart();
         var response = await client.PostAsJsonAsync("/api/appointments", new
         {
             patientId,
+            agendaId,
             professionalId,
             specialtyId = CardiologySpecialtyId,
             start,
@@ -51,7 +52,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
 
-        var (client, _, professionalId, patientId) = await SeedScenarioAsync();
+        var (client, _, professionalId, patientId, agendaId) = await SeedScenarioAsync();
 
         using var scope = Factory.Services.CreateScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -61,6 +62,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
         var response = await client.PostAsJsonAsync("/api/appointments", new
         {
             patientId,
+            agendaId,
             professionalId,
             specialtyId = CardiologySpecialtyId,
             start,
@@ -79,12 +81,13 @@ public class AppointmentEndpointTests : IntegrationTestBase
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
 
-        var (client, _, professionalId, patientId) = await SeedScenarioAsync();
+        var (client, _, professionalId, patientId, agendaId) = await SeedScenarioAsync();
 
         var start = BuildStart();
         var response = await client.PostAsJsonAsync("/api/appointments", new
         {
             patientId,
+            agendaId,
             professionalId,
             specialtyId = CardiologySpecialtyId,
             start,
@@ -100,7 +103,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
 
-        var (client, adminToken, professionalId, firstPatientId) = await SeedScenarioAsync();
+        var (client, adminToken, professionalId, firstPatientId, agendaId) = await SeedScenarioAsync();
         var insurers = await GetInsurersAsync(client);
         var insurerId = insurers[0].Id;
 
@@ -109,13 +112,14 @@ public class AppointmentEndpointTests : IntegrationTestBase
         await SetInsurerDailyCapAsync(adminClient, professionalId, insurerId, maxPerDay: 1);
 
         var start = BuildStart();
-        var first = await BookAsync(client, firstPatientId, professionalId, start, insurerId);
+        var first = await BookAsync(client, firstPatientId, agendaId, professionalId, start, insurerId);
         first.StatusCode.Should().Be(HttpStatusCode.Created);
 
         var secondPatientId = await CreatePatientAsync(client, "DNI", "42000001");
         var rejected = await BookAsync(
             client,
             secondPatientId,
+            agendaId,
             professionalId,
             start.AddHours(1),
             insurerId);
@@ -128,6 +132,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
         var overrideAttempt = await BookAsync(
             client,
             secondPatientId,
+            agendaId,
             professionalId,
             start.AddHours(1),
             insurerId,
@@ -147,7 +152,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
 
-        var (client, adminToken, professionalId, firstPatientId) = await SeedScenarioAsync();
+        var (client, adminToken, professionalId, firstPatientId, agendaId) = await SeedScenarioAsync();
         var insurers = await GetInsurersAsync(client);
         var insurerId = insurers[0].Id;
 
@@ -156,13 +161,14 @@ public class AppointmentEndpointTests : IntegrationTestBase
         await SetInsurerDailyCapAsync(adminClient, professionalId, insurerId, maxPerDay: 1);
 
         var start = BuildStart();
-        var first = await BookAsync(client, firstPatientId, professionalId, start, insurerId);
+        var first = await BookAsync(client, firstPatientId, agendaId, professionalId, start, insurerId);
         first.StatusCode.Should().Be(HttpStatusCode.Created);
 
         var secondPatientId = await CreatePatientAsync(client, "DNI", "42000002");
         var warning = await BookAsync(
             adminClient,
             secondPatientId,
+            agendaId,
             professionalId,
             start.AddHours(1),
             insurerId);
@@ -176,6 +182,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
         var overridden = await BookAsync(
             adminClient,
             secondPatientId,
+            agendaId,
             professionalId,
             start.AddHours(1),
             insurerId,
@@ -192,7 +199,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
 
-        var (client, adminToken, professionalId, patientId) = await SeedScenarioAsync();
+        var (client, adminToken, professionalId, patientId, agendaId) = await SeedScenarioAsync();
         var insurers = await GetInsurersAsync(client);
         var insurerId = insurers[0].Id;
 
@@ -204,6 +211,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
         var response = await BookAsync(
             client,
             patientId,
+            agendaId,
             professionalId,
             start,
             insurerId,
@@ -226,7 +234,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
 
-        var (client, adminToken, professionalId, firstPatientId) = await SeedScenarioAsync();
+        var (client, adminToken, professionalId, firstPatientId, agendaId) = await SeedScenarioAsync();
         var insurers = await GetInsurersAsync(client);
         var insurerId = insurers[0].Id;
 
@@ -235,12 +243,13 @@ public class AppointmentEndpointTests : IntegrationTestBase
         await SetInsurerDailyCapAsync(adminClient, professionalId, insurerId, maxPerDay: 1);
 
         var start = BuildStart();
-        await SeedAppointmentAsync(firstPatientId, professionalId, start, insurerId, existingStatus);
+        await SeedAppointmentAsync(firstPatientId, agendaId, professionalId, start, insurerId, existingStatus);
 
         var secondPatientId = await CreatePatientAsync(client, "DNI", $"42001{(int)existingStatus:000}");
         var response = await BookAsync(
             client,
             secondPatientId,
+            agendaId,
             professionalId,
             start.AddHours(1),
             insurerId);
@@ -261,7 +270,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
 
-        var (client, adminToken, professionalId, firstPatientId) = await SeedScenarioAsync();
+        var (client, adminToken, professionalId, firstPatientId, agendaId) = await SeedScenarioAsync();
         var insurers = await GetInsurersAsync(client);
         insurers.Should().HaveCountGreaterThanOrEqualTo(2);
         var cappedInsurerId = insurers[0].Id;
@@ -272,13 +281,14 @@ public class AppointmentEndpointTests : IntegrationTestBase
         await SetInsurerDailyCapAsync(adminClient, professionalId, cappedInsurerId, maxPerDay: 1);
 
         var start = BuildStart();
-        var first = await BookAsync(client, firstPatientId, professionalId, start, cappedInsurerId);
+        var first = await BookAsync(client, firstPatientId, agendaId, professionalId, start, cappedInsurerId);
         first.StatusCode.Should().Be(HttpStatusCode.Created);
 
         var secondPatientId = await CreatePatientAsync(client, "DNI", "42000003");
         var response = await BookAsync(
             client,
             secondPatientId,
+            agendaId,
             professionalId,
             start.AddHours(1),
             uncappedInsurerId);
@@ -292,7 +302,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
 
-        var (client, adminToken, professionalId, firstPatientId) = await SeedScenarioAsync();
+        var (client, adminToken, professionalId, firstPatientId, agendaId) = await SeedScenarioAsync();
         var insurers = await GetInsurersAsync(client);
         var insurerId = insurers[0].Id;
 
@@ -313,8 +323,8 @@ public class AppointmentEndpointTests : IntegrationTestBase
 
         var start = BuildStart();
         var responses = await Task.WhenAll(
-            BookAsync(clientA, firstPatientId, professionalId, start, insurerId),
-            BookAsync(clientB, secondPatientId, professionalId, start.AddHours(1), insurerId));
+            BookAsync(clientA, firstPatientId, agendaId, professionalId, start, insurerId),
+            BookAsync(clientB, secondPatientId, agendaId, professionalId, start.AddHours(1), insurerId));
 
         responses.Select(r => r.StatusCode).Should().ContainSingle(s => s == HttpStatusCode.Created);
         responses.Select(r => r.StatusCode).Should().ContainSingle(s => s == HttpStatusCode.Conflict);
@@ -330,7 +340,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
 
-        var (client, adminToken, professionalId, firstPatientId) = await SeedScenarioAsync();
+        var (client, adminToken, professionalId, firstPatientId, agendaId) = await SeedScenarioAsync();
         var adminClient = Factory.CreateClient();
         adminClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
 
@@ -347,11 +357,11 @@ public class AppointmentEndpointTests : IntegrationTestBase
         });
 
         var start = BuildStart();
-        var first = await BookAsync(client, firstPatientId, professionalId, start, insurerId: null);
+        var first = await BookAsync(client, firstPatientId, agendaId, professionalId, start, insurerId: null);
         first.StatusCode.Should().Be(HttpStatusCode.Created);
 
         var secondPatientId = await CreatePatientAsync(adminClient, "DNI", "39111222");
-        var blocked = await BookAsync(client, secondPatientId, professionalId, start.AddHours(1), insurerId: null);
+        var blocked = await BookAsync(client, secondPatientId, agendaId, professionalId, start.AddHours(1), insurerId: null);
         blocked.StatusCode.Should().Be(HttpStatusCode.Conflict);
         var error = await blocked.Content.ReadFromJsonAsync<ErrorResponse>();
         error!.Code.Should().Be("Appointment.FirstTimeDailyCapExceeded");
@@ -359,6 +369,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
         var overrideAttempt = await BookAsync(
             adminClient,
             secondPatientId,
+            agendaId,
             professionalId,
             start.AddHours(2),
             insurerId: null,
@@ -371,7 +382,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
 
-        var (client, adminToken, professionalId, patientId) = await SeedScenarioAsync();
+        var (client, adminToken, professionalId, patientId, agendaId) = await SeedScenarioAsync();
         var adminClient = Factory.CreateClient();
         adminClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
 
@@ -388,12 +399,12 @@ public class AppointmentEndpointTests : IntegrationTestBase
         });
 
         var start = BuildStart();
-        var first = await BookAsync(client, patientId, professionalId, start, insurerId: null);
+        var first = await BookAsync(client, patientId, agendaId, professionalId, start, insurerId: null);
         first.StatusCode.Should().Be(HttpStatusCode.Created);
 
         // The same patient booking a second slot the same day adds no new distinct
         // first-time patient, so the cap must not block it.
-        var second = await BookAsync(client, patientId, professionalId, start.AddHours(1), insurerId: null);
+        var second = await BookAsync(client, patientId, agendaId, professionalId, start.AddHours(1), insurerId: null);
         second.StatusCode.Should().Be(HttpStatusCode.Created);
     }
 
@@ -402,7 +413,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
 
-        var (client, adminToken, professionalId, patientId) = await SeedScenarioAsync();
+        var (client, adminToken, professionalId, patientId, agendaId) = await SeedScenarioAsync();
         var adminClient = Factory.CreateClient();
         adminClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
 
@@ -420,7 +431,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
         });
 
         var start = BuildStart();
-        var blocked = await BookAsync(client, patientId, professionalId, start, insurerId: null);
+        var blocked = await BookAsync(client, patientId, agendaId, professionalId, start, insurerId: null);
         blocked.StatusCode.Should().Be(HttpStatusCode.Conflict);
         var error = await blocked.Content.ReadFromJsonAsync<ErrorResponse>();
         error!.Code.Should().Be("Appointment.FirstTimeTimeBlockNotAllowed");
@@ -428,6 +439,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
         var overrideAttempt = await BookAsync(
             adminClient,
             patientId,
+            agendaId,
             professionalId,
             start.AddHours(1),
             insurerId: null,
@@ -440,7 +452,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
 
-        var (client, adminToken, professionalId, patientId) = await SeedScenarioAsync();
+        var (client, adminToken, professionalId, patientId, agendaId) = await SeedScenarioAsync();
         var adminClient = Factory.CreateClient();
         adminClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
 
@@ -448,6 +460,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
         // A prior non-cancelled appointment the day before makes the patient not "first-time".
         await SeedAppointmentAsync(
             patientId,
+            agendaId,
             professionalId,
             start.AddDays(-1),
             Guid.Empty,
@@ -473,7 +486,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
             }
         });
 
-        var booked = await BookAsync(client, patientId, professionalId, start, insurerId: null);
+        var booked = await BookAsync(client, patientId, agendaId, professionalId, start, insurerId: null);
         booked.StatusCode.Should().Be(HttpStatusCode.Created);
     }
 
@@ -482,7 +495,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
 
-        var (client, adminToken, professionalId, patientId) = await SeedScenarioAsync();
+        var (client, adminToken, professionalId, patientId, agendaId) = await SeedScenarioAsync();
         var insurers = await GetInsurersAsync(client);
         var insurerId = insurers[0].Id;
 
@@ -503,7 +516,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
         });
 
         var start = BuildStart();
-        var blocked = await BookAsync(client, patientId, professionalId, start, insurerId);
+        var blocked = await BookAsync(client, patientId, agendaId, professionalId, start, insurerId);
         blocked.StatusCode.Should().Be(HttpStatusCode.Conflict);
         var error = await blocked.Content.ReadFromJsonAsync<ErrorResponse>();
         error!.Code.Should().Be("Appointment.InsurerTimeBlockNotAllowed");
@@ -511,6 +524,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
         var overrideAttempt = await BookAsync(
             adminClient,
             patientId,
+            agendaId,
             professionalId,
             start.AddHours(1),
             insurerId,
@@ -523,7 +537,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
 
-        var (client, adminToken, professionalId, patientId) = await SeedScenarioAsync();
+        var (client, adminToken, professionalId, patientId, agendaId) = await SeedScenarioAsync();
         var insurers = await GetInsurersAsync(client);
         var blockedInsurerId = insurers[0].Id;
         var otherInsurerId = insurers[1].Id;
@@ -546,13 +560,14 @@ public class AppointmentEndpointTests : IntegrationTestBase
         var start = BuildStart();
 
         // A different insurer inside the blocked window is allowed.
-        var otherInsurer = await BookAsync(client, patientId, professionalId, start, otherInsurerId);
+        var otherInsurer = await BookAsync(client, patientId, agendaId, professionalId, start, otherInsurerId);
         otherInsurer.StatusCode.Should().Be(HttpStatusCode.Created);
 
         // The blocked insurer outside the window is allowed.
         var outsideWindow = await BookAsync(
             client,
             patientId,
+            agendaId,
             professionalId,
             start.AddHours(4),
             blockedInsurerId);
@@ -564,7 +579,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
 
-        var (client, adminToken, professionalId, patientId) = await SeedScenarioAsync();
+        var (client, adminToken, professionalId, patientId, agendaId) = await SeedScenarioAsync();
         var insurers = await GetInsurersAsync(client);
         var insurerId = insurers[0].Id;
 
@@ -575,6 +590,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
         // A prior appointment makes the patient not first-time; the insurer block still applies.
         await SeedAppointmentAsync(
             patientId,
+            agendaId,
             professionalId,
             start.AddDays(-1),
             Guid.Empty,
@@ -592,7 +608,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
             }
         });
 
-        var blocked = await BookAsync(client, patientId, professionalId, start, insurerId);
+        var blocked = await BookAsync(client, patientId, agendaId, professionalId, start, insurerId);
         blocked.StatusCode.Should().Be(HttpStatusCode.Conflict);
         var error = await blocked.Content.ReadFromJsonAsync<ErrorResponse>();
         error!.Code.Should().Be("Appointment.InsurerTimeBlockNotAllowed");
@@ -603,7 +619,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
 
-        var (client, adminToken, professionalId, patientId) = await SeedScenarioAsync();
+        var (client, adminToken, professionalId, patientId, agendaId) = await SeedScenarioAsync();
         var insurers = await GetInsurersAsync(client);
         var insurerId = insurers[0].Id;
 
@@ -623,7 +639,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
         });
 
         var start = BuildStart();
-        var booked = await BookAsync(client, patientId, professionalId, start, insurerId: null);
+        var booked = await BookAsync(client, patientId, agendaId, professionalId, start, insurerId: null);
         booked.StatusCode.Should().Be(HttpStatusCode.Created);
     }
 
@@ -632,7 +648,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
 
-        var (client, adminToken, professionalId, patientId) = await SeedScenarioAsync();
+        var (client, adminToken, professionalId, patientId, agendaId) = await SeedScenarioAsync();
         var insurers = await GetInsurersAsync(client);
         var insurerId = insurers[0].Id;
 
@@ -655,6 +671,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
         var rejected = await BookAsync(
             client,
             patientId,
+            agendaId,
             professionalId,
             start,
             insurerId,
@@ -676,7 +693,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
 
-        var (client, adminToken, professionalId, patientId) = await SeedScenarioAsync();
+        var (client, adminToken, professionalId, patientId, agendaId) = await SeedScenarioAsync();
         var adminClient = Factory.CreateClient();
         adminClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
         var start = BuildStart();
@@ -694,6 +711,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
         var response = await client.PostAsJsonAsync("/api/appointments", new
         {
             patientId,
+            agendaId,
             professionalId,
             specialtyId = CardiologySpecialtyId,
             start,
@@ -711,7 +729,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
 
-        var (client, adminToken, professionalId, patientId) = await SeedScenarioAsync();
+        var (client, adminToken, professionalId, patientId, agendaId) = await SeedScenarioAsync();
 
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
         var assign = await client.PutAsJsonAsync($"/api/professionals/{professionalId}/specialties/{CardiologySpecialtyId}", new
@@ -729,6 +747,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
         var response = await client.PostAsJsonAsync("/api/appointments", new
         {
             patientId,
+            agendaId,
             professionalId,
             specialtyId = CardiologySpecialtyId,
             start,
@@ -751,12 +770,13 @@ public class AppointmentEndpointTests : IntegrationTestBase
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
 
-        var (client, _, professionalId, firstPatientId) = await SeedScenarioAsync();
+        var (client, _, professionalId, firstPatientId, agendaId) = await SeedScenarioAsync();
 
         var start = BuildStart();
         var first = await client.PostAsJsonAsync("/api/appointments", new
         {
             patientId = firstPatientId,
+            agendaId,
             professionalId,
             specialtyId = CardiologySpecialtyId,
             start,
@@ -768,6 +788,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
         var second = await client.PostAsJsonAsync("/api/appointments", new
         {
             patientId = secondPatientId,
+            agendaId,
             professionalId,
             specialtyId = CardiologySpecialtyId,
             start,
@@ -784,7 +805,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
 
-        var (client, _, professionalId, patientId) = await SeedScenarioAsync();
+        var (client, _, professionalId, patientId, agendaId) = await SeedScenarioAsync();
 
         await SeedUserAsync("professional-user@ceibos.demo", "TestPass123!", "Professional");
         var professionalToken = await LoginAsync(client, "professional-user@ceibos.demo", "TestPass123!");
@@ -793,6 +814,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
         var response = await client.PostAsJsonAsync("/api/appointments", new
         {
             patientId,
+            agendaId,
             professionalId,
             specialtyId = CardiologySpecialtyId,
             start = BuildStart(),
@@ -807,7 +829,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
 
-        var (adminClient, adminToken, professionalId, _) = await SeedScenarioAsync();
+        var (adminClient, adminToken, professionalId, _, agendaId) = await SeedScenarioAsync();
 
         var firstPatientId = await CreatePatientAsync(adminClient, "DNI", "40111222");
         var secondPatientId = await CreatePatientAsync(adminClient, "DNI", "41111222");
@@ -829,6 +851,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
         var taskA = clientA.PostAsJsonAsync("/api/appointments", new
         {
             patientId = firstPatientId,
+            agendaId,
             professionalId,
             specialtyId = CardiologySpecialtyId,
             start,
@@ -837,6 +860,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
         var taskB = clientB.PostAsJsonAsync("/api/appointments", new
         {
             patientId = secondPatientId,
+            agendaId,
             professionalId,
             specialtyId = CardiologySpecialtyId,
             start,
@@ -906,6 +930,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
     private static Task<HttpResponseMessage> BookAsync(
         HttpClient client,
         Guid patientId,
+        Guid agendaId,
         Guid professionalId,
         DateTimeOffset start,
         Guid? insurerId,
@@ -914,6 +939,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
         return client.PostAsJsonAsync("/api/appointments", new
         {
             patientId,
+            agendaId,
             professionalId,
             specialtyId = CardiologySpecialtyId,
             start,
@@ -939,6 +965,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
 
     private async Task SeedAppointmentAsync(
         Guid patientId,
+        Guid agendaId,
         Guid professionalId,
         DateTimeOffset start,
         Guid insurerId,
@@ -950,6 +977,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
         dbContext.Appointments.Add(new Appointment(Guid.NewGuid())
         {
             PatientId = patientId,
+            AgendaId = agendaId,
             ProfessionalId = professionalId,
             SpecialtyId = CardiologySpecialtyId,
             StartDateTime = start,
@@ -966,7 +994,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
         await dbContext.SaveChangesAsync();
     }
 
-    private async Task<(HttpClient Client, string AdminToken, Guid ProfessionalId, Guid PatientId)> SeedScenarioAsync()
+    private async Task<(HttpClient Client, string AdminToken, Guid ProfessionalId, Guid PatientId, Guid AgendaId)> SeedScenarioAsync()
     {
         var client = Factory.CreateClient();
 
@@ -984,11 +1012,29 @@ public class AppointmentEndpointTests : IntegrationTestBase
 
         var patientId = await CreatePatientAsync(client, "DNI", "38111222");
 
+        var agendaResponse = await client.PutAsJsonAsync($"/api/professionals/{professionalId}/agenda", new
+        {
+            maxSobreturnosPerDay = 0,
+            blocks = Array.Empty<object>(),
+            rules = Array.Empty<object>()
+        });
+        agendaResponse.EnsureSuccessStatusCode();
+
+        Guid agendaId;
+        using (var agendaScope = Factory.Services.CreateScope())
+        {
+            var agendaDb = agendaScope.ServiceProvider.GetRequiredService<AppDbContext>();
+            agendaId = await agendaDb.Agendas
+                .Where(a => a.ProfessionalId == professionalId)
+                .Select(a => a.Id)
+                .SingleAsync();
+        }
+
         await SeedUserAsync("receptionist@ceibos.demo", "TestPass123!", "Receptionist");
         var receptionToken = await LoginAsync(client, "receptionist@ceibos.demo", "TestPass123!");
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", receptionToken);
 
-        return (client, adminToken, professionalId, patientId);
+        return (client, adminToken, professionalId, patientId, agendaId);
     }
 
     private static async Task<Guid> CreateProfessionalAsync(HttpClient client, string firstName, string lastName, string nationalLicense)
@@ -1044,7 +1090,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
 
-        var (adminClient, adminToken, _, patientId) = await SeedScenarioAsync();
+        var (adminClient, adminToken, _, patientId, agendaId) = await SeedScenarioAsync();
 
         adminClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
 
@@ -1074,6 +1120,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
         var taskA = clientA.PostAsJsonAsync("/api/appointments", new
         {
             patientId,
+            agendaId,
             professionalId = professionalA,
             specialtyId = CardiologySpecialtyId,
             start,
@@ -1082,6 +1129,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
         var taskB = clientB.PostAsJsonAsync("/api/appointments", new
         {
             patientId,
+            agendaId,
             professionalId = professionalB,
             specialtyId = CardiologySpecialtyId,
             start,
@@ -1111,7 +1159,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
 
-        var (client, _, professionalId, patientId) = await SeedScenarioAsync();
+        var (client, _, professionalId, patientId, agendaId) = await SeedScenarioAsync();
 
         var start = BuildStart();
 
@@ -1121,6 +1169,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
             var cancelled = new Appointment(Guid.NewGuid())
             {
                 PatientId = patientId,
+                AgendaId = agendaId,
                 ProfessionalId = professionalId,
                 SpecialtyId = CardiologySpecialtyId,
                 StartDateTime = start,
@@ -1141,6 +1190,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
         var response = await client.PostAsJsonAsync("/api/appointments", new
         {
             patientId,
+            agendaId,
             professionalId,
             specialtyId = CardiologySpecialtyId,
             start,
@@ -1170,12 +1220,13 @@ public class AppointmentEndpointTests : IntegrationTestBase
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
 
-        var (client, _, professionalId, patientId) = await SeedScenarioAsync();
+        var (client, _, professionalId, patientId, agendaId) = await SeedScenarioAsync();
 
         var start = BuildStart();
         var booked = await client.PostAsJsonAsync("/api/appointments", new
         {
             patientId,
+            agendaId,
             professionalId,
             specialtyId = CardiologySpecialtyId,
             start,
@@ -1204,12 +1255,13 @@ public class AppointmentEndpointTests : IntegrationTestBase
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
 
-        var (client, _, professionalId, firstPatientId) = await SeedScenarioAsync();
+        var (client, _, professionalId, firstPatientId, agendaId) = await SeedScenarioAsync();
 
         var start = BuildStart();
         var first = await client.PostAsJsonAsync("/api/appointments", new
         {
             patientId = firstPatientId,
+            agendaId,
             professionalId,
             specialtyId = CardiologySpecialtyId,
             start,
@@ -1222,6 +1274,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
         var second = await client.PostAsJsonAsync("/api/appointments", new
         {
             patientId = secondPatientId,
+            agendaId,
             professionalId,
             specialtyId = CardiologySpecialtyId,
             start = secondStart,
@@ -1251,12 +1304,13 @@ public class AppointmentEndpointTests : IntegrationTestBase
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
 
-        var (client, _, professionalId, patientId) = await SeedScenarioAsync();
+        var (client, _, professionalId, patientId, agendaId) = await SeedScenarioAsync();
 
         var start = BuildStart();
         var booked = await client.PostAsJsonAsync("/api/appointments", new
         {
             patientId,
+            agendaId,
             professionalId,
             specialtyId = CardiologySpecialtyId,
             start,
@@ -1287,12 +1341,13 @@ public class AppointmentEndpointTests : IntegrationTestBase
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
 
-        var (client, _, professionalId, patientId) = await SeedScenarioAsync();
+        var (client, _, professionalId, patientId, agendaId) = await SeedScenarioAsync();
 
         var start = BuildStart();
         var booked = await client.PostAsJsonAsync("/api/appointments", new
         {
             patientId,
+            agendaId,
             professionalId,
             specialtyId = CardiologySpecialtyId,
             start,
@@ -1321,7 +1376,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
 
-        var (client, _, professionalId, patientId) = await SeedScenarioAsync();
+        var (client, _, professionalId, patientId, agendaId) = await SeedScenarioAsync();
 
         var start = BuildStart();
         var cancelledId = Guid.NewGuid();
@@ -1332,6 +1387,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
             seedDb.Appointments.Add(new Appointment(cancelledId)
             {
                 PatientId = patientId,
+                AgendaId = agendaId,
                 ProfessionalId = professionalId,
                 SpecialtyId = CardiologySpecialtyId,
                 StartDateTime = start,
@@ -1362,7 +1418,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
 
-        var (client, _, _, _) = await SeedScenarioAsync();
+        var (client, _, _, _, agendaId) = await SeedScenarioAsync();
 
         var response = await client.PostAsJsonAsync($"/api/appointments/{Guid.NewGuid()}/reschedule", new
         {
@@ -1379,12 +1435,13 @@ public class AppointmentEndpointTests : IntegrationTestBase
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
 
-        var (client, _, professionalId, patientId) = await SeedScenarioAsync();
+        var (client, _, professionalId, patientId, agendaId) = await SeedScenarioAsync();
 
         var start = BuildStart();
         var booked = await client.PostAsJsonAsync("/api/appointments", new
         {
             patientId,
+            agendaId,
             professionalId,
             specialtyId = CardiologySpecialtyId,
             start,
@@ -1409,12 +1466,13 @@ public class AppointmentEndpointTests : IntegrationTestBase
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
 
-        var (client, _, professionalId, patientId) = await SeedScenarioAsync();
+        var (client, _, professionalId, patientId, agendaId) = await SeedScenarioAsync();
 
         var start = DateTimeOffset.UtcNow.AddHours(3);
         var booked = await client.PostAsJsonAsync("/api/appointments", new
         {
             patientId,
+            agendaId,
             professionalId,
             specialtyId = CardiologySpecialtyId,
             start,
@@ -1439,12 +1497,13 @@ public class AppointmentEndpointTests : IntegrationTestBase
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
 
-        var (client, _, professionalId, patientId) = await SeedScenarioAsync();
+        var (client, _, professionalId, patientId, agendaId) = await SeedScenarioAsync();
 
         var start = BuildStart();
         var booked = await client.PostAsJsonAsync("/api/appointments", new
         {
             patientId,
+            agendaId,
             professionalId,
             specialtyId = CardiologySpecialtyId,
             start,
@@ -1472,12 +1531,13 @@ public class AppointmentEndpointTests : IntegrationTestBase
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
 
-        var (client, adminToken, professionalId, patientId) = await SeedScenarioAsync();
+        var (client, adminToken, professionalId, patientId, agendaId) = await SeedScenarioAsync();
 
         var start = BuildStart();
         var booked = await client.PostAsJsonAsync("/api/appointments", new
         {
             patientId,
+            agendaId,
             professionalId,
             specialtyId = CardiologySpecialtyId,
             start,
@@ -1510,12 +1570,13 @@ public class AppointmentEndpointTests : IntegrationTestBase
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
 
-        var (client, _, professionalId, patientId) = await SeedScenarioAsync();
+        var (client, _, professionalId, patientId, agendaId) = await SeedScenarioAsync();
 
         var start = BuildStart();
         var booked = await client.PostAsJsonAsync("/api/appointments", new
         {
             patientId,
+            agendaId,
             professionalId,
             specialtyId = CardiologySpecialtyId,
             start,
@@ -1546,7 +1607,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
 
-        var (client, _, professionalId, patientId) = await SeedScenarioAsync();
+        var (client, _, professionalId, patientId, agendaId) = await SeedScenarioAsync();
 
         var start = BuildStart();
         var cancelledId = Guid.NewGuid();
@@ -1557,6 +1618,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
             seedDb.Appointments.Add(new Appointment(cancelledId)
             {
                 PatientId = patientId,
+                AgendaId = agendaId,
                 ProfessionalId = professionalId,
                 SpecialtyId = CardiologySpecialtyId,
                 StartDateTime = start,
@@ -1588,12 +1650,13 @@ public class AppointmentEndpointTests : IntegrationTestBase
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
 
-        var (client, adminToken, professionalId, patientId) = await SeedScenarioAsync();
+        var (client, adminToken, professionalId, patientId, agendaId) = await SeedScenarioAsync();
 
         var start = BuildStart();
         var booked = await client.PostAsJsonAsync("/api/appointments", new
         {
             patientId,
+            agendaId,
             professionalId,
             specialtyId = CardiologySpecialtyId,
             start,
@@ -1629,12 +1692,13 @@ public class AppointmentEndpointTests : IntegrationTestBase
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
 
-        var (client, _, professionalId, patientId) = await SeedScenarioAsync();
+        var (client, _, professionalId, patientId, agendaId) = await SeedScenarioAsync();
 
         var start = BuildStart();
         var booked = await client.PostAsJsonAsync("/api/appointments", new
         {
             patientId,
+            agendaId,
             professionalId,
             specialtyId = CardiologySpecialtyId,
             start,
@@ -1664,7 +1728,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
 
-        var (client, _, professionalId, patientId) = await SeedScenarioAsync();
+        var (client, _, professionalId, patientId, agendaId) = await SeedScenarioAsync();
 
         var start = BuildStart();
         var completedId = Guid.NewGuid();
@@ -1675,6 +1739,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
             seedDb.Appointments.Add(new Appointment(completedId)
             {
                 PatientId = patientId,
+                AgendaId = agendaId,
                 ProfessionalId = professionalId,
                 SpecialtyId = CardiologySpecialtyId,
                 StartDateTime = start,
@@ -1702,12 +1767,13 @@ public class AppointmentEndpointTests : IntegrationTestBase
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
 
-        var (client, _, professionalId, patientId) = await SeedScenarioAsync();
+        var (client, _, professionalId, patientId, agendaId) = await SeedScenarioAsync();
 
         var start = BuildStart();
         var booked = await client.PostAsJsonAsync("/api/appointments", new
         {
             patientId,
+            agendaId,
             professionalId,
             specialtyId = CardiologySpecialtyId,
             start,
@@ -1738,12 +1804,13 @@ public class AppointmentEndpointTests : IntegrationTestBase
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
 
-        var (client, _, professionalId, patientId) = await SeedScenarioAsync();
+        var (client, _, professionalId, patientId, agendaId) = await SeedScenarioAsync();
 
         var start = BuildStart();
         var booked = await client.PostAsJsonAsync("/api/appointments", new
         {
             patientId,
+            agendaId,
             professionalId,
             specialtyId = CardiologySpecialtyId,
             start,
@@ -1760,6 +1827,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
             seedDb.Appointments.Add(new Appointment(Guid.NewGuid())
             {
                 PatientId = patientId,
+                AgendaId = agendaId,
                 ProfessionalId = professionalId,
                 SpecialtyId = CardiologySpecialtyId,
                 StartDateTime = crossingStart,
@@ -1797,7 +1865,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
 
-        var (client, _, professionalId, patientId) = await SeedScenarioAsync();
+        var (client, _, professionalId, patientId, agendaId) = await SeedScenarioAsync();
 
         var start = BuildStart();
         var appointmentIds = new List<Guid>();
@@ -1807,6 +1875,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
             var booked = await client.PostAsJsonAsync("/api/appointments", new
             {
                 patientId,
+                agendaId,
                 professionalId,
                 specialtyId = CardiologySpecialtyId,
                 start = start.AddMinutes(slot * 30),
@@ -1837,12 +1906,13 @@ public class AppointmentEndpointTests : IntegrationTestBase
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
 
-        var (client, _, professionalId, patientId) = await SeedScenarioAsync();
+        var (client, _, professionalId, patientId, agendaId) = await SeedScenarioAsync();
 
         var start = BuildStart();
         var booked = await client.PostAsJsonAsync("/api/appointments", new
         {
             patientId,
+            agendaId,
             professionalId,
             specialtyId = CardiologySpecialtyId,
             start,
@@ -1873,12 +1943,13 @@ public class AppointmentEndpointTests : IntegrationTestBase
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
 
-        var (client, _, professionalId, patientId) = await SeedScenarioAsync();
+        var (client, _, professionalId, patientId, agendaId) = await SeedScenarioAsync();
 
         var start = BuildStart();
         var booked = await client.PostAsJsonAsync("/api/appointments", new
         {
             patientId,
+            agendaId,
             professionalId,
             specialtyId = CardiologySpecialtyId,
             start,
@@ -1911,7 +1982,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
 
-        var (client, _, professionalId, patientId) = await SeedScenarioAsync();
+        var (client, _, professionalId, patientId, agendaId) = await SeedScenarioAsync();
 
         // Existing appointment starts the day before the requested slot and crosses midnight into it.
         var crossingStart = new DateTimeOffset(DateTime.UtcNow.Date.AddDays(4).AddHours(23).AddMinutes(40), TimeSpan.Zero);
@@ -1921,6 +1992,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
             seedDb.Appointments.Add(new Appointment(Guid.NewGuid())
             {
                 PatientId = patientId,
+                AgendaId = agendaId,
                 ProfessionalId = professionalId,
                 SpecialtyId = CardiologySpecialtyId,
                 StartDateTime = crossingStart,
@@ -1940,6 +2012,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
         var response = await client.PostAsJsonAsync("/api/appointments", new
         {
             patientId,
+            agendaId,
             professionalId,
             specialtyId = CardiologySpecialtyId,
             start = requested,
@@ -1961,7 +2034,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
 
-        var (client, adminToken, professionalA, patientA) = await SeedScenarioAsync();
+        var (client, adminToken, professionalA, patientA, agendaId) = await SeedScenarioAsync();
 
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
         var professionalB = await CreateProfessionalAsync(client, "Ana", "Gomez", "LST0001");
@@ -1978,6 +2051,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
         var bookingA1 = await client.PostAsJsonAsync("/api/appointments", new
         {
             patientId = patientA,
+            agendaId,
             professionalId = professionalA,
             specialtyId = CardiologySpecialtyId,
             start = startA1,
@@ -1988,6 +2062,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
         var bookingB1 = await client.PostAsJsonAsync("/api/appointments", new
         {
             patientId = patientB,
+            agendaId,
             professionalId = professionalB,
             specialtyId = CardiologySpecialtyId,
             start = startB1,
@@ -1998,6 +2073,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
         var bookingA2 = await client.PostAsJsonAsync("/api/appointments", new
         {
             patientId = patientA,
+            agendaId,
             professionalId = professionalA,
             specialtyId = CardiologySpecialtyId,
             start = startA2,
@@ -2029,7 +2105,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
 
-        var (client, _, _, _) = await SeedScenarioAsync();
+        var (client, _, _, _, agendaId) = await SeedScenarioAsync();
 
         var response = await client.GetAsync("/api/appointments");
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
@@ -2043,7 +2119,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
 
-        var (client, _, _, _) = await SeedScenarioAsync();
+        var (client, _, _, _, agendaId) = await SeedScenarioAsync();
 
         var response = await client.GetAsync("/api/appointments?from=2026-11-12&to=2026-11-13");
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
@@ -2057,7 +2133,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
 
-        var (client, _, _, _) = await SeedScenarioAsync();
+        var (client, _, _, _, agendaId) = await SeedScenarioAsync();
 
         // A K-style format accepts a missing offset and assumes the server zone, which would
         // silently guess what the caller meant.
@@ -2077,7 +2153,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
 
-        var (client, _, _, _) = await SeedScenarioAsync();
+        var (client, _, _, _, agendaId) = await SeedScenarioAsync();
 
         var inverted = await client.GetAsync(
             "/api/appointments?from=2026-11-13T00:00:00Z&to=2026-11-12T00:00:00Z");
@@ -2097,7 +2173,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
 
-        var (client, _, professionalId, patientId) = await SeedScenarioAsync();
+        var (client, _, professionalId, patientId, agendaId) = await SeedScenarioAsync();
 
         // 21:00 on the local day (UTC-03:00) is already the next UTC day at 00:00Z.
         var localDay = DateTime.UtcNow.Date.AddDays(4);
@@ -2106,6 +2182,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
         var booked = await client.PostAsJsonAsync("/api/appointments", new
         {
             patientId,
+            agendaId,
             professionalId,
             specialtyId = CardiologySpecialtyId,
             start,
@@ -2138,7 +2215,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
 
-        var (client, adminToken, professionalA, patientA) = await SeedScenarioAsync();
+        var (client, adminToken, professionalA, patientA, agendaId) = await SeedScenarioAsync();
 
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
         var professionalB = await CreateProfessionalAsync(client, "Ana", "Gomez", "LST0001");
@@ -2153,6 +2230,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
         var bookingA = await client.PostAsJsonAsync("/api/appointments", new
         {
             patientId = patientA,
+            agendaId,
             professionalId = professionalA,
             specialtyId = CardiologySpecialtyId,
             start = startA,
@@ -2163,6 +2241,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
         var bookingB = await client.PostAsJsonAsync("/api/appointments", new
         {
             patientId = patientB,
+            agendaId,
             professionalId = professionalB,
             specialtyId = CardiologySpecialtyId,
             start = startB,
@@ -2190,7 +2269,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
 
-        var (client, _, professionalId, _) = await SeedScenarioAsync();
+        var (client, _, professionalId, _, agendaId) = await SeedScenarioAsync();
 
         var otherProfessionalId = Guid.NewGuid();
 
@@ -2212,7 +2291,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
 
-        var (client, _, _, _) = await SeedScenarioAsync();
+        var (client, _, _, _, agendaId) = await SeedScenarioAsync();
 
         await SeedUserAsync("professional-unlinked@ceibos.demo", "TestPass123!", "Professional");
         var professionalToken = await LoginAsync(client, "professional-unlinked@ceibos.demo", "TestPass123!");
@@ -2233,13 +2312,14 @@ public class AppointmentEndpointTests : IntegrationTestBase
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
 
-        var (client, adminToken, professionalId, patientId) = await SeedScenarioAsync();
+        var (client, adminToken, professionalId, patientId, agendaId) = await SeedScenarioAsync();
 
         var date = DateTimeOffset.UtcNow.Date.AddDays(3);
         var start = new DateTimeOffset(date.AddHours(10), TimeSpan.Zero);
         var booked = await client.PostAsJsonAsync("/api/appointments", new
         {
             patientId,
+            agendaId,
             professionalId,
             specialtyId = CardiologySpecialtyId,
             start,
@@ -2269,12 +2349,13 @@ public class AppointmentEndpointTests : IntegrationTestBase
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
 
-        var (client, _, professionalId, patientId) = await SeedScenarioAsync();
+        var (client, _, professionalId, patientId, agendaId) = await SeedScenarioAsync();
 
         var start = BuildStart();
         var booked = await client.PostAsJsonAsync("/api/appointments", new
         {
             patientId,
+            agendaId,
             professionalId,
             specialtyId = CardiologySpecialtyId,
             start,
@@ -2301,12 +2382,13 @@ public class AppointmentEndpointTests : IntegrationTestBase
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
 
-        var (client, _, professionalId, patientId) = await SeedScenarioAsync();
+        var (client, _, professionalId, patientId, agendaId) = await SeedScenarioAsync();
 
         var start = DateTimeOffset.UtcNow.AddHours(3);
         var booked = await client.PostAsJsonAsync("/api/appointments", new
         {
             patientId,
+            agendaId,
             professionalId,
             specialtyId = CardiologySpecialtyId,
             start,
@@ -2345,6 +2427,8 @@ public class AppointmentEndpointTests : IntegrationTestBase
     private sealed record CreateProfessionalResponse(Guid ProfessionalId);
 
     private sealed record CreatePatientResponse(Guid PatientId);
+
+    private sealed record AgendaIdResponse(Guid AgendaId);
 
     private sealed record ErrorResponse(string Code, string Message);
 

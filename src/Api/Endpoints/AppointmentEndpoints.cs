@@ -20,7 +20,10 @@ public static class AppointmentEndpoints
             var result = await handler.HandleAsync(
                 new BookAppointment.Command(
                     request.PatientId,
+                    request.AgendaId,
+                    request.ServiceId,
                     request.ProfessionalId,
+                    request.TechnicianId,
                     request.SpecialtyId,
                     request.Start,
                     request.IsSobreturno,
@@ -216,8 +219,11 @@ public static class AppointmentEndpoints
 
 public sealed record CreateAppointmentRequest(
     Guid PatientId,
-    Guid ProfessionalId,
-    Guid SpecialtyId,
+    Guid AgendaId,
+    Guid? ServiceId,
+    Guid? ProfessionalId,
+    Guid? TechnicianId,
+    Guid? SpecialtyId,
     DateTimeOffset Start,
     bool IsSobreturno = false,
     Guid? InsurerId = null,

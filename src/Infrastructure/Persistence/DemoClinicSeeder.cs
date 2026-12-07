@@ -641,6 +641,11 @@ public static class DemoClinicSeeder
                 continue;
             }
 
+            if (!agendaByProfessional.TryGetValue(professional.Id, out var agendaId))
+            {
+                continue;
+            }
+
             var start = new DateTimeOffset(
                 today.AddDays(seed.DayOffset).AddHours(seed.Hour).AddMinutes(seed.Minute),
                 offset);
@@ -656,9 +661,7 @@ public static class DemoClinicSeeder
             context.Appointments.Add(new Appointment(Guid.NewGuid())
             {
                 PatientId = patientId,
-                AgendaId = agendaByProfessional.TryGetValue(professional.Id, out var agendaId)
-                    ? agendaId
-                    : null,
+                AgendaId = agendaId,
                 ServiceId = null,
                 ProfessionalId = professional.Id,
                 TechnicianId = null,

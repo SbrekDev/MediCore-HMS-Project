@@ -16,11 +16,9 @@ public class Appointment : AuditableEntity<Guid>
     public Guid PatientId { get; set; }
 
     /// <summary>
-    /// The agenda this appointment belongs to. Nullable only during the legacy cutover: the
-    /// per-professional booking pipeline still writes appointments without a catalog agenda.
-    /// T5 reworks the pipeline and makes this required.
+    /// The agenda this appointment belongs to. Required now that booking is agenda-scoped.
     /// </summary>
-    public Guid? AgendaId { get; set; }
+    public Guid AgendaId { get; set; }
     public Guid? ServiceId { get; set; }
     public Guid? ProfessionalId { get; set; }
     public Guid? TechnicianId { get; set; }

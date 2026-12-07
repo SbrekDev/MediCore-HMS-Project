@@ -4,6 +4,9 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using FluentAssertions;
 using MediCore.Api.IntegrationTests.Infrastructure;
+using MediCore.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace MediCore.Api.IntegrationTests;
 
@@ -35,9 +38,12 @@ public class AppointmentOwnershipScopingTests : IntegrationTestBase
         var ownPatient = await CreatePatientAsync(client, "39111001");
         var otherPatient = await CreatePatientAsync(client, "39111002");
 
+        var ownAgendaId = await EnsureAgendaAsync(client, ownProfessional);
+        var otherAgendaId = await EnsureAgendaAsync(client, otherProfessional);
+
         var day = DateTimeOffset.UtcNow.Date.AddDays(3);
-        await BookAsync(client, ownPatient, ownProfessional, new DateTimeOffset(day.AddHours(10), TimeSpan.Zero));
-        await BookAsync(client, otherPatient, otherProfessional, new DateTimeOffset(day.AddHours(9), TimeSpan.Zero));
+        await BookAsync(client, ownPatient, ownAgendaId, ownProfessional, new DateTimeOffset(day.AddHours(10), TimeSpan.Zero));
+        await BookAsync(client, otherPatient, otherAgendaId, otherProfessional, new DateTimeOffset(day.AddHours(9), TimeSpan.Zero));
 
         await SeedUserAsync("scope-professional@ceibos.demo", "TestPass123!", "Professional", ownProfessional);
         using var professionalClient = Factory.CreateClient();
@@ -143,15 +149,35 @@ public class AppointmentOwnershipScopingTests : IntegrationTestBase
         return body.GetProperty("patientId").GetGuid();
     }
 
+    private async Task<Guid> EnsureAgendaAsync(HttpClient client, Guid professionalId)
+    {
+        var response = await client.PutAsJsonAsync($"/api/professionals/{professionalId}/agenda", new
+        {
+            maxSobreturnosPerDay = 0,
+            blocks = Array.Empty<object>(),
+            rules = Array.Empty<object>()
+        });
+        response.EnsureSuccessStatusCode();
+
+        using var scope = Factory.Services.CreateScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        return await dbContext.Agendas
+            .Where(a => a.ProfessionalId == professionalId)
+            .Select(a => a.Id)
+            .SingleAsync();
+    }
+
     private static async Task BookAsync(
         HttpClient client,
         Guid patientId,
+        Guid agendaId,
         Guid professionalId,
         DateTimeOffset start)
     {
         var response = await client.PostAsJsonAsync("/api/appointments", new
         {
             patientId,
+            agendaId,
             professionalId,
             specialtyId = CardiologyId,
             start,

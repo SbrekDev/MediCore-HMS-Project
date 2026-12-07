@@ -243,7 +243,7 @@ namespace MediCore.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid?>("AgendaId")
+                    b.Property<Guid>("AgendaId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTimeOffset>("CreatedAt")
@@ -1062,7 +1062,8 @@ namespace MediCore.Infrastructure.Persistence.Migrations
                     b.HasOne("MediCore.Domain.Entities.Agenda", null)
                         .WithMany()
                         .HasForeignKey("AgendaId")
-                        .OnDelete(DeleteBehavior.Restrict);
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
                     b.HasOne("MediCore.Domain.Entities.Patient", null)
                         .WithMany()

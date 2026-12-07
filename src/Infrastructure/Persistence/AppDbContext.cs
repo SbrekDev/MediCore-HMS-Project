@@ -62,6 +62,24 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
         return (professionalExists, patientExists);
     }
 
+    public async Task<(bool TechnicianExists, bool PatientExists)> LockTechnicianAnchorRowsAsync(
+        Guid technicianId,
+        Guid patientId,
+        CancellationToken cancellationToken = default)
+    {
+        var technicianExists = await Technicians
+            .FromSqlRaw("SELECT * FROM Technicians WITH (UPDLOCK, HOLDLOCK) WHERE Id = {0}", technicianId)
+            .AsNoTracking()
+            .AnyAsync(cancellationToken);
+
+        var patientExists = await Patients
+            .FromSqlRaw("SELECT * FROM Patients WITH (UPDLOCK, HOLDLOCK) WHERE Id = {0}", patientId)
+            .AsNoTracking()
+            .AnyAsync(cancellationToken);
+
+        return (technicianExists, patientExists);
+    }
+
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
         base.OnConfiguring(optionsBuilder);

@@ -29,5 +29,10 @@ public interface IApplicationDbContext
         Guid patientId,
         CancellationToken cancellationToken = default);
 
+    Task<(bool TechnicianExists, bool PatientExists)> LockTechnicianAnchorRowsAsync(
+        Guid technicianId,
+        Guid patientId,
+        CancellationToken cancellationToken = default);
+
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

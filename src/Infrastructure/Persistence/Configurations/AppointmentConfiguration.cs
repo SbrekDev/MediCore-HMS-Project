@@ -19,7 +19,7 @@ public class AppointmentConfiguration : IEntityTypeConfiguration<Appointment>
             .IsRequired();
 
         builder.Property(a => a.AgendaId)
-            .IsRequired(false);
+            .IsRequired();
 
         builder.Property(a => a.ServiceId)
             .IsRequired(false);
