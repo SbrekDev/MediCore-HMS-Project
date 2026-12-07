@@ -57,6 +57,34 @@ public class UpdateAgendaTests
     }
 
     [Fact]
+    public async Task UpdateAgenda_uses_bounded_legacy_name_for_long_professional_names()
+    {
+        var services = new ServiceCollection();
+        services.AddDbContext<AppDbContext>(options => options.UseInMemoryDatabase("UpdateAgendaLongName"));
+        var provider = services.BuildServiceProvider();
+        using var scope = provider.CreateScope();
+        await using var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await context.Database.EnsureCreatedAsync();
+
+        var professional = new Professional(Guid.NewGuid())
+        {
+            FirstName = new string('F', 200),
+            LastName = new string('L', 200),
+            NationalLicenseMN = "12345"
+        };
+        context.Professionals.Add(professional);
+        await context.SaveChangesAsync();
+
+        var handler = new UpdateAgenda.Handler(context, new TestCurrentUserService());
+        var result = await handler.HandleAsync(new UpdateAgenda.Command(professional.Id, 0, []));
+
+        result.IsSuccess.Should().BeTrue();
+        var agenda = await context.Agendas.SingleAsync(a => a.ProfessionalId == professional.Id);
+        agenda.Name.Should().Be("Consultas ambulatorias");
+        agenda.Name.Length.Should().BeLessThanOrEqualTo(120);
+    }
+
+    [Fact]
     public async Task UpdateAgenda_replaces_existing_blocks()
     {
         var services = new ServiceCollection();

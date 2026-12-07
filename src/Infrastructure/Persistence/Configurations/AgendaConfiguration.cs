@@ -12,11 +12,23 @@ public class AgendaConfiguration : IEntityTypeConfiguration<Agenda>
 
         builder.HasKey(a => a.Id);
 
+        builder.Property(a => a.Name)
+            .IsRequired()
+            .HasMaxLength(120);
+
+        builder.Property(a => a.Description)
+            .HasMaxLength(500);
+
+        builder.Property(a => a.IsActive)
+            .IsRequired()
+            .HasDefaultValue(true);
+
         builder.Property(a => a.ProfessionalId)
-            .IsRequired();
+            .IsRequired(false);
 
         builder.HasIndex(a => a.ProfessionalId)
-            .IsUnique();
+            .IsUnique()
+            .HasFilter("[ProfessionalId] IS NOT NULL");
 
         builder.Property(a => a.MaxSobreturnosPerDay)
             .IsRequired()

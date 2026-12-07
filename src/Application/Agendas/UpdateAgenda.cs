@@ -141,6 +141,7 @@ public static class UpdateAgenda
             {
                 agenda = new Agenda(Guid.NewGuid())
                 {
+                    Name = "Consultas ambulatorias",
                     ProfessionalId = command.ProfessionalId,
                     MaxSobreturnosPerDay = command.MaxSobreturnosPerDay,
                     BookingNotes = command.BookingNotes,

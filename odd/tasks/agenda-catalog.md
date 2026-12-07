@@ -1,0 +1,94 @@
+# agenda-catalog — multiple bookable agendas (turneras) with study services
+
+Rework "agenda" from a per-professional availability config into a first-class, named agenda catalog. Each agenda owns its availability and may offer study services (imaging, cardiology, ultrasound, CT) performed by technicians or doctors. The booking screen selects an agenda instead of a specialty; specialty moves into the professional search as a filter plus pills.
+
+## Specs
+
+Quoted verbatim from the user (L1) plus the decisions made in this session:
+
+- **S1** (verbatim): "En la seccion /booking, en la parte speciality eso esta mal, no era la idea original" — the top specialty selector is removed from `/booking`.
+- **S2** (verbatim): "la especilaidad puede buscarse en el mismo campo de search professionals y debe aparecer la especialidad de los profesionales en la lista (pueden ser pills por ej)".
+- **S3** (verbatim): "la seccion de arriba no debe ser para buscar la especialidad, sino para seleccionar el tipo de agenda, ya que debe haber multiples agendas (e inclusive el admin puede crear mas)".
+- **S4** (verbatim): "no es lo mismo una agenda para la parte de consultas con especialistas de manera ambulatoria, o prequirurgicos, o turnos de estudios por ejemplo (diagnostico por imagenes, cardiología, ecógrafos, tomógrafos, etc). Debe ser un sistema para poder elegir las diversas agendas que abarcan todo lo del sanatorio."
+- **S5** (user decision): each agenda owns its own availability (weekly blocks, sobreturnos cap, booking rules, notes, exceptions). A professional may belong to several agendas and therefore have different hours in each.
+- **S6** (user decision): an agenda books **professionals + study services/resources** (imaging, ultrasound, CT); a new `Service` concept.
+- **S7** (user clarification, verbatim): "hay estudios que los hace el mismo medico que da la consulta, tambien deben poder agregarse por ejemplo … pero en general por ej, en lo de ecografias son tecnicos, no medicos los que las realizan, es personal distinto". Technicians are a **separate entity** from doctors (user decision: two entities).
+- **S8** (user decision, verbatim): "bien si, descarta la db y reseed" — the development database is disposable; the new schema is recreated and seeded rather than preserved.
+
+## Proposed domain model
+
+```
+Agenda (first-class, named, active, owns availability)
+├── Id, Name, Description?, IsActive
+├── MaxSobreturnosPerDay, BookingNotes
+├── Blocks[]          weekly availability template
+├── Exceptions[]      per-date full-day / window exceptions
+├── Rules[]           insurer/first-time/time-block booking rules
+├── Services[]        → Service
+├── Doctors[]         → AgendaProfessional (doctor membership)
+├── Technicians[]     → AgendaTechnician (technician membership)
+└── Appointments[]    → Appointment (AgendaId required)
+
+Service (study type inside an agenda)
+├── Id, AgendaId, Name, ResourceName?, DefaultDurationMinutes, IsActive
+└── performers: doctors and/or technicians scoped to this service
+
+Professional (doctor — unchanged)
+├── FirstName, LastName, NationalLicenseMN, ProvincialLicenses, Specialties
+
+Technician (new — non-medical staff)
+├── Id, FirstName, LastName, RegistrationNumber?, IsActive
+└── no specialties, no MN/MP
+
+AgendaProfessional  → AgendaId, ProfessionalId, ServiceId?
+AgendaTechnician    → AgendaId, TechnicianId, ServiceId?
+
+Appointment
+├── …existing fields…
+├── AgendaId      (new, required)
+├── ServiceId     (new, optional — set for studies)
+├── ProfessionalId (becomes nullable — the doctor performer)
+├── TechnicianId  (new, nullable — the technician performer)
+└── SpecialtyId   (becomes nullable — required only for a doctor performer)
+```
+
+**Semantics (defaults to confirm):**
+
+1. Availability lives on the **Agenda**; the per-professional `Agenda` of today is retired. A person's bookable time is the union of the agendas they belong to.
+2. **Performer** is exactly one of `ProfessionalId` (doctor) or `TechnicianId`, enforced by a check constraint.
+3. `SpecialtyId` is required **only** when the performer is a doctor (consultation, or a study the doctor performs). For a technician it is always null; the `Service` names what is being done.
+4. Duration: `Service.DefaultDurationMinutes` for studies; `ProfessionalSpecialty` duration (override → specialty default) for consultations.
+5. Overlap prevention: patient (global), performer (doctor globally across agendas; technician globally), and service/resource (per service — the machine/room), plus agenda grid capacity (blocks − exceptions ÷ duration) and per-agenda sobreturno/rule logic.
+6. **Booking flow:** agenda → (service, if the agenda has studies) → performer (search: doctors with specialty pills + technicians) → (specialty, only if doctor) → date/time → confirm.
+7. **Migration (demo):** integration tests already use fresh Testcontainers DBs; the dev DB is disposable. Default agendas (`Consultas ambulatorias`, `Prequirúrgicos`, `Diagnóstico por imágenes`) and study services are seeded idempotently; demo doctors and technicians are re-linked. The seed catalog gains study specialties (Radiología, Ecografía) for doctors who perform studies.
+
+## Tasks
+
+| ID | Task | Specs | Route | Profile | Critical |
+| --- | --- | --- | --- | --- | --- |
+| T1 | Introduce the named `Agenda` catalog entity and `Service`, keeping the legacy per-professional API compatible during the cutover | S3, S4, S5, S6 | parent | **pro (kimi)** | yes |
+| T2 | Add `Technician` entity + application/endpoints (register/list/edit) | S7 | worker | pro | yes |
+| T3 | Membership joins `AgendaProfessional` + `AgendaTechnician` with `ServiceId` scoping; agenda assignment use cases | S4, S7 | worker | **pro (kimi)** | yes |
+| T4 | `Appointment` performer model (`ProfessionalId` nullable + `TechnicianId`, exactly one; `SpecialtyId` nullable; `AgendaId`/`ServiceId`) | S7 | worker | **pro (kimi)** | yes |
+| T5 | `AppointmentScheduler` + `BookAppointment`: agenda capacity, service duration, performer/service overlap, specialty only for doctors, per-agenda sobreturnos/reglas | S4, S5, S7 | worker | **pro (kimi)** | yes |
+| T6 | EF Core migration (existing data → new model) + idempotent seeders (default agendas, study services, study specialties, demo doctors/technicians) | S4, S6, S7 | worker | **pro (kimi)** | yes |
+| T7 | Agenda catalog + service CRUD application layer + endpoints (Admin) | S3, S4, S6 | worker | pro | yes |
+| T8 | Booking contract: availability per agenda, performers per agenda/service (doctors with specialties + technicians), `BookAppointment` accepts `agendaId`/`serviceId`/performer/`specialtyId?` | S1, S2, S4, S7 | worker | pro | yes |
+| T9 | `ListProfessionals`/`ListTechnicians` expose specialties/services for the pills | S2 | worker | balanced | no |
+| T10 | `/booking` (`SchedulingPage`): agenda selector replaces specialty; performer search (doctors + technicians) with specialty pills; service selector; flow update | S1, S2, S3, S7 | worker | pro | yes |
+| T11 | Admin: Agendas catalog screen (CRUD + availability + assign doctors/technicians + services) + Technicians screen | S3, S4, S5, S6, S7 | worker | pro | yes |
+| T12 | Booking schema/flow (`bookingSchema`, `CreateAppointmentRequest`) for `agendaId`/`serviceId`/performer/`specialtyId?` | S1, S2 | worker | balanced | no |
+| T13 | Backend tests: domain, application, integration for the new model and scheduling semantics | S1-S7 | worker | pro | yes |
+| T14 | Frontend tests for the reworked booking board and agenda catalog | S1, S2, S3 | worker | balanced | no |
+| T15 | Independent verification + native review of the high-risk slices (T1-T8) | S1-S7 | verify + native | — | yes |
+| T16 | Retire the legacy per-professional agenda UI/endpoints after the catalog cutover and prove the remaining contract | S3, S5 | parent | **pro (kimi)** | yes |
+
+Model routing note: **pro (kimi)** = strongest model, for domain redesign, scheduling correctness, migration, booking pipeline, performer modelling, and the booking/admin rewrites. `balanced` is enough for DTO/pills/schema plumbing and frontend tests.
+
+## Log
+
+- **L1** (verbatim, this session): "En la seccion /booking, en la parte speciality eso esta mal, no era la idea original, la especilaidad puede buscarse en el mismo campo de search professionals y debe aparecer la especialidad de los profesionales en la lista (pueden ser pills por ej). pero la seccion de arriba no debe ser para buscar la especialidad, sino para seleccionar el tipo de agenda, ya que debe haber multiples agendas (e inclusive el admin puede crear mas). ya que no es lo mismo una agenda para la parte de consultas con especialistas de manera ambulatoria, o prequirurgicos, o turnos de estudios por ejemplo (diagnostico por imagenes, cardiología, ecógrafos, tomógrafos, etc). Debe ser un sistema para poder elegir las diversas agendas que abarcan todo lo del sanatorio. es un cambio grande, debe planificarse muy bien"
+- **L2** (user decisions): (1) cada agenda tiene su propia disponibilidad; (2) se reservan profesionales + servicios/estudios.
+- **L3** (user clarification, verbatim): "hmm no entendi bien la 1 y la 2, la idea es que haya varias agendas y haya profesionales distintos cargados en diversas agendas, (pero como hay estudios que los hace el mismo medico que da la consulta, tambien deben poder agregarse por ejemplo) pero en general por ej, en lo de ecografias son tecnicos, no medicos los que las realizan, es personal distinto". Decision: technicians are a **separate entity** from doctors.
+- **L4**: domain/API/frontend audit evidence: today `Agenda` is 1:1 with `Professional` (`src/Domain/Entities/Agenda.cs:15`), no name/type; `/booking` = `SchedulingPage` with a global specialty `Select` (`SchedulingPage.tsx:448-474`) and a name/license-only search (`SchedulingPage.tsx:201-208`); `ProfessionalDto` has no specialties (`frontend/src/features/professionals/types.ts:7-12`); no `CreateAgenda`/`DeleteAgenda` use cases exist (upsert only, `UpdateAgenda.cs:141-160`). Original "turnera" intent recorded in `odd/tasks/scheduling-workbench.md` L1/S6.
+- **L5** (verbatim, implementation authorization): "bien si, descarta la db y reseed, ahi cambie a kimi k3, mandale nomas". Runtime confirmed `PI_MODEL=kimi-k3`; branch `feat/agenda-catalog` created from `main`.

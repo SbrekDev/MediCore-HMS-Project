@@ -12,7 +12,15 @@ public class Agenda : AuditableEntity<Guid>
     {
     }
 
-    public Guid ProfessionalId { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public string? Description { get; set; }
+    public bool IsActive { get; set; } = true;
+
+    /// <summary>
+    /// Legacy owner used by the original per-professional agenda endpoints.
+    /// Catalog agendas are independent and leave this null.
+    /// </summary>
+    public Guid? ProfessionalId { get; set; }
     public int MaxSobreturnosPerDay { get; set; } = 0;
 
     /// <summary>
@@ -24,6 +32,8 @@ public class Agenda : AuditableEntity<Guid>
     public ICollection<AvailabilityBlock> Blocks { get; set; } = new List<AvailabilityBlock>();
 
     public ICollection<AgendaBookingRule> Rules { get; set; } = new List<AgendaBookingRule>();
+
+    public ICollection<Service> Services { get; set; } = new List<Service>();
 
     public bool CanAddSobreturno(int currentSobreturnosCount)
     {

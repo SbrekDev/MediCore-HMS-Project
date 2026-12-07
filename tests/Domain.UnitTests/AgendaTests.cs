@@ -36,6 +36,34 @@ public class AgendaTests
     }
 
     [Fact]
+    public void Agenda_is_a_named_catalog_entry_with_study_services()
+    {
+        var agenda = new Agenda(Guid.NewGuid())
+        {
+            Name = "Diagnóstico por imágenes",
+            Description = "Turnos de estudios",
+            IsActive = true,
+            MaxSobreturnosPerDay = 2
+        };
+        var service = new Service(Guid.NewGuid())
+        {
+            AgendaId = agenda.Id,
+            Name = "Tomografía",
+            ResourceName = "Tomógrafo 1",
+            DefaultDurationMinutes = 20
+        };
+        agenda.Services.Add(service);
+
+        agenda.Name.Should().Be("Diagnóstico por imágenes");
+        agenda.Description.Should().Be("Turnos de estudios");
+        agenda.IsActive.Should().BeTrue();
+        agenda.Services.Should().ContainSingle();
+        service.AgendaId.Should().Be(agenda.Id);
+        service.ResourceName.Should().Be("Tomógrafo 1");
+        service.DefaultDurationMinutes.Should().Be(20);
+    }
+
+    [Fact]
     public void Availability_block_contains_time_within_window()
     {
         var block = new AvailabilityBlock
