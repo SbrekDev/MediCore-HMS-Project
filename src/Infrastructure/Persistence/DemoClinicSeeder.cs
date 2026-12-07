@@ -26,6 +26,17 @@ public static class DemoClinicSeeder
         string[] SpecialtyCodes,
         bool WorksSaturday = false);
 
+    private sealed record TechnicianSeed(
+        string RegistrationNumber,
+        string FirstName,
+        string LastName,
+        string ServiceName);
+
+    private sealed record CatalogAgendaSeed(
+        string Name,
+        string Description,
+        string[] ServiceNames);
+
     private sealed record PatientSeed(
         string DocumentNumber,
         string FirstName,
@@ -54,9 +65,22 @@ public static class DemoClinicSeeder
         new("MN 21455", "Hernán Ignacio", "Velasco", "MPD 21455", "Buenos Aires", ["PSYCHOLOGY"]),
         new("MN 28710", "Lucía Belén", "Miranda", "MPD 28710", "Buenos Aires", ["DERMATOLOGY"]),
         new("MN 24402", "Tomás Agustín", "Ferreyra", "MPD 24402", "Buenos Aires", ["GENERAL_MEDICINE", "PEDIATRICS"]),
-        new("MN 19873", "Paula Andrea", "Ibarra", "MPD 19873", "Buenos Aires", ["CARDIOLOGY"]),
+        new("MN 19873", "Paula Andrea", "Ibarra", "MPD 19873", "Buenos Aires", ["CARDIOLOGY", "ULTRASOUND"]),
         new("MN 30115", "Ignacio Ramón", "Sosa", "MPD 30115", "Buenos Aires", ["OPHTHALMOLOGY"]),
         new("MN 26744", "Celeste Mariana", "Duarte", "MPD 26744", "Buenos Aires", ["NEUROLOGY"], WorksSaturday: true)
+    ];
+
+    private static readonly TechnicianSeed[] Technicians =
+    [
+        new("TEC-1001", "Mariano", "Roldán", "Ecografía"),
+        new("TEC-1002", "Florencia", "Aguirre", "Radiología")
+    ];
+
+    private static readonly CatalogAgendaSeed[] CatalogAgendas =
+    [
+        new("Consultas ambulatorias", "Consultas con especialistas de manera ambulatoria", []),
+        new("Prequirúrgicos", "Evaluaciones prequirúrgicas", []),
+        new("Diagnóstico por imágenes", "Estudios por imágenes (ecografía, radiología, tomografía)", ["Ecografía", "Radiología"])
     ];
 
     private static readonly PatientSeed[] Patients =
@@ -95,6 +119,9 @@ public static class DemoClinicSeeder
 
         await EnsureProfessionalsAsync(context);
         await EnsureAgendasAsync(context);
+        await EnsureCatalogAgendasAsync(context);
+        await EnsureTechniciansAsync(context);
+        await EnsureMembershipsAsync(context);
         await EnsurePatientsAsync(context);
         await EnsureAppointmentsAsync(context);
     }
@@ -233,6 +260,207 @@ public static class DemoClinicSeeder
             await EnsureExceptionAsync(context, agenda.Id, new DateOnly(today.Year, 12, 25), null, null, "Feriado");
             await EnsureExceptionAsync(context, agenda.Id, new DateOnly(today.Year, 12, 7), new TimeOnly(8, 0), new TimeOnly(12, 0), "Capacitación");
         }
+    }
+
+    private static async Task EnsureCatalogAgendasAsync(AppDbContext context)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var weekdayBlocks = new[] { DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday };
+
+        foreach (var seed in CatalogAgendas)
+        {
+            var agenda = await context.Agendas
+                .Include(a => a.Blocks)
+                .FirstOrDefaultAsync(a => a.ProfessionalId == null && a.Name == seed.Name);
+
+            if (agenda is null)
+            {
+                agenda = new Agenda(Guid.NewGuid())
+                {
+                    Name = seed.Name,
+                    Description = seed.Description,
+                    ProfessionalId = null,
+                    MaxSobreturnosPerDay = MaxSobreturnosPerDay,
+                    CreatedAt = now,
+                    CreatedBy = Guid.Empty,
+                    ModifiedAt = now,
+                    ModifiedBy = Guid.Empty
+                };
+
+                context.Agendas.Add(agenda);
+                await context.SaveChangesAsync();
+            }
+
+            if (agenda.Blocks.Count == 0)
+            {
+                foreach (var day in weekdayBlocks)
+                {
+                    context.AvailabilityBlocks.Add(Block(agenda.Id, day, new TimeOnly(8, 0), new TimeOnly(12, 0)));
+                    context.AvailabilityBlocks.Add(Block(agenda.Id, day, new TimeOnly(14, 0), new TimeOnly(18, 0)));
+                }
+
+                await context.SaveChangesAsync();
+            }
+
+            foreach (var serviceName in seed.ServiceNames)
+            {
+                var exists = await context.Services
+                    .AnyAsync(s => s.AgendaId == agenda.Id && s.Name == serviceName);
+
+                if (exists)
+                {
+                    continue;
+                }
+
+                context.Services.Add(new Service(Guid.NewGuid())
+                {
+                    AgendaId = agenda.Id,
+                    Name = serviceName,
+                    ResourceName = null,
+                    DefaultDurationMinutes = 30,
+                    IsActive = true,
+                    CreatedAt = now,
+                    CreatedBy = Guid.Empty,
+                    ModifiedAt = now,
+                    ModifiedBy = Guid.Empty
+                });
+            }
+
+            await context.SaveChangesAsync();
+        }
+    }
+
+    private static async Task EnsureTechniciansAsync(AppDbContext context)
+    {
+        var now = DateTimeOffset.UtcNow;
+
+        foreach (var seed in Technicians)
+        {
+            var technician = await context.Technicians
+                .FirstOrDefaultAsync(t => t.RegistrationNumber == seed.RegistrationNumber);
+
+            if (technician is not null)
+            {
+                continue;
+            }
+
+            context.Technicians.Add(new Technician(Guid.NewGuid())
+            {
+                RegistrationNumber = seed.RegistrationNumber,
+                FirstName = seed.FirstName,
+                LastName = seed.LastName,
+                IsActive = true,
+                CreatedAt = now,
+                CreatedBy = Guid.Empty,
+                ModifiedAt = now,
+                ModifiedBy = Guid.Empty
+            });
+        }
+
+        await context.SaveChangesAsync();
+    }
+
+    private static async Task EnsureMembershipsAsync(AppDbContext context)
+    {
+        var now = DateTimeOffset.UtcNow;
+
+        var consultasAgenda = await context.Agendas
+            .FirstOrDefaultAsync(a => a.ProfessionalId == null && a.Name == "Consultas ambulatorias");
+        var imagingAgenda = await context.Agendas
+            .FirstOrDefaultAsync(a => a.ProfessionalId == null && a.Name == "Diagnóstico por imágenes");
+
+        if (consultasAgenda is null || imagingAgenda is null)
+        {
+            return;
+        }
+
+        var serviceByName = await context.Services
+            .Where(s => s.AgendaId == imagingAgenda.Id)
+            .ToDictionaryAsync(s => s.Name, s => s.Id);
+
+        // Every demo doctor can be booked in the ambulatory consultations agenda.
+        foreach (var seed in Professionals)
+        {
+            var professional = await context.Professionals
+                .FirstOrDefaultAsync(p => p.NationalLicenseMN == seed.NationalLicense);
+
+            if (professional is null)
+            {
+                continue;
+            }
+
+            var exists = await context.AgendaProfessionals
+                .AnyAsync(m => m.AgendaId == consultasAgenda.Id && m.ProfessionalId == professional.Id && m.ServiceId == null);
+
+            if (!exists)
+            {
+                context.AgendaProfessionals.Add(new AgendaProfessional(Guid.NewGuid())
+                {
+                    AgendaId = consultasAgenda.Id,
+                    ProfessionalId = professional.Id,
+                    ServiceId = null,
+                    CreatedAt = now,
+                    CreatedBy = Guid.Empty,
+                    ModifiedAt = now,
+                    ModifiedBy = Guid.Empty
+                });
+            }
+        }
+
+        // The cardiologist also performs ultrasound studies in the imaging agenda.
+        var cardiologist = await context.Professionals
+            .FirstOrDefaultAsync(p => p.NationalLicenseMN == "MN 19873");
+
+        if (cardiologist is not null && serviceByName.TryGetValue("Ecografía", out var ultrasoundServiceId))
+        {
+            var exists = await context.AgendaProfessionals
+                .AnyAsync(m => m.AgendaId == imagingAgenda.Id && m.ProfessionalId == cardiologist.Id && m.ServiceId == ultrasoundServiceId);
+
+            if (!exists)
+            {
+                context.AgendaProfessionals.Add(new AgendaProfessional(Guid.NewGuid())
+                {
+                    AgendaId = imagingAgenda.Id,
+                    ProfessionalId = cardiologist.Id,
+                    ServiceId = ultrasoundServiceId,
+                    CreatedAt = now,
+                    CreatedBy = Guid.Empty,
+                    ModifiedAt = now,
+                    ModifiedBy = Guid.Empty
+                });
+            }
+        }
+
+        // Technicians are booked in the imaging agenda scoped to their study service.
+        foreach (var seed in Technicians)
+        {
+            var technician = await context.Technicians
+                .FirstOrDefaultAsync(t => t.RegistrationNumber == seed.RegistrationNumber);
+
+            if (technician is null || !serviceByName.TryGetValue(seed.ServiceName, out var serviceId))
+            {
+                continue;
+            }
+
+            var exists = await context.AgendaTechnicians
+                .AnyAsync(m => m.AgendaId == imagingAgenda.Id && m.TechnicianId == technician.Id && m.ServiceId == serviceId);
+
+            if (!exists)
+            {
+                context.AgendaTechnicians.Add(new AgendaTechnician(Guid.NewGuid())
+                {
+                    AgendaId = imagingAgenda.Id,
+                    TechnicianId = technician.Id,
+                    ServiceId = serviceId,
+                    CreatedAt = now,
+                    CreatedBy = Guid.Empty,
+                    ModifiedAt = now,
+                    ModifiedBy = Guid.Empty
+                });
+            }
+        }
+
+        await context.SaveChangesAsync();
     }
 
     private static AvailabilityBlock Block(Guid agendaId, DayOfWeek day, TimeOnly start, TimeOnly end)
