@@ -137,7 +137,9 @@ public static class BookAppointment
 
                 var existingForScheduler = existingAppointments
                     .Select(a => new ExistingAppointment(
-                        a.ProfessionalId.GetValueOrDefault(),
+                        a.ProfessionalId,
+                        a.TechnicianId,
+                        a.ServiceId,
                         a.PatientId,
                         a.StartDateTime,
                         a.StartDateTime.AddMinutes(a.DurationMinutes),
@@ -147,7 +149,9 @@ public static class BookAppointment
                 var schedulingRequest = new SchedulingRequest(
                     command.PatientId,
                     command.ProfessionalId,
+                    TechnicianId: null,
                     command.SpecialtyId,
+                    ServiceId: null,
                     start,
                     durationMinutes,
                     command.IsSobreturno,

@@ -89,7 +89,9 @@ public static class RescheduleAppointment
                         a.StartDateTime < dayEnd &&
                         a.Status == AppointmentStatus.Confirmed)
                     .Select(a => new ExistingAppointment(
-                        a.ProfessionalId.GetValueOrDefault(),
+                        a.ProfessionalId,
+                        a.TechnicianId,
+                        a.ServiceId,
                         a.PatientId,
                         a.StartDateTime,
                         a.StartDateTime.AddMinutes(a.DurationMinutes),
@@ -98,8 +100,10 @@ public static class RescheduleAppointment
 
                 var schedulingRequest = new SchedulingRequest(
                     appointment.PatientId,
-                    appointment.ProfessionalId!.Value,
-                    appointment.SpecialtyId!.Value,
+                    appointment.ProfessionalId,
+                    TechnicianId: null,
+                    appointment.SpecialtyId,
+                    ServiceId: null,
                     start,
                     appointment.DurationMinutes,
                     IsSobreturno: false,
