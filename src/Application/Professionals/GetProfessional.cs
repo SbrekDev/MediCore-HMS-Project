@@ -32,8 +32,15 @@ public static class GetProfessional
                     $"Professional '{professionalId}' was not found."));
             }
 
+            var specialties = await ListProfessionals.LoadSpecialtiesByProfessionalAsync(
+                _context,
+                [professionalId],
+                cancellationToken);
+
             return Result<ListProfessionals.ProfessionalDto>.Success(
-                ListProfessionals.MapToDto(professional));
+                ListProfessionals.MapToDto(
+                    professional,
+                    specialties.TryGetValue(professionalId, out var specs) ? specs : new List<ListProfessionals.SpecialtyDto>()));
         }
     }
 }
