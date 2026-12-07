@@ -386,6 +386,10 @@ public static class DemoClinicSeeder
         var specialtyDurations = await context.Specialties
             .ToDictionaryAsync(s => s.Id, s => s.DefaultDurationMinutes);
 
+        var agendaByProfessional = await context.Agendas
+            .Where(a => a.ProfessionalId != null)
+            .ToDictionaryAsync(a => a.ProfessionalId!.Value, a => a.Id);
+
         var today = DateTime.Today;
         var offset = DateTimeOffset.Now.Offset;
 
@@ -424,7 +428,12 @@ public static class DemoClinicSeeder
             context.Appointments.Add(new Appointment(Guid.NewGuid())
             {
                 PatientId = patientId,
+                AgendaId = agendaByProfessional.TryGetValue(professional.Id, out var agendaId)
+                    ? agendaId
+                    : null,
+                ServiceId = null,
                 ProfessionalId = professional.Id,
+                TechnicianId = null,
                 SpecialtyId = link.SpecialtyId,
                 StartDateTime = start,
                 DurationMinutes = seed.DurationMinutes > 0

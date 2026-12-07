@@ -50,7 +50,7 @@ public static class RescheduleAppointment
 
             try
             {
-                await _context.LockAnchorRowsAsync(identity.ProfessionalId, identity.PatientId, cancellationToken);
+                await _context.LockAnchorRowsAsync(identity.ProfessionalId!.Value, identity.PatientId, cancellationToken);
 
                 var appointment = await _context.Appointments
                     .FirstOrDefaultAsync(a => a.Id == command.AppointmentId, cancellationToken);
@@ -89,7 +89,7 @@ public static class RescheduleAppointment
                         a.StartDateTime < dayEnd &&
                         a.Status == AppointmentStatus.Confirmed)
                     .Select(a => new ExistingAppointment(
-                        a.ProfessionalId,
+                        a.ProfessionalId.GetValueOrDefault(),
                         a.PatientId,
                         a.StartDateTime,
                         a.StartDateTime.AddMinutes(a.DurationMinutes),
@@ -98,8 +98,8 @@ public static class RescheduleAppointment
 
                 var schedulingRequest = new SchedulingRequest(
                     appointment.PatientId,
-                    appointment.ProfessionalId,
-                    appointment.SpecialtyId,
+                    appointment.ProfessionalId!.Value,
+                    appointment.SpecialtyId!.Value,
                     start,
                     appointment.DurationMinutes,
                     IsSobreturno: false,

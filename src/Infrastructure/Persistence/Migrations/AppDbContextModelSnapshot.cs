@@ -243,6 +243,9 @@ namespace MediCore.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("AgendaId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("datetimeoffset");
 
@@ -270,7 +273,7 @@ namespace MediCore.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("PatientId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid>("ProfessionalId")
+                    b.Property<Guid?>("ProfessionalId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<byte[]>("RowVersion")
@@ -279,7 +282,10 @@ namespace MediCore.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("SpecialtyId")
+                    b.Property<Guid?>("ServiceId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("SpecialtyId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTimeOffset>("StartDateTime")
@@ -288,13 +294,27 @@ namespace MediCore.Infrastructure.Persistence.Migrations
                     b.Property<int>("Status")
                         .HasColumnType("int");
 
+                    b.Property<Guid?>("TechnicianId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("ServiceId");
+
+                    b.HasIndex("SpecialtyId");
+
+                    b.HasIndex("AgendaId", "StartDateTime");
 
                     b.HasIndex("PatientId", "StartDateTime");
 
                     b.HasIndex("ProfessionalId", "StartDateTime");
 
-                    b.ToTable("Appointments", (string)null);
+                    b.HasIndex("TechnicianId", "StartDateTime");
+
+                    b.ToTable("Appointments", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Appointments_ExactlyOnePerformer", "([ProfessionalId] IS NOT NULL AND [TechnicianId] IS NULL) OR ([ProfessionalId] IS NULL AND [TechnicianId] IS NOT NULL)");
+                        });
                 });
 
             modelBuilder.Entity("MediCore.Domain.Entities.AvailabilityBlock", b =>
@@ -1039,6 +1059,11 @@ namespace MediCore.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("MediCore.Domain.Entities.Appointment", b =>
                 {
+                    b.HasOne("MediCore.Domain.Entities.Agenda", null)
+                        .WithMany()
+                        .HasForeignKey("AgendaId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("MediCore.Domain.Entities.Patient", null)
                         .WithMany()
                         .HasForeignKey("PatientId")
@@ -1048,8 +1073,22 @@ namespace MediCore.Infrastructure.Persistence.Migrations
                     b.HasOne("MediCore.Domain.Entities.Professional", null)
                         .WithMany()
                         .HasForeignKey("ProfessionalId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("MediCore.Domain.Entities.Service", null)
+                        .WithMany()
+                        .HasForeignKey("ServiceId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("MediCore.Domain.Entities.Specialty", null)
+                        .WithMany()
+                        .HasForeignKey("SpecialtyId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("MediCore.Domain.Entities.Technician", null)
+                        .WithMany()
+                        .HasForeignKey("TechnicianId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("MediCore.Domain.Entities.AvailabilityBlock", b =>
