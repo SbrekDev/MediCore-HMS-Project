@@ -84,13 +84,14 @@ public static class AgendaCatalogEndpoints
         });
 
         group.MapPut("/{id:guid}/services/{serviceId:guid}", [Authorize(Policy = AuthorizationPolicies.AdminOnly)] async (
+            Guid id,
             Guid serviceId,
             UpdateServiceRequest request,
             UpdateService.Handler handler,
             CancellationToken cancellationToken) =>
         {
             var result = await handler.HandleAsync(
-                new UpdateService.Command(serviceId, request.Name, request.ResourceName, request.DefaultDurationMinutes, request.IsActive),
+                new UpdateService.Command(id, serviceId, request.Name, request.ResourceName, request.DefaultDurationMinutes, request.IsActive),
                 cancellationToken);
 
             return result.IsSuccess
@@ -99,11 +100,12 @@ public static class AgendaCatalogEndpoints
         });
 
         group.MapDelete("/{id:guid}/services/{serviceId:guid}", [Authorize(Policy = AuthorizationPolicies.AdminOnly)] async (
+            Guid id,
             Guid serviceId,
             DeleteService.Handler handler,
             CancellationToken cancellationToken) =>
         {
-            var result = await handler.HandleAsync(new DeleteService.Command(serviceId), cancellationToken);
+            var result = await handler.HandleAsync(new DeleteService.Command(id, serviceId), cancellationToken);
             return result.IsSuccess
                 ? Results.NoContent()
                 : MapErrorResult(result.Error.Code, result.Error.Message);

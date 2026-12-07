@@ -7,7 +7,7 @@ namespace MediCore.Application.Agendas;
 
 public static class DeleteService
 {
-    public sealed record Command(Guid ServiceId);
+    public sealed record Command(Guid AgendaId, Guid ServiceId);
 
     public sealed class Handler
     {
@@ -21,7 +21,7 @@ public static class DeleteService
         public async Task<Result<Unit>> HandleAsync(Command command, CancellationToken cancellationToken = default)
         {
             var service = await _context.Services
-                .FirstOrDefaultAsync(s => s.Id == command.ServiceId, cancellationToken);
+                .FirstOrDefaultAsync(s => s.Id == command.ServiceId && s.AgendaId == command.AgendaId, cancellationToken);
 
             if (service is null)
             {

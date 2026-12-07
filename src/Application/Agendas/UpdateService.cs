@@ -7,7 +7,7 @@ namespace MediCore.Application.Agendas;
 
 public static class UpdateService
 {
-    public sealed record Command(Guid ServiceId, string Name, string? ResourceName, int DefaultDurationMinutes, bool IsActive);
+    public sealed record Command(Guid AgendaId, Guid ServiceId, string Name, string? ResourceName, int DefaultDurationMinutes, bool IsActive);
 
     public sealed class Handler
     {
@@ -29,7 +29,7 @@ public static class UpdateService
             }
 
             var service = await _context.Services
-                .FirstOrDefaultAsync(s => s.Id == command.ServiceId, cancellationToken);
+                .FirstOrDefaultAsync(s => s.Id == command.ServiceId && s.AgendaId == command.AgendaId, cancellationToken);
 
             if (service is null)
             {
