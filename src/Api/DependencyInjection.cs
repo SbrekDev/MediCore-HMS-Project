@@ -8,6 +8,7 @@ using MediCore.Application.Insurers;
 using MediCore.Application.Patients;
 using MediCore.Application.Professionals;
 using MediCore.Application.Specialties;
+using MediCore.Application.Technicians;
 
 namespace MediCore.Api;
 
@@ -28,6 +29,9 @@ public static class DependencyInjection
         services.AddScoped<ListProfessionals.Handler>();
         services.AddScoped<GetProfessional.Handler>();
         services.AddScoped<UpdateProfessional.Handler>();
+        services.AddScoped<CreateTechnician.Handler>();
+        services.AddScoped<ListTechnicians.Handler>();
+        services.AddScoped<UpdateTechnician.Handler>();
         services.AddScoped<ListSpecialties.Handler>();
         services.AddScoped<ToggleSpecialtyActive.Handler>();
         services.AddScoped<ListInsurers.Handler>();
@@ -63,6 +67,7 @@ public static class DependencyInjection
         app.MapPatientEndpoints();
         app.MapProfessionalEndpoints();
         app.MapSpecialtyEndpoints();
+        app.MapTechnicianEndpoints();
         return app;
     }
 }

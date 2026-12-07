@@ -8,6 +8,7 @@ public interface IApplicationDbContext
 {
     DbSet<Patient> Patients { get; }
     DbSet<Professional> Professionals { get; }
+    DbSet<Technician> Technicians { get; }
     DbSet<ProfessionalSpecialty> ProfessionalSpecialties { get; }
     DbSet<Specialty> Specialties { get; }
     DbSet<CoverageEntry> CoverageEntries { get; }
