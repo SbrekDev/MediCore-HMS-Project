@@ -36,6 +36,14 @@ public static class DependencyInjection
         services.AddScoped<ToggleSpecialtyActive.Handler>();
         services.AddScoped<ListInsurers.Handler>();
         services.AddScoped<UpdateAgenda.Handler>();
+        services.AddScoped<CreateAgenda.Handler>();
+        services.AddScoped<ListAgendas.Handler>();
+        services.AddScoped<UpdateCatalogAgenda.Handler>();
+        services.AddScoped<DeleteAgenda.Handler>();
+        services.AddScoped<CreateService.Handler>();
+        services.AddScoped<ListServices.Handler>();
+        services.AddScoped<UpdateService.Handler>();
+        services.AddScoped<DeleteService.Handler>();
         services.AddScoped<CreateAgendaException.Handler>();
         services.AddScoped<DeleteAgendaException.Handler>();
         services.AddScoped<GetAvailability.Handler>();
@@ -61,6 +69,7 @@ public static class DependencyInjection
     {
         app.MapAuthEndpoints();
         app.MapAgendaEndpoints();
+        app.MapAgendaCatalogEndpoints();
         app.MapAppointmentEndpoints();
         app.MapDashboardEndpoints();
         app.MapInsurerEndpoints();
