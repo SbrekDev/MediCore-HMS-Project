@@ -614,9 +614,8 @@ public static class DemoClinicSeeder
         var specialtyDurations = await context.Specialties
             .ToDictionaryAsync(s => s.Id, s => s.DefaultDurationMinutes);
 
-        var agendaByProfessional = await context.Agendas
-            .Where(a => a.ProfessionalId != null)
-            .ToDictionaryAsync(a => a.ProfessionalId!.Value, a => a.Id);
+        var consultationsAgenda = await context.Agendas
+            .FirstOrDefaultAsync(a => a.ProfessionalId == null && a.Name == "Consultas ambulatorias");
 
         var today = DateTime.Today;
         var offset = DateTimeOffset.Now.Offset;
@@ -641,7 +640,7 @@ public static class DemoClinicSeeder
                 continue;
             }
 
-            if (!agendaByProfessional.TryGetValue(professional.Id, out var agendaId))
+            if (consultationsAgenda is null)
             {
                 continue;
             }
@@ -661,7 +660,7 @@ public static class DemoClinicSeeder
             context.Appointments.Add(new Appointment(Guid.NewGuid())
             {
                 PatientId = patientId,
-                AgendaId = agendaId,
+                AgendaId = consultationsAgenda.Id,
                 ServiceId = null,
                 ProfessionalId = professional.Id,
                 TechnicianId = null,

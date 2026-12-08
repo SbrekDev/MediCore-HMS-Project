@@ -20,6 +20,40 @@ public static class AgendaCatalogEndpoints
                 : MapErrorResult(result.Error.Code, result.Error.Message);
         });
 
+        group.MapGet("/{id:guid}", [Authorize(Policy = AuthorizationPolicies.ReceptionStaff)] async (
+            Guid id,
+            GetCatalogAgenda.Handler handler,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await handler.HandleAsync(new GetCatalogAgenda.Query(id), cancellationToken);
+            return result.IsSuccess
+                ? Results.Ok(result.Value)
+                : MapErrorResult(result.Error.Code, result.Error.Message);
+        });
+
+        group.MapGet("/{id:guid}/availability", [Authorize(Policy = AuthorizationPolicies.ReceptionStaff)] async (
+            Guid id,
+            DateOnly date,
+            GetAgendaAvailability.Handler handler,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await handler.HandleAsync(new GetAgendaAvailability.Query(id, date), cancellationToken);
+            return result.IsSuccess
+                ? Results.Ok(result.Value)
+                : MapErrorResult(result.Error.Code, result.Error.Message);
+        });
+
+        group.MapGet("/{id:guid}/performers", [Authorize(Policy = AuthorizationPolicies.ReceptionStaff)] async (
+            Guid id,
+            ListAgendaPerformers.Handler handler,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await handler.HandleAsync(new ListAgendaPerformers.Query(id), cancellationToken);
+            return result.IsSuccess
+                ? Results.Ok(result.Value)
+                : MapErrorResult(result.Error.Code, result.Error.Message);
+        });
+
         group.MapPost("/", [Authorize(Policy = AuthorizationPolicies.AdminOnly)] async (
             CreateAgenda.Command command,
             CreateAgenda.Handler handler,

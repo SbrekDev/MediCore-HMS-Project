@@ -41,6 +41,7 @@ public static class AppointmentEndpoints
             [FromQuery] string? to,
             [FromQuery] Guid? professionalId,
             [FromQuery] Guid? patientId,
+            [FromQuery] Guid? agendaId,
             [FromQuery] string? status,
             ListAppointments.Handler handler,
             CancellationToken cancellationToken) =>
@@ -79,7 +80,7 @@ public static class AppointmentEndpoints
             }
 
             var result = await handler.HandleAsync(
-                new ListAppointments.Query(rangeStart, rangeEnd, professionalId, patientId, parsedStatus),
+                new ListAppointments.Query(rangeStart, rangeEnd, professionalId, patientId, parsedStatus, agendaId),
                 cancellationToken);
 
             return result.IsSuccess
