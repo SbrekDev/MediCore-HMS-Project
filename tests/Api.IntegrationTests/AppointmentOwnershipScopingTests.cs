@@ -151,20 +151,26 @@ public class AppointmentOwnershipScopingTests : IntegrationTestBase
 
     private async Task<Guid> EnsureAgendaAsync(HttpClient client, Guid professionalId)
     {
-        var response = await client.PutAsJsonAsync($"/api/professionals/{professionalId}/agenda", new
+        var created = await client.PostAsJsonAsync("/api/agendas", new { name = "Consultas de guardia", description = (string?)null });
+        created.EnsureSuccessStatusCode();
+        var agendaId = (await created.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("agendaId").GetGuid();
+
+        var availability = await client.PutAsJsonAsync($"/api/agendas/{agendaId}/availability", new
         {
             maxSobreturnosPerDay = 0,
             blocks = Array.Empty<object>(),
             rules = Array.Empty<object>()
         });
-        response.EnsureSuccessStatusCode();
+        availability.EnsureSuccessStatusCode();
 
-        using var scope = Factory.Services.CreateScope();
-        var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        return await dbContext.Agendas
-            .Where(a => a.ProfessionalId == professionalId)
-            .Select(a => a.Id)
-            .SingleAsync();
+        var membership = await client.PostAsJsonAsync($"/api/agendas/{agendaId}/professionals", new
+        {
+            professionalId,
+            serviceId = (Guid?)null
+        });
+        membership.EnsureSuccessStatusCode();
+
+        return agendaId;
     }
 
     private static async Task BookAsync(

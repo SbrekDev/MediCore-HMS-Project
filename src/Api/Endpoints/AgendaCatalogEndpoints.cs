@@ -282,3 +282,12 @@ public sealed record UpdateCatalogAgendaAvailabilityRequest(
     IReadOnlyList<AvailabilityBlockRequest> Blocks,
     string? BookingNotes = null,
     IReadOnlyList<AgendaBookingRuleInput>? Rules = null);
+
+public sealed record AvailabilityBlockRequest(string DayOfWeek, string Start, string End);
+
+public sealed record AgendaBookingRuleInput(
+    string RuleType,
+    Guid? InsurerId,
+    int? MaxPerDay,
+    string? StartTime,
+    string? EndTime);

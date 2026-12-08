@@ -109,7 +109,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
 
         var adminClient = Factory.CreateClient();
         adminClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
-        await SetInsurerDailyCapAsync(adminClient, professionalId, insurerId, maxPerDay: 1);
+        await SetInsurerDailyCapAsync(adminClient, agendaId, insurerId, maxPerDay: 1);
 
         var start = BuildStart();
         var first = await BookAsync(client, firstPatientId, agendaId, professionalId, start, insurerId);
@@ -158,7 +158,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
 
         var adminClient = Factory.CreateClient();
         adminClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
-        await SetInsurerDailyCapAsync(adminClient, professionalId, insurerId, maxPerDay: 1);
+        await SetInsurerDailyCapAsync(adminClient, agendaId, insurerId, maxPerDay: 1);
 
         var start = BuildStart();
         var first = await BookAsync(client, firstPatientId, agendaId, professionalId, start, insurerId);
@@ -205,7 +205,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
 
         var adminClient = Factory.CreateClient();
         adminClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
-        await SetInsurerDailyCapAsync(adminClient, professionalId, insurerId, maxPerDay: 1);
+        await SetInsurerDailyCapAsync(adminClient, agendaId, insurerId, maxPerDay: 1);
 
         var start = BuildStart();
         var response = await BookAsync(
@@ -240,7 +240,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
 
         var adminClient = Factory.CreateClient();
         adminClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
-        await SetInsurerDailyCapAsync(adminClient, professionalId, insurerId, maxPerDay: 1);
+        await SetInsurerDailyCapAsync(adminClient, agendaId, insurerId, maxPerDay: 1);
 
         var start = BuildStart();
         await SeedAppointmentAsync(firstPatientId, agendaId, professionalId, start, insurerId, existingStatus);
@@ -278,7 +278,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
 
         var adminClient = Factory.CreateClient();
         adminClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
-        await SetInsurerDailyCapAsync(adminClient, professionalId, cappedInsurerId, maxPerDay: 1);
+        await SetInsurerDailyCapAsync(adminClient, agendaId, cappedInsurerId, maxPerDay: 1);
 
         var start = BuildStart();
         var first = await BookAsync(client, firstPatientId, agendaId, professionalId, start, cappedInsurerId);
@@ -308,7 +308,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
 
         var adminClient = Factory.CreateClient();
         adminClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
-        await SetInsurerDailyCapAsync(adminClient, professionalId, insurerId, maxPerDay: 1);
+        await SetInsurerDailyCapAsync(adminClient, agendaId, insurerId, maxPerDay: 1);
 
         var secondPatientId = await CreatePatientAsync(client, "DNI", "42000004");
         await SeedUserAsync("receptionist-cap-a@ceibos.demo", "TestPass123!", "Receptionist");
@@ -344,7 +344,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
         var adminClient = Factory.CreateClient();
         adminClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
 
-        await SetRulesAsync(adminClient, professionalId, new[]
+        await SetRulesAsync(adminClient, agendaId, new[]
         {
             new
             {
@@ -386,7 +386,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
         var adminClient = Factory.CreateClient();
         adminClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
 
-        await SetRulesAsync(adminClient, professionalId, new object[]
+        await SetRulesAsync(adminClient, agendaId, new object[]
         {
             new
             {
@@ -418,7 +418,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
         adminClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
 
         // BuildStart is 10:00 UTC; a 08:00-12:00 block covers it.
-        await SetRulesAsync(adminClient, professionalId, new[]
+        await SetRulesAsync(adminClient, agendaId, new[]
         {
             new
             {
@@ -466,7 +466,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
             Guid.Empty,
             AppointmentStatus.Confirmed);
 
-        await SetRulesAsync(adminClient, professionalId, new object[]
+        await SetRulesAsync(adminClient, agendaId, new object[]
         {
             new
             {
@@ -503,7 +503,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
         adminClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
 
         // BuildStart is 10:00 UTC; an 08:00-12:00 block covers it.
-        await SetRulesAsync(adminClient, professionalId, new[]
+        await SetRulesAsync(adminClient, agendaId, new[]
         {
             new
             {
@@ -545,7 +545,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
         var adminClient = Factory.CreateClient();
         adminClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
 
-        await SetRulesAsync(adminClient, professionalId, new[]
+        await SetRulesAsync(adminClient, agendaId, new[]
         {
             new
             {
@@ -596,7 +596,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
             Guid.Empty,
             AppointmentStatus.Confirmed);
 
-        await SetRulesAsync(adminClient, professionalId, new[]
+        await SetRulesAsync(adminClient, agendaId, new[]
         {
             new
             {
@@ -626,7 +626,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
         var adminClient = Factory.CreateClient();
         adminClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
 
-        await SetRulesAsync(adminClient, professionalId, new[]
+        await SetRulesAsync(adminClient, agendaId, new[]
         {
             new
             {
@@ -655,7 +655,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
         var adminClient = Factory.CreateClient();
         adminClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
 
-        await SetRulesAsync(adminClient, professionalId, new[]
+        await SetRulesAsync(adminClient, agendaId, new[]
         {
             new
             {
@@ -700,7 +700,7 @@ public class AppointmentEndpointTests : IntegrationTestBase
         var blocks = hasNormalAvailability
             ? new[] { new { dayOfWeek = start.DayOfWeek.ToString(), start = "08:00", end = "12:00" } }
             : Array.Empty<object>();
-        var configure = await adminClient.PutAsJsonAsync($"/api/professionals/{professionalId}/agenda", new
+        var configure = await adminClient.PutAsJsonAsync($"/api/agendas/{agendaId}/availability", new
         {
             maxSobreturnosPerDay = hasNormalAvailability ? 1 : 0,
             blocks,
@@ -890,11 +890,11 @@ public class AppointmentEndpointTests : IntegrationTestBase
 
     private static async Task SetInsurerDailyCapAsync(
         HttpClient adminClient,
-        Guid professionalId,
+        Guid agendaId,
         Guid insurerId,
         int maxPerDay)
     {
-        var response = await adminClient.PutAsJsonAsync($"/api/professionals/{professionalId}/agenda", new
+        var response = await adminClient.PutAsJsonAsync($"/api/agendas/{agendaId}/availability", new
         {
             maxSobreturnosPerDay = 0,
             blocks = Array.Empty<object>(),
@@ -915,10 +915,10 @@ public class AppointmentEndpointTests : IntegrationTestBase
 
     private static async Task SetRulesAsync(
         HttpClient adminClient,
-        Guid professionalId,
+        Guid agendaId,
         object[] rules)
     {
-        var response = await adminClient.PutAsJsonAsync($"/api/professionals/{professionalId}/agenda", new
+        var response = await adminClient.PutAsJsonAsync($"/api/agendas/{agendaId}/availability", new
         {
             maxSobreturnosPerDay = 0,
             blocks = Array.Empty<object>(),
@@ -1012,23 +1012,24 @@ public class AppointmentEndpointTests : IntegrationTestBase
 
         var patientId = await CreatePatientAsync(client, "DNI", "38111222");
 
-        var agendaResponse = await client.PutAsJsonAsync($"/api/professionals/{professionalId}/agenda", new
+        var created = await client.PostAsJsonAsync("/api/agendas", new { name = "Consultas de prueba", description = (string?)null });
+        created.EnsureSuccessStatusCode();
+        var agendaId = (await created.Content.ReadFromJsonAsync<AgendaIdResponse>())!.AgendaId;
+
+        var availability = await client.PutAsJsonAsync($"/api/agendas/{agendaId}/availability", new
         {
             maxSobreturnosPerDay = 0,
             blocks = Array.Empty<object>(),
             rules = Array.Empty<object>()
         });
-        agendaResponse.EnsureSuccessStatusCode();
+        availability.EnsureSuccessStatusCode();
 
-        Guid agendaId;
-        using (var agendaScope = Factory.Services.CreateScope())
+        var membership = await client.PostAsJsonAsync($"/api/agendas/{agendaId}/professionals", new
         {
-            var agendaDb = agendaScope.ServiceProvider.GetRequiredService<AppDbContext>();
-            agendaId = await agendaDb.Agendas
-                .Where(a => a.ProfessionalId == professionalId)
-                .Select(a => a.Id)
-                .SingleAsync();
-        }
+            professionalId,
+            serviceId = (Guid?)null
+        });
+        membership.EnsureSuccessStatusCode();
 
         await SeedUserAsync("receptionist@ceibos.demo", "TestPass123!", "Receptionist");
         var receptionToken = await LoginAsync(client, "receptionist@ceibos.demo", "TestPass123!");

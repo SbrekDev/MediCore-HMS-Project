@@ -35,7 +35,6 @@ public static class DependencyInjection
         services.AddScoped<ListSpecialties.Handler>();
         services.AddScoped<ToggleSpecialtyActive.Handler>();
         services.AddScoped<ListInsurers.Handler>();
-        services.AddScoped<UpdateAgenda.Handler>();
         services.AddScoped<CreateAgenda.Handler>();
         services.AddScoped<ListAgendas.Handler>();
         services.AddScoped<GetCatalogAgenda.Handler>();
@@ -52,10 +51,6 @@ public static class DependencyInjection
         services.AddScoped<RemoveAgendaProfessional.Handler>();
         services.AddScoped<RemoveAgendaTechnician.Handler>();
         services.AddScoped<UpdateCatalogAgendaAvailability.Handler>();
-        services.AddScoped<CreateAgendaException.Handler>();
-        services.AddScoped<DeleteAgendaException.Handler>();
-        services.AddScoped<GetAvailability.Handler>();
-        services.AddScoped<GetAgenda.Handler>();
         services.AddScoped<BookAppointment.Handler>();
         services.AddScoped<RescheduleAppointment.Handler>();
         services.AddScoped<ListAppointments.Handler>();
@@ -76,7 +71,6 @@ public static class DependencyInjection
     public static IEndpointRouteBuilder MapApiEndpoints(this IEndpointRouteBuilder app)
     {
         app.MapAuthEndpoints();
-        app.MapAgendaEndpoints();
         app.MapAgendaCatalogEndpoints();
         app.MapAppointmentEndpoints();
         app.MapDashboardEndpoints();
