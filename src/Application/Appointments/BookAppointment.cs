@@ -92,7 +92,6 @@ public static class BookAppointment
                 }
 
                 var agenda = await _context.Agendas
-                    .Include(a => a.Blocks)
                     .Include(a => a.Rules)
                     .FirstOrDefaultAsync(a => a.Id == command.AgendaId, cancellationToken);
 
@@ -102,6 +101,10 @@ public static class BookAppointment
                         "Agenda.NotFound",
                         $"Agenda '{command.AgendaId}' was not found."));
                 }
+
+                var performerBlocks = isDoctor
+                    ? await LoadProfessionalBlocksAsync(command.AgendaId, command.ProfessionalId!.Value, cancellationToken)
+                    : await LoadTechnicianBlocksAsync(command.AgendaId, command.TechnicianId!.Value, cancellationToken);
 
                 var professionalSpecialtyIds = isDoctor
                     ? await _context.ProfessionalSpecialties
@@ -123,7 +126,7 @@ public static class BookAppointment
                     .ToListAsync(cancellationToken);
 
                 var dailyNormalCapacity = ComputeDailyNormalCapacity(
-                    agenda.Blocks,
+                    performerBlocks,
                     exceptions,
                     requestDateOnly,
                     durationMinutes);
@@ -435,8 +438,32 @@ public static class BookAppointment
             return firstTimeCount;
         }
 
+        private async Task<List<Block>> LoadProfessionalBlocksAsync(
+            Guid agendaId,
+            Guid professionalId,
+            CancellationToken cancellationToken)
+        {
+            return await _context.AgendaProfessionals
+                .Where(m => m.AgendaId == agendaId && m.ProfessionalId == professionalId)
+                .SelectMany(m => m.Blocks)
+                .Select(b => new Block(b.DayOfWeek, b.Start, b.End))
+                .ToListAsync(cancellationToken);
+        }
+
+        private async Task<List<Block>> LoadTechnicianBlocksAsync(
+            Guid agendaId,
+            Guid technicianId,
+            CancellationToken cancellationToken)
+        {
+            return await _context.AgendaTechnicians
+                .Where(m => m.AgendaId == agendaId && m.TechnicianId == technicianId)
+                .SelectMany(m => m.Blocks)
+                .Select(b => new Block(b.DayOfWeek, b.Start, b.End))
+                .ToListAsync(cancellationToken);
+        }
+
         private static int ComputeDailyNormalCapacity(
-            IEnumerable<AvailabilityBlock> blocks,
+            IEnumerable<Block> blocks,
             IEnumerable<AgendaException> exceptions,
             DateOnly date,
             int durationMinutes)
@@ -496,6 +523,8 @@ public static class BookAppointment
 
             return availableWindows.Sum(w => (int)((w.End - w.Start).TotalMinutes / durationMinutes));
         }
+
+        private sealed record Block(DayOfWeek DayOfWeek, TimeOnly Start, TimeOnly End);
 
         private sealed record AvailabilityWindow(TimeOnly Start, TimeOnly End);
 

@@ -24,8 +24,6 @@ public class Agenda : AuditableEntity<Guid>
     /// </summary>
     public string? BookingNotes { get; set; }
 
-    public ICollection<AvailabilityBlock> Blocks { get; set; } = new List<AvailabilityBlock>();
-
     public ICollection<AgendaBookingRule> Rules { get; set; } = new List<AgendaBookingRule>();
 
     public ICollection<Service> Services { get; set; } = new List<Service>();

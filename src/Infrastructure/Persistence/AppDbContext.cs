@@ -31,7 +31,8 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
     public DbSet<CoverageEntry> CoverageEntries => Set<CoverageEntry>();
     public DbSet<Insurer> Insurers => Set<Insurer>();
     public DbSet<Agenda> Agendas => Set<Agenda>();
-    public DbSet<AvailabilityBlock> AvailabilityBlocks => Set<AvailabilityBlock>();
+    public DbSet<AgendaProfessionalBlock> AgendaProfessionalBlocks => Set<AgendaProfessionalBlock>();
+    public DbSet<AgendaTechnicianBlock> AgendaTechnicianBlocks => Set<AgendaTechnicianBlock>();
     public DbSet<AgendaException> AgendaExceptions => Set<AgendaException>();
     public DbSet<AgendaBookingRule> AgendaBookingRules => Set<AgendaBookingRule>();
     public DbSet<Service> Services => Set<Service>();

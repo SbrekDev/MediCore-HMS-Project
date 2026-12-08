@@ -7,8 +7,6 @@ namespace MediCore.Application.Agendas;
 
 public static class GetCatalogAgenda
 {
-    public sealed record AvailabilityBlockDto(string DayOfWeek, string Start, string End);
-
     public sealed record AgendaExceptionDto(Guid Id, string Date, string? Start, string? End, string Reason);
 
     public sealed record AgendaDetailResponse(
@@ -18,7 +16,6 @@ public static class GetCatalogAgenda
         bool IsActive,
         int MaxSobreturnosPerDay,
         string? BookingNotes,
-        IReadOnlyList<AvailabilityBlockDto> Blocks,
         IReadOnlyList<AgendaExceptionDto> Exceptions);
 
     public sealed record Query(Guid AgendaId);
@@ -38,7 +35,6 @@ public static class GetCatalogAgenda
         {
             var agenda = await _context.Agendas
                 .AsNoTracking()
-                .Include(a => a.Blocks)
                 .FirstOrDefaultAsync(a => a.Id == query.AgendaId, cancellationToken);
 
             if (agenda is null)
@@ -61,15 +57,6 @@ public static class GetCatalogAgenda
                     e.Reason))
                 .ToListAsync(cancellationToken);
 
-            var blocks = agenda.Blocks
-                .OrderBy(b => b.DayOfWeek)
-                .ThenBy(b => b.Start)
-                .Select(b => new AvailabilityBlockDto(
-                    b.DayOfWeek.ToString(),
-                    b.Start.ToString("HH:mm"),
-                    b.End.ToString("HH:mm")))
-                .ToList();
-
             return Result<AgendaDetailResponse>.Success(new AgendaDetailResponse(
                 agenda.Id,
                 agenda.Name,
@@ -77,7 +64,6 @@ public static class GetCatalogAgenda
                 agenda.IsActive,
                 agenda.MaxSobreturnosPerDay,
                 agenda.BookingNotes,
-                blocks,
                 exceptions));
         }
     }

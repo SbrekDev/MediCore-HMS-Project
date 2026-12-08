@@ -33,5 +33,10 @@ public class AgendaProfessionalConfiguration : IEntityTypeConfiguration<AgendaPr
             .WithMany()
             .HasForeignKey(m => m.ServiceId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasMany(m => m.Blocks)
+            .WithOne()
+            .HasForeignKey(b => b.AgendaProfessionalId)
+            .OnDelete(DeleteBehavior.Cascade);
     }
 }

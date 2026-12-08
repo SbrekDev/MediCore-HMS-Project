@@ -1,19 +1,22 @@
 using MediCore.Application.Abstractions;
 using MediCore.Application.Professionals;
 using MediCore.Domain.Common;
+using MediCore.Domain.Entities;
 using MediCore.Domain.Errors;
 using Microsoft.EntityFrameworkCore;
 
 namespace MediCore.Application.Agendas;
 
 /// <summary>
-/// The bookable performers of a named agenda: doctors (with their specialty pills and the study
-/// services they are scoped to) and technicians (with the study services they perform). The
-/// booking board filters this list by the selected service.
+/// The bookable performers of a named agenda: doctors (with their specialty pills, the study
+/// services they are scoped to, and their own weekly blocks) and technicians (with the study
+/// services they perform and their own weekly blocks).
 /// </summary>
 public static class ListAgendaPerformers
 {
     public sealed record PerformerSpecialtyDto(Guid Id, string Name, string Code, bool IsPrimary);
+
+    public sealed record BlockDto(string DayOfWeek, string Start, string End);
 
     public sealed record AgendaProfessionalPerformerDto(
         Guid Id,
@@ -21,7 +24,8 @@ public static class ListAgendaPerformers
         string LastName,
         string NationalLicenseMN,
         IReadOnlyList<PerformerSpecialtyDto> Specialties,
-        IReadOnlyList<Guid> ServiceIds);
+        IReadOnlyList<Guid> ServiceIds,
+        IReadOnlyList<BlockDto> Blocks);
 
     public sealed record PerformerServiceDto(Guid Id, string Name);
 
@@ -30,7 +34,8 @@ public static class ListAgendaPerformers
         string FirstName,
         string LastName,
         string? RegistrationNumber,
-        IReadOnlyList<PerformerServiceDto> Services);
+        IReadOnlyList<PerformerServiceDto> Services,
+        IReadOnlyList<BlockDto> Blocks);
 
     public sealed record Response(
         IReadOnlyList<AgendaProfessionalPerformerDto> Professionals,
@@ -109,11 +114,26 @@ public static class ListAgendaPerformers
                     g => g.Key,
                     g => g.Select(m => m.ServiceId!.Value).Distinct().OrderBy(id => id).ToList());
 
+            var professionalBlocksByMembership = await LoadProfessionalBlocksAsync(
+                professionalMemberships.Select(m => m.Id).ToList(),
+                cancellationToken);
+
+            var technicianBlocksByMembership = await LoadTechnicianBlocksAsync(
+                technicianMemberships.Select(m => m.Id).ToList(),
+                cancellationToken);
+
             var professionalDtos = professionals
                 .Select(p =>
                 {
                     specialtiesByProfessional.TryGetValue(p.Id, out var specialties);
                     serviceIdsByProfessional.TryGetValue(p.Id, out var serviceIds);
+                    var blocks = professionalMemberships
+                        .Where(m => m.ProfessionalId == p.Id)
+                        .SelectMany(m => professionalBlocksByMembership.TryGetValue(m.Id, out var bs)
+                            ? bs
+                            : Enumerable.Empty<BlockDto>())
+                        .Distinct()
+                        .ToList();
                     return new AgendaProfessionalPerformerDto(
                         p.Id,
                         p.FirstName,
@@ -123,22 +143,86 @@ public static class ListAgendaPerformers
                             .Select(s => new PerformerSpecialtyDto(s.Id, s.Name, s.Code, s.IsPrimary))
                             .ToList()
                             ?? new List<PerformerSpecialtyDto>(),
-                        serviceIds ?? new List<Guid>());
+                        serviceIds ?? new List<Guid>(),
+                        blocks);
                 })
                 .ToList();
 
             var technicianDtos = technicians
-                .Select(t => new AgendaTechnicianPerformerDto(
-                    t.Id,
-                    t.FirstName,
-                    t.LastName,
-                    t.RegistrationNumber,
-                    servicesByTechnician.TryGetValue(t.Id, out var services)
-                        ? services
-                        : new List<PerformerServiceDto>()))
+                .Select(t =>
+                {
+                    var blocks = technicianMemberships
+                        .Where(m => m.TechnicianId == t.Id)
+                        .SelectMany(m => technicianBlocksByMembership.TryGetValue(m.Id, out var bs)
+                            ? bs
+                            : Enumerable.Empty<BlockDto>())
+                        .Distinct()
+                        .ToList();
+                    return new AgendaTechnicianPerformerDto(
+                        t.Id,
+                        t.FirstName,
+                        t.LastName,
+                        t.RegistrationNumber,
+                        servicesByTechnician.TryGetValue(t.Id, out var services)
+                            ? services
+                            : new List<PerformerServiceDto>(),
+                        blocks);
+                })
                 .ToList();
 
             return Result<Response>.Success(new Response(professionalDtos, technicianDtos));
+        }
+
+        private async Task<Dictionary<Guid, List<BlockDto>>> LoadProfessionalBlocksAsync(
+            IReadOnlyList<Guid> membershipIds,
+            CancellationToken cancellationToken)
+        {
+            if (membershipIds.Count == 0)
+            {
+                return new Dictionary<Guid, List<BlockDto>>();
+            }
+
+            var blocks = await _context.AgendaProfessionalBlocks
+                .Where(b => membershipIds.Contains(b.AgendaProfessionalId))
+                .ToListAsync(cancellationToken);
+
+            return blocks
+                .GroupBy(b => b.AgendaProfessionalId)
+                .ToDictionary(
+                    g => g.Key,
+                    g => g
+                        .Select(b => new BlockDto(
+                            b.DayOfWeek.ToString(),
+                            b.Start.ToString("HH:mm"),
+                            b.End.ToString("HH:mm")))
+                        .OrderBy(b => b.Start)
+                        .ToList());
+        }
+
+        private async Task<Dictionary<Guid, List<BlockDto>>> LoadTechnicianBlocksAsync(
+            IReadOnlyList<Guid> membershipIds,
+            CancellationToken cancellationToken)
+        {
+            if (membershipIds.Count == 0)
+            {
+                return new Dictionary<Guid, List<BlockDto>>();
+            }
+
+            var blocks = await _context.AgendaTechnicianBlocks
+                .Where(b => membershipIds.Contains(b.AgendaTechnicianId))
+                .ToListAsync(cancellationToken);
+
+            return blocks
+                .GroupBy(b => b.AgendaTechnicianId)
+                .ToDictionary(
+                    g => g.Key,
+                    g => g
+                        .Select(b => new BlockDto(
+                            b.DayOfWeek.ToString(),
+                            b.Start.ToString("HH:mm"),
+                            b.End.ToString("HH:mm")))
+                        .OrderBy(b => b.Start)
+                        .ToList());
         }
 
         private async Task<Dictionary<Guid, List<PerformerServiceDto>>> LoadServicesByTechnicianAsync(

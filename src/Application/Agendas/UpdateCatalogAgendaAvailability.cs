@@ -1,20 +1,19 @@
 using MediCore.Application.Abstractions;
 using MediCore.Domain.Common;
 using MediCore.Domain.Entities;
+using MediCore.Domain.Enums;
 using MediCore.Domain.Errors;
 using Microsoft.EntityFrameworkCore;
 
 namespace MediCore.Application.Agendas;
 
 /// <summary>
-/// Edits a named catalog agenda's own availability: weekly blocks, the daily sobreturno cap,
-/// booking notes and booking rules. Catalog agendas are created by <see cref="CreateAgenda"/>,
-/// so this handler keys on the agenda id and does not create a new agenda.
+/// Edits a named catalog agenda's agenda-wide policy: the daily sobreturno cap, booking notes
+/// and booking rules. Weekly availability lives on each performer's membership (see
+/// <see cref="UpdateAgendaProfessionalBlocks"/> and <see cref="UpdateAgendaTechnicianBlocks"/>).
 /// </summary>
 public static class UpdateCatalogAgendaAvailability
 {
-    public sealed record AvailabilityBlockRequest(DayOfWeek DayOfWeek, TimeOnly Start, TimeOnly End);
-
     public sealed record AgendaBookingRuleRequest(
         string RuleType,
         Guid? InsurerId,
@@ -25,7 +24,6 @@ public static class UpdateCatalogAgendaAvailability
     public sealed record Command(
         Guid AgendaId,
         int MaxSobreturnosPerDay,
-        IReadOnlyList<AvailabilityBlockRequest> Blocks,
         string? BookingNotes = null,
         IReadOnlyList<AgendaBookingRuleRequest>? Rules = null);
 
@@ -96,34 +94,6 @@ public static class UpdateCatalogAgendaAvailability
                 }
             }
 
-            foreach (var block in command.Blocks)
-            {
-                if (block.Start >= block.End)
-                {
-                    return Result<Unit>.Failure(DomainError.Validation(
-                        "Agenda.BlockStartMustBeBeforeEnd",
-                        "Availability block start time must be before end time."));
-                }
-            }
-
-            var overlaps = command.Blocks
-                .GroupBy(b => b.DayOfWeek)
-                .SelectMany(g =>
-                {
-                    var ordered = g.OrderBy(b => b.Start).ToList();
-                    return ordered
-                        .SelectMany((current, i) => ordered.Skip(i + 1)
-                            .Where(next => current.Start < next.End && next.Start < current.End));
-                })
-                .Any();
-
-            if (overlaps)
-            {
-                return Result<Unit>.Failure(DomainError.Validation(
-                    "Agenda.OverlappingBlocks",
-                    "Availability blocks cannot overlap on the same day of week."));
-            }
-
             var agenda = await _context.Agendas
                 .FirstOrDefaultAsync(a => a.Id == command.AgendaId, cancellationToken);
 
@@ -142,27 +112,10 @@ public static class UpdateCatalogAgendaAvailability
             agenda.ModifiedAt = now;
             agenda.ModifiedBy = userId;
 
-            var existingBlocks = await _context.AvailabilityBlocks
-                .Where(b => b.AgendaId == agenda.Id)
-                .ToListAsync(cancellationToken);
-            _context.AvailabilityBlocks.RemoveRange(existingBlocks);
-
             var existingRules = await _context.AgendaBookingRules
                 .Where(r => r.AgendaId == agenda.Id)
                 .ToListAsync(cancellationToken);
             _context.AgendaBookingRules.RemoveRange(existingRules);
-
-            foreach (var block in command.Blocks)
-            {
-                _context.AvailabilityBlocks.Add(new AvailabilityBlock
-                {
-                    Id = Guid.NewGuid(),
-                    AgendaId = agenda.Id,
-                    DayOfWeek = block.DayOfWeek,
-                    Start = block.Start,
-                    End = block.End
-                });
-            }
 
             foreach (var (ruleType, rule) in parsedRules)
             {

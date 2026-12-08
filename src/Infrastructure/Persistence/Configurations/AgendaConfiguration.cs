@@ -30,11 +30,6 @@ public class AgendaConfiguration : IEntityTypeConfiguration<Agenda>
         builder.Property(a => a.BookingNotes)
             .HasMaxLength(1000);
 
-        builder.HasMany(a => a.Blocks)
-            .WithOne()
-            .HasForeignKey(b => b.AgendaId)
-            .OnDelete(DeleteBehavior.Cascade);
-
         builder.HasMany(a => a.Rules)
             .WithOne()
             .HasForeignKey(r => r.AgendaId)

@@ -168,17 +168,7 @@ public class DashboardEndpointTests : IntegrationTestBase
 
         var agenda = new Agenda(Guid.NewGuid())
         {
-            MaxSobreturnosPerDay = 2,
-            Blocks = new List<AvailabilityBlock>
-            {
-                new AvailabilityBlock
-                {
-                    Id = Guid.NewGuid(),
-                    DayOfWeek = DayOfWeek.Monday,
-                    Start = new TimeOnly(8, 0),
-                    End = new TimeOnly(12, 0)
-                }
-            }
+            MaxSobreturnosPerDay = 2
         };
         dbContext.Agendas.Add(agenda);
         dbContext.AgendaProfessionals.Add(new AgendaProfessional(Guid.NewGuid())

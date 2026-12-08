@@ -104,23 +104,37 @@ public class AgendaCatalogAssignmentTests : IntegrationTestBase
     }
 
     [Fact]
-    public async Task Admin_sets_catalog_agenda_availability_and_it_drives_the_windows()
+    public async Task Admin_sets_a_doctors_blocks_and_agenda_policy()
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for the assignment tests");
 
+        await DemoClinicSeeder.SeedAsync(Factory.Services);
         var admin = await CreateClientForRoleAsync("avail-admin@ceibos.demo", "Admin");
         var agendaId = await CreateAgendaAsync(admin, "Consultas de guardia");
+        var professionalId = await ProfessionalIdAsync("MN 21455");
 
-        var put = await admin.PutAsJsonAsync($"/api/agendas/{agendaId}/availability", new
+        var assign = await admin.PostAsJsonAsync($"/api/agendas/{agendaId}/professionals", new
         {
-            maxSobreturnosPerDay = 3,
-            bookingNotes = "Solo urgencias",
+            professionalId,
+            serviceId = (Guid?)null
+        });
+        assign.StatusCode.Should().Be(HttpStatusCode.Created);
+
+        var putBlocks = await admin.PutAsJsonAsync($"/api/agendas/{agendaId}/professionals/{professionalId}/blocks", new
+        {
             blocks = new[] { new { dayOfWeek = "Monday", start = "09:00", end = "13:00" } }
         });
-        put.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        putBlocks.StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var putPolicy = await admin.PutAsJsonAsync($"/api/agendas/{agendaId}/availability", new
+        {
+            maxSobreturnosPerDay = 3,
+            bookingNotes = "Solo urgencias"
+        });
+        putPolicy.StatusCode.Should().Be(HttpStatusCode.NoContent);
 
         var availability = await admin.GetFromJsonAsync<AvailabilityResponse>(
-            $"/api/agendas/{agendaId}/availability?date=2026-10-05");
+            $"/api/agendas/{agendaId}/availability?date=2026-10-05&professionalId={professionalId}");
         availability!.Windows.Should().ContainSingle();
         availability.Windows.Single().Start.Should().Be(new TimeOnly(9, 0));
         availability.Windows.Single().End.Should().Be(new TimeOnly(13, 0));
@@ -146,8 +160,7 @@ public class AgendaCatalogAssignmentTests : IntegrationTestBase
 
         (await reception.PutAsJsonAsync($"/api/agendas/{agendaId}/availability", new
         {
-            maxSobreturnosPerDay = 1,
-            blocks = Array.Empty<object>()
+            maxSobreturnosPerDay = 1
         })).StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
@@ -194,10 +207,7 @@ public class AgendaCatalogAssignmentTests : IntegrationTestBase
         bool IsActive,
         int MaxSobreturnosPerDay,
         string? BookingNotes,
-        IReadOnlyList<AvailabilityBlockDto> Blocks,
         IReadOnlyList<AgendaExceptionDto> Exceptions);
-
-    private sealed record AvailabilityBlockDto(string DayOfWeek, string Start, string End);
 
     private sealed record AgendaExceptionDto(Guid Id, string Date, string? Start, string? End, string Reason);
 }

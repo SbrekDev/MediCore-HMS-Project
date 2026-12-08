@@ -14,7 +14,8 @@ public interface IApplicationDbContext
     DbSet<CoverageEntry> CoverageEntries { get; }
     DbSet<Insurer> Insurers { get; }
     DbSet<Agenda> Agendas { get; }
-    DbSet<AvailabilityBlock> AvailabilityBlocks { get; }
+    DbSet<AgendaProfessionalBlock> AgendaProfessionalBlocks { get; }
+    DbSet<AgendaTechnicianBlock> AgendaTechnicianBlocks { get; }
     DbSet<AgendaException> AgendaExceptions { get; }
     DbSet<AgendaBookingRule> AgendaBookingRules { get; }
     DbSet<Service> Services { get; }

@@ -7,9 +7,8 @@ using Microsoft.EntityFrameworkCore;
 namespace MediCore.Application.Agendas;
 
 /// <summary>
-/// Availability for a named catalog agenda (its own weekly blocks minus per-date exceptions),
-/// decoupled from any single professional. This is the agenda-scoped counterpart of the legacy
-/// per-professional <see cref="GetAvailability"/> and shares the same window semantics.
+/// Availability windows for one performer (doctor or technician) inside a named agenda, from
+/// that performer's own weekly blocks minus the agenda's per-date exceptions.
 /// </summary>
 public static class GetAgendaAvailability
 {
@@ -22,7 +21,9 @@ public static class GetAgendaAvailability
         int MaxSobreturnosPerDay,
         string? BookingNotes = null);
 
-    public sealed record Query(Guid AgendaId, DateOnly Date);
+    public sealed record Query(Guid AgendaId, Guid? ProfessionalId, Guid? TechnicianId, DateOnly Date);
+
+    private sealed record Block(DayOfWeek DayOfWeek, TimeOnly Start, TimeOnly End);
 
     public sealed class Handler
     {
@@ -46,7 +47,6 @@ public static class GetAgendaAvailability
 
             var agenda = await _context.Agendas
                 .AsNoTracking()
-                .Include(a => a.Blocks)
                 .FirstOrDefaultAsync(a => a.Id == query.AgendaId, cancellationToken);
 
             if (agenda is null)
@@ -56,12 +56,26 @@ public static class GetAgendaAvailability
                     $"Agenda '{query.AgendaId}' was not found."));
             }
 
+            var hasDoctor = query.ProfessionalId.HasValue;
+            var hasTechnician = query.TechnicianId.HasValue;
+
+            if (hasDoctor == hasTechnician)
+            {
+                return Result<AvailabilityResponse>.Failure(DomainError.Validation(
+                    "Availability.PerformerRequired",
+                    "Exactly one performer (a doctor or a technician) must be specified."));
+            }
+
+            var blocks = hasDoctor
+                ? await LoadProfessionalBlocksAsync(query.AgendaId, query.ProfessionalId!.Value, cancellationToken)
+                : await LoadTechnicianBlocksAsync(query.AgendaId, query.TechnicianId!.Value, cancellationToken);
+
             var exceptions = await _context.AgendaExceptions
                 .Where(e => e.AgendaId == agenda.Id && e.Date == query.Date)
                 .ToListAsync(cancellationToken);
 
             var windows = ComputeAvailableWindows(
-                agenda.Blocks.Where(b => b.DayOfWeek == query.Date.DayOfWeek),
+                blocks.Where(b => b.DayOfWeek == query.Date.DayOfWeek),
                 exceptions);
 
             return Result<AvailabilityResponse>.Success(new AvailabilityResponse(
@@ -72,8 +86,32 @@ public static class GetAgendaAvailability
                 agenda.BookingNotes));
         }
 
+        private async Task<List<Block>> LoadProfessionalBlocksAsync(
+            Guid agendaId,
+            Guid professionalId,
+            CancellationToken cancellationToken)
+        {
+            return await _context.AgendaProfessionals
+                .Where(m => m.AgendaId == agendaId && m.ProfessionalId == professionalId)
+                .SelectMany(m => m.Blocks)
+                .Select(b => new Block(b.DayOfWeek, b.Start, b.End))
+                .ToListAsync(cancellationToken);
+        }
+
+        private async Task<List<Block>> LoadTechnicianBlocksAsync(
+            Guid agendaId,
+            Guid technicianId,
+            CancellationToken cancellationToken)
+        {
+            return await _context.AgendaTechnicians
+                .Where(m => m.AgendaId == agendaId && m.TechnicianId == technicianId)
+                .SelectMany(m => m.Blocks)
+                .Select(b => new Block(b.DayOfWeek, b.Start, b.End))
+                .ToListAsync(cancellationToken);
+        }
+
         private static IReadOnlyList<AvailabilityWindow> ComputeAvailableWindows(
-            IEnumerable<AvailabilityBlock> blocks,
+            IEnumerable<Block> blocks,
             IReadOnlyList<AgendaException> exceptions)
         {
             if (exceptions.Any(e => e.IsFullDay))

@@ -34,10 +34,14 @@ public static class AgendaCatalogEndpoints
         group.MapGet("/{id:guid}/availability", [Authorize(Policy = AuthorizationPolicies.ReceptionStaff)] async (
             Guid id,
             DateOnly date,
+            Guid? professionalId,
+            Guid? technicianId,
             GetAgendaAvailability.Handler handler,
             CancellationToken cancellationToken) =>
         {
-            var result = await handler.HandleAsync(new GetAgendaAvailability.Query(id, date), cancellationToken);
+            var result = await handler.HandleAsync(
+                new GetAgendaAvailability.Query(id, professionalId, technicianId, date),
+                cancellationToken);
             return result.IsSuccess
                 ? Results.Ok(result.Value)
                 : MapErrorResult(result.Error.Code, result.Error.Message);
@@ -215,12 +219,52 @@ public static class AgendaCatalogEndpoints
                 new UpdateCatalogAgendaAvailability.Command(
                     id,
                     request.MaxSobreturnosPerDay,
-                    request.Blocks.Select(b => new UpdateCatalogAgendaAvailability.AvailabilityBlockRequest(
-                        Enum.Parse<DayOfWeek>(b.DayOfWeek, true),
-                        TimeOnly.Parse(b.Start),
-                        TimeOnly.Parse(b.End))).ToList(),
                     request.BookingNotes,
                     MapCatalogRules(request.Rules)),
+                cancellationToken);
+
+            return result.IsSuccess
+                ? Results.NoContent()
+                : MapErrorResult(result.Error.Code, result.Error.Message);
+        });
+
+        group.MapPut("/{id:guid}/professionals/{professionalId:guid}/blocks", [Authorize(Policy = AuthorizationPolicies.AdminOnly)] async (
+            Guid id,
+            Guid professionalId,
+            UpdatePerformerBlocksRequest request,
+            UpdateAgendaProfessionalBlocks.Handler handler,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await handler.HandleAsync(
+                new UpdateAgendaProfessionalBlocks.Command(
+                    id,
+                    professionalId,
+                    request.Blocks.Select(b => new UpdateAgendaProfessionalBlocks.BlockRequest(
+                        Enum.Parse<DayOfWeek>(b.DayOfWeek, true),
+                        TimeOnly.Parse(b.Start),
+                        TimeOnly.Parse(b.End))).ToList()),
+                cancellationToken);
+
+            return result.IsSuccess
+                ? Results.NoContent()
+                : MapErrorResult(result.Error.Code, result.Error.Message);
+        });
+
+        group.MapPut("/{id:guid}/technicians/{technicianId:guid}/blocks", [Authorize(Policy = AuthorizationPolicies.AdminOnly)] async (
+            Guid id,
+            Guid technicianId,
+            UpdatePerformerBlocksRequest request,
+            UpdateAgendaTechnicianBlocks.Handler handler,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await handler.HandleAsync(
+                new UpdateAgendaTechnicianBlocks.Command(
+                    id,
+                    technicianId,
+                    request.Blocks.Select(b => new UpdateAgendaTechnicianBlocks.BlockRequest(
+                        Enum.Parse<DayOfWeek>(b.DayOfWeek, true),
+                        TimeOnly.Parse(b.Start),
+                        TimeOnly.Parse(b.End))).ToList()),
                 cancellationToken);
 
             return result.IsSuccess
@@ -316,9 +360,10 @@ public sealed record AssignTechnicianRequest(Guid TechnicianId, Guid? ServiceId)
 
 public sealed record UpdateCatalogAgendaAvailabilityRequest(
     int MaxSobreturnosPerDay,
-    IReadOnlyList<AvailabilityBlockRequest> Blocks,
     string? BookingNotes = null,
     IReadOnlyList<AgendaBookingRuleInput>? Rules = null);
+
+public sealed record UpdatePerformerBlocksRequest(IReadOnlyList<AvailabilityBlockRequest> Blocks);
 
 public sealed record CreateCatalogAgendaExceptionRequest(string Date, string? Start, string? End, string Reason);
 

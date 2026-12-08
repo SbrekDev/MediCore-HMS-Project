@@ -18,4 +18,6 @@ public class AgendaTechnician : AuditableEntity<Guid>
     public Guid AgendaId { get; set; }
     public Guid TechnicianId { get; set; }
     public Guid? ServiceId { get; set; }
+
+    public ICollection<AgendaTechnicianBlock> Blocks { get; set; } = new List<AgendaTechnicianBlock>();
 }

@@ -111,6 +111,9 @@ public static class DemoClinicSeeder
 
     private const int MaxSobreturnosPerDay = 2;
 
+    private static readonly DayOfWeek[] Weekdays =
+        [DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday];
+
     public static async Task SeedAsync(IServiceProvider serviceProvider)
     {
         using var scope = serviceProvider.CreateScope();
@@ -194,12 +197,10 @@ public static class DemoClinicSeeder
     private static async Task EnsureCatalogAgendasAsync(AppDbContext context)
     {
         var now = DateTimeOffset.UtcNow;
-        var weekdayBlocks = new[] { DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday };
 
         foreach (var seed in CatalogAgendas)
         {
             var agenda = await context.Agendas
-                .Include(a => a.Blocks)
                 .FirstOrDefaultAsync(a => a.Name == seed.Name);
 
             if (agenda is null)
@@ -216,17 +217,6 @@ public static class DemoClinicSeeder
                 };
 
                 context.Agendas.Add(agenda);
-                await context.SaveChangesAsync();
-            }
-
-            if (agenda.Blocks.Count == 0)
-            {
-                foreach (var day in weekdayBlocks)
-                {
-                    context.AvailabilityBlocks.Add(Block(agenda.Id, day, new TimeOnly(8, 0), new TimeOnly(12, 0)));
-                    context.AvailabilityBlocks.Add(Block(agenda.Id, day, new TimeOnly(14, 0), new TimeOnly(18, 0)));
-                }
-
                 await context.SaveChangesAsync();
             }
 
@@ -306,7 +296,7 @@ public static class DemoClinicSeeder
             .Where(s => s.AgendaId == imagingAgenda.Id)
             .ToDictionaryAsync(s => s.Name, s => s.Id);
 
-        // Every demo doctor can be booked in the ambulatory consultations agenda.
+        // Every demo doctor can be booked in the ambulatory consultations agenda, with their own hours.
         foreach (var seed in Professionals)
         {
             var professional = await context.Professionals
@@ -317,12 +307,12 @@ public static class DemoClinicSeeder
                 continue;
             }
 
-            var exists = await context.AgendaProfessionals
-                .AnyAsync(m => m.AgendaId == consultasAgenda.Id && m.ProfessionalId == professional.Id && m.ServiceId == null);
+            var membership = await context.AgendaProfessionals
+                .FirstOrDefaultAsync(m => m.AgendaId == consultasAgenda.Id && m.ProfessionalId == professional.Id && m.ServiceId == null);
 
-            if (!exists)
+            if (membership is null)
             {
-                context.AgendaProfessionals.Add(new AgendaProfessional(Guid.NewGuid())
+                membership = new AgendaProfessional(Guid.NewGuid())
                 {
                     AgendaId = consultasAgenda.Id,
                     ProfessionalId = professional.Id,
@@ -331,7 +321,15 @@ public static class DemoClinicSeeder
                     CreatedBy = Guid.Empty,
                     ModifiedAt = now,
                     ModifiedBy = Guid.Empty
-                });
+                };
+                context.AgendaProfessionals.Add(membership);
+                await context.SaveChangesAsync();
+            }
+
+            if (!await context.AgendaProfessionalBlocks.AnyAsync(b => b.AgendaProfessionalId == membership.Id))
+            {
+                AddProfessionalWeekdayBlocks(context, membership.Id);
+                await context.SaveChangesAsync();
             }
         }
 
@@ -341,12 +339,12 @@ public static class DemoClinicSeeder
 
         if (cardiologist is not null && serviceByName.TryGetValue("Ecografía", out var ultrasoundServiceId))
         {
-            var exists = await context.AgendaProfessionals
-                .AnyAsync(m => m.AgendaId == imagingAgenda.Id && m.ProfessionalId == cardiologist.Id && m.ServiceId == ultrasoundServiceId);
+            var membership = await context.AgendaProfessionals
+                .FirstOrDefaultAsync(m => m.AgendaId == imagingAgenda.Id && m.ProfessionalId == cardiologist.Id && m.ServiceId == ultrasoundServiceId);
 
-            if (!exists)
+            if (membership is null)
             {
-                context.AgendaProfessionals.Add(new AgendaProfessional(Guid.NewGuid())
+                membership = new AgendaProfessional(Guid.NewGuid())
                 {
                     AgendaId = imagingAgenda.Id,
                     ProfessionalId = cardiologist.Id,
@@ -355,7 +353,15 @@ public static class DemoClinicSeeder
                     CreatedBy = Guid.Empty,
                     ModifiedAt = now,
                     ModifiedBy = Guid.Empty
-                });
+                };
+                context.AgendaProfessionals.Add(membership);
+                await context.SaveChangesAsync();
+            }
+
+            if (!await context.AgendaProfessionalBlocks.AnyAsync(b => b.AgendaProfessionalId == membership.Id))
+            {
+                AddProfessionalWeekdayBlocks(context, membership.Id);
+                await context.SaveChangesAsync();
             }
         }
 
@@ -370,12 +376,12 @@ public static class DemoClinicSeeder
                 continue;
             }
 
-            var exists = await context.AgendaTechnicians
-                .AnyAsync(m => m.AgendaId == imagingAgenda.Id && m.TechnicianId == technician.Id && m.ServiceId == serviceId);
+            var membership = await context.AgendaTechnicians
+                .FirstOrDefaultAsync(m => m.AgendaId == imagingAgenda.Id && m.TechnicianId == technician.Id && m.ServiceId == serviceId);
 
-            if (!exists)
+            if (membership is null)
             {
-                context.AgendaTechnicians.Add(new AgendaTechnician(Guid.NewGuid())
+                membership = new AgendaTechnician(Guid.NewGuid())
                 {
                     AgendaId = imagingAgenda.Id,
                     TechnicianId = technician.Id,
@@ -384,19 +390,57 @@ public static class DemoClinicSeeder
                     CreatedBy = Guid.Empty,
                     ModifiedAt = now,
                     ModifiedBy = Guid.Empty
-                });
+                };
+                context.AgendaTechnicians.Add(membership);
+                await context.SaveChangesAsync();
+            }
+
+            if (!await context.AgendaTechnicianBlocks.AnyAsync(b => b.AgendaTechnicianId == membership.Id))
+            {
+                AddTechnicianWeekdayBlocks(context, membership.Id);
+                await context.SaveChangesAsync();
             }
         }
 
         await context.SaveChangesAsync();
     }
 
-    private static AvailabilityBlock Block(Guid agendaId, DayOfWeek day, TimeOnly start, TimeOnly end)
+    private static void AddProfessionalWeekdayBlocks(AppDbContext context, Guid membershipId)
     {
-        return new AvailabilityBlock
+        foreach (var day in Weekdays)
+        {
+            context.AgendaProfessionalBlocks.Add(ProfessionalBlock(membershipId, day, new TimeOnly(8, 0), new TimeOnly(12, 0)));
+            context.AgendaProfessionalBlocks.Add(ProfessionalBlock(membershipId, day, new TimeOnly(14, 0), new TimeOnly(18, 0)));
+        }
+    }
+
+    private static void AddTechnicianWeekdayBlocks(AppDbContext context, Guid membershipId)
+    {
+        foreach (var day in Weekdays)
+        {
+            context.AgendaTechnicianBlocks.Add(TechnicianBlock(membershipId, day, new TimeOnly(8, 0), new TimeOnly(12, 0)));
+            context.AgendaTechnicianBlocks.Add(TechnicianBlock(membershipId, day, new TimeOnly(14, 0), new TimeOnly(18, 0)));
+        }
+    }
+
+    private static AgendaProfessionalBlock ProfessionalBlock(Guid membershipId, DayOfWeek day, TimeOnly start, TimeOnly end)
+    {
+        return new AgendaProfessionalBlock
         {
             Id = Guid.NewGuid(),
-            AgendaId = agendaId,
+            AgendaProfessionalId = membershipId,
+            DayOfWeek = day,
+            Start = start,
+            End = end
+        };
+    }
+
+    private static AgendaTechnicianBlock TechnicianBlock(Guid membershipId, DayOfWeek day, TimeOnly start, TimeOnly end)
+    {
+        return new AgendaTechnicianBlock
+        {
+            Id = Guid.NewGuid(),
+            AgendaTechnicianId = membershipId,
             DayOfWeek = day,
             Start = start,
             End = end

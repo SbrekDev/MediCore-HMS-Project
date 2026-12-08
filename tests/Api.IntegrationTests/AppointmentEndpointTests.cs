@@ -700,13 +700,18 @@ public class AppointmentEndpointTests : IntegrationTestBase
         var blocks = hasNormalAvailability
             ? new[] { new { dayOfWeek = start.DayOfWeek.ToString(), start = "08:00", end = "12:00" } }
             : Array.Empty<object>();
-        var configure = await adminClient.PutAsJsonAsync($"/api/agendas/{agendaId}/availability", new
+
+        var configureBlocks = await adminClient.PutAsJsonAsync($"/api/agendas/{agendaId}/professionals/{professionalId}/blocks", new
         {
-            maxSobreturnosPerDay = hasNormalAvailability ? 1 : 0,
-            blocks,
-            rules = Array.Empty<object>()
+            blocks
         });
-        configure.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        configureBlocks.StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var configurePolicy = await adminClient.PutAsJsonAsync($"/api/agendas/{agendaId}/availability", new
+        {
+            maxSobreturnosPerDay = hasNormalAvailability ? 1 : 0
+        });
+        configurePolicy.StatusCode.Should().Be(HttpStatusCode.NoContent);
 
         var response = await client.PostAsJsonAsync("/api/appointments", new
         {

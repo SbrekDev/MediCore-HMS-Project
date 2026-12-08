@@ -32,6 +32,14 @@ public class AgendaCatalogBookingSurfaceTests : IntegrationTestBase
             .SingleAsync(a => a.Name == name)).Id;
     }
 
+    private async Task<Guid> ProfessionalIdAsync(string nationalLicense)
+    {
+        using var scope = Factory.Services.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        return (await context.Professionals
+            .SingleAsync(p => p.NationalLicenseMN == nationalLicense)).Id;
+    }
+
     [Fact]
     public async Task Receptionist_gets_detail_availability_and_performers_for_a_catalog_agenda()
     {
@@ -44,11 +52,11 @@ public class AgendaCatalogBookingSurfaceTests : IntegrationTestBase
         var detail = await reception.GetFromJsonAsync<AgendaDetailResponse>($"/api/agendas/{agendaId}");
         detail!.Name.Should().Be("Consultas ambulatorias");
         detail.MaxSobreturnosPerDay.Should().Be(2);
-        detail.Blocks.Should().NotBeEmpty();
 
-        // The catalog agenda owns weekday blocks 08:00-12:00 and 14:00-18:00.
+        // Each performer owns their weekday blocks (08:00-12:00 and 14:00-18:00).
+        var velascoId = await ProfessionalIdAsync("MN 21455");
         var availability = await reception.GetFromJsonAsync<AvailabilityResponse>(
-            $"/api/agendas/{agendaId}/availability?date=2026-10-05");
+            $"/api/agendas/{agendaId}/availability?date=2026-10-05&professionalId={velascoId}");
         availability!.Windows.Should().HaveCount(2);
         availability.Windows.Should().Contain(w => w.Start == new TimeOnly(8, 0) && w.End == new TimeOnly(12, 0));
         availability.Windows.Should().Contain(w => w.Start == new TimeOnly(14, 0) && w.End == new TimeOnly(18, 0));
@@ -141,10 +149,7 @@ public class AgendaCatalogBookingSurfaceTests : IntegrationTestBase
         bool IsActive,
         int MaxSobreturnosPerDay,
         string? BookingNotes,
-        IReadOnlyList<AvailabilityBlockDto> Blocks,
         IReadOnlyList<AgendaExceptionDto> Exceptions);
-
-    private sealed record AvailabilityBlockDto(string DayOfWeek, string Start, string End);
 
     private sealed record AgendaExceptionDto(Guid Id, string Date, string? Start, string? End, string Reason);
 
