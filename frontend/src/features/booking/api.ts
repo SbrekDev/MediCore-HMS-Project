@@ -21,6 +21,7 @@ export async function listAppointments(params: {
   from: string;
   to: string;
   professionalId?: string;
+  agendaId?: string;
   patientId?: string;
   status?: string;
 }): Promise<AppointmentListItemDto[]> {

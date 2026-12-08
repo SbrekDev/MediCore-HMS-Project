@@ -66,8 +66,11 @@ function isWithinBookingWindow(dateString: string, timeString: string): boolean 
 export const bookingFormSchema = z
   .object({
     patientId: z.string().min(1, 'Required'),
-    professionalId: z.string().min(1, 'Required'),
-    specialtyId: z.string().min(1, 'Required'),
+    agendaId: z.string().min(1, 'Required'),
+    serviceId: z.string().optional().nullable(),
+    professionalId: z.string().optional().nullable(),
+    technicianId: z.string().optional().nullable(),
+    specialtyId: z.string().optional().nullable(),
     date: z.string().regex(DATE_PATTERN, 'Required'),
     time: z.string().regex(TIME_PATTERN, 'Required'),
     isSobreturno: z.boolean(),
@@ -83,8 +86,11 @@ export function toCreateAppointmentRequest(values: BookingFormData): CreateAppoi
   const start = new Date(`${values.date}T${values.time}:00`);
   return {
     patientId: values.patientId,
-    professionalId: values.professionalId,
-    specialtyId: values.specialtyId,
+    agendaId: values.agendaId,
+    serviceId: values.serviceId || null,
+    professionalId: values.professionalId || null,
+    technicianId: values.technicianId || null,
+    specialtyId: values.specialtyId || null,
     start: toLocalInstantString(start),
     isSobreturno: values.isSobreturno,
   };

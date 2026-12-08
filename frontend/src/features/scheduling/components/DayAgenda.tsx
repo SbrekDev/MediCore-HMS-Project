@@ -3,8 +3,7 @@ import { Badge, Button, EmptyState } from '../../../components/ui';
 import { statusLabel, statusTone } from '../../../components/appointmentStatus';
 import { pad } from '../../booking/components/bookingSchema';
 import type { AppointmentListItemDto } from '../../booking/types';
-import type { AvailabilityResponse } from '../../booking/types';
-import type { ProfessionalDto } from '../../professionals/types';
+import type { AgendaAvailabilityResponse } from '../../agenda/types';
 
 export interface Slot {
   start: Date;
@@ -13,9 +12,9 @@ export interface Slot {
 }
 
 interface DayAgendaProps {
-  professional: ProfessionalDto | undefined;
+  agendaName: string | undefined;
   selectedDate: Date;
-  availability: AvailabilityResponse | undefined;
+  availability: AgendaAvailabilityResponse | undefined;
   appointments: AppointmentListItemDto[];
   durationMinutes: number;
   selectedSlot: Slot | null;
@@ -52,8 +51,14 @@ function parseTimeOnDate(timeString: string, base: Date): Date {
   );
 }
 
+function performerLabel(appointment: AppointmentListItemDto): string | null {
+  if (appointment.technicianName) return `Téc. ${appointment.technicianName}`;
+  if (appointment.professionalName) return `Dr. ${appointment.professionalName}`;
+  return null;
+}
+
 export function DayAgenda({
-  professional,
+  agendaName,
   selectedDate,
   availability,
   appointments,
@@ -143,10 +148,10 @@ export function DayAgenda({
     return `${formatTime(min)}–${formatTime(max)}`;
   }, [availability, dayStart]);
 
-  if (!professional) {
+  if (!agendaName) {
     return (
       <div className="flex flex-1 items-center justify-center">
-        <EmptyState>Select a professional to view their day agenda.</EmptyState>
+        <EmptyState>Select an agenda to view its day.</EmptyState>
       </div>
     );
   }
@@ -155,9 +160,7 @@ export function DayAgenda({
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex items-center gap-3 border-b border-line px-4 py-3">
         <div className="min-w-0 flex-1">
-          <div className="text-sm font-semibold text-text">
-            {professional.lastName.toUpperCase()}, {professional.firstName}
-          </div>
+          <div className="text-sm font-semibold text-text">{agendaName}</div>
           <div className="text-[11px] text-muted">
             {selectedDate.toLocaleDateString('en-GB', {
               weekday: 'long',
@@ -165,7 +168,7 @@ export function DayAgenda({
               month: 'long',
               day: 'numeric',
             })}{' '}
-            · {windowRange} · MN {professional.nationalLicenseMN}
+            · {windowRange}
             {availability && ` · max ${availability.maxSobreturnosPerDay} sobreturnos`}
           </div>
         </div>
@@ -186,9 +189,7 @@ export function DayAgenda({
 
         {!isLoading && rows.length > 0 && (
           <table className="w-full border-collapse text-[13px]">
-            <caption className="sr-only">
-              Day agenda for {professional.firstName} {professional.lastName}
-            </caption>
+            <caption className="sr-only">Day agenda for {agendaName}</caption>
             <thead>
               <tr className="border-b border-line bg-canvas text-left text-[11px] font-semibold uppercase tracking-wide text-muted-2">
                 <th className="w-16 px-4 py-2">Time</th>
@@ -203,6 +204,9 @@ export function DayAgenda({
                 const isSelected =
                   selectedSlot !== null &&
                   row.start.getTime() === selectedSlot.start.getTime();
+                const performer = row.appointment
+                  ? performerLabel(row.appointment)
+                  : null;
                 return (
                   <tr
                     key={`${row.start.getTime()}-${index}`}
@@ -220,6 +224,9 @@ export function DayAgenda({
                       {row.appointment ? (
                         <div>
                           <span className="font-semibold">{row.appointment.patientName}</span>
+                          {performer && (
+                            <span className="block text-[10px] text-muted-2">{performer}</span>
+                          )}
                           {row.appointment.isLateCancellation && (
                             <span className="block text-[10px] text-muted-2">
                               Late cancellation

@@ -73,3 +73,73 @@ export interface CreateAgendaExceptionRequest {
   end: string | null;
   reason: string;
 }
+
+// ---------------------------------------------------------------------------
+// Agenda catalog (named, first-class agendas) — used by the reworked booking
+// board and the admin catalog screen.
+// ---------------------------------------------------------------------------
+
+export interface CatalogAgendaDto {
+  id: string;
+  name: string;
+  description: string | null;
+  isActive: boolean;
+  serviceCount: number;
+}
+
+export interface CatalogAgendaDetailDto {
+  id: string;
+  name: string;
+  description: string | null;
+  isActive: boolean;
+  maxSobreturnosPerDay: number;
+  bookingNotes: string | null;
+  blocks: AvailabilityBlockDto[];
+  exceptions: AgendaExceptionDto[];
+}
+
+export interface AgendaServiceDto {
+  id: string;
+  name: string;
+  resourceName: string | null;
+  defaultDurationMinutes: number;
+  isActive: boolean;
+}
+
+export interface AgendaAvailabilityResponse {
+  agendaId: string;
+  date: string;
+  windows: { start: string; end: string }[];
+  maxSobreturnosPerDay: number;
+  bookingNotes: string | null;
+}
+
+export interface AgendaPerformerSpecialtyDto {
+  id: string;
+  name: string;
+  code: string;
+  isPrimary: boolean;
+}
+
+export interface AgendaPerformerProfessionalDto {
+  id: string;
+  firstName: string;
+  lastName: string;
+  nationalLicenseMN: string;
+  specialties: AgendaPerformerSpecialtyDto[];
+  /** Study services this doctor is scoped to in the agenda; empty = general membership. */
+  serviceIds: string[];
+}
+
+export interface AgendaPerformerTechnicianDto {
+  id: string;
+  firstName: string;
+  lastName: string;
+  registrationNumber: string | null;
+  services: { id: string; name: string }[];
+}
+
+export interface AgendaPerformersResponse {
+  professionals: AgendaPerformerProfessionalDto[];
+  technicians: AgendaPerformerTechnicianDto[];
+}

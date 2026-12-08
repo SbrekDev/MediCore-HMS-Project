@@ -3,6 +3,7 @@ export interface AvailabilityWindowDto {
   end: string;
 }
 
+/** Legacy per-professional availability; retired once the catalog cutover completes (T16). */
 export interface AvailabilityResponse {
   professionalId: string;
   date: string;
@@ -16,8 +17,15 @@ export interface AppointmentListItemDto {
   id: string;
   patientId: string;
   patientName: string;
+  /** `Guid.Empty` when the performer is a technician. */
   professionalId: string;
+  /** `Guid.Empty` when the performer is a technician or the slot has no specialty. */
   specialtyId: string;
+  agendaId?: string;
+  technicianId?: string | null;
+  serviceId?: string | null;
+  professionalName?: string | null;
+  technicianName?: string | null;
   start: string;
   durationMinutes: number;
   status: string;
@@ -25,10 +33,18 @@ export interface AppointmentListItemDto {
   isLateCancellation: boolean;
 }
 
+/**
+ * Agenda-scoped booking contract: exactly one performer (a doctor or a technician).
+ * `specialtyId` is required for a doctor and must be null for a technician; `serviceId`
+ * is required for a technician (the study being performed) and optional for a doctor.
+ */
 export interface CreateAppointmentRequest {
   patientId: string;
-  professionalId: string;
-  specialtyId: string;
+  agendaId: string;
+  serviceId?: string | null;
+  professionalId?: string | null;
+  technicianId?: string | null;
+  specialtyId?: string | null;
   start: string;
   isSobreturno: boolean;
   insurerId?: string | null;
