@@ -145,15 +145,123 @@ public static class AgendaCatalogEndpoints
                 : MapErrorResult(result.Error.Code, result.Error.Message);
         });
 
+        group.MapPost("/{id:guid}/professionals", [Authorize(Policy = AuthorizationPolicies.AdminOnly)] async (
+            Guid id,
+            AssignProfessionalRequest request,
+            AssignAgendaProfessional.Handler handler,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await handler.HandleAsync(
+                new AssignAgendaProfessional.Command(id, request.ProfessionalId, request.ServiceId),
+                cancellationToken);
+
+            return result.IsSuccess
+                ? Results.Created($"/api/agendas/{id}/professionals/{request.ProfessionalId}", new { membershipId = result.Value })
+                : MapErrorResult(result.Error.Code, result.Error.Message);
+        });
+
+        group.MapDelete("/{id:guid}/professionals/{professionalId:guid}", [Authorize(Policy = AuthorizationPolicies.AdminOnly)] async (
+            Guid id,
+            Guid professionalId,
+            RemoveAgendaProfessional.Handler handler,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await handler.HandleAsync(
+                new RemoveAgendaProfessional.Command(id, professionalId),
+                cancellationToken);
+
+            return result.IsSuccess
+                ? Results.NoContent()
+                : MapErrorResult(result.Error.Code, result.Error.Message);
+        });
+
+        group.MapPost("/{id:guid}/technicians", [Authorize(Policy = AuthorizationPolicies.AdminOnly)] async (
+            Guid id,
+            AssignTechnicianRequest request,
+            AssignAgendaTechnician.Handler handler,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await handler.HandleAsync(
+                new AssignAgendaTechnician.Command(id, request.TechnicianId, request.ServiceId),
+                cancellationToken);
+
+            return result.IsSuccess
+                ? Results.Created($"/api/agendas/{id}/technicians/{request.TechnicianId}", new { membershipId = result.Value })
+                : MapErrorResult(result.Error.Code, result.Error.Message);
+        });
+
+        group.MapDelete("/{id:guid}/technicians/{technicianId:guid}", [Authorize(Policy = AuthorizationPolicies.AdminOnly)] async (
+            Guid id,
+            Guid technicianId,
+            RemoveAgendaTechnician.Handler handler,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await handler.HandleAsync(
+                new RemoveAgendaTechnician.Command(id, technicianId),
+                cancellationToken);
+
+            return result.IsSuccess
+                ? Results.NoContent()
+                : MapErrorResult(result.Error.Code, result.Error.Message);
+        });
+
+        group.MapPut("/{id:guid}/availability", [Authorize(Policy = AuthorizationPolicies.AdminOnly)] async (
+            Guid id,
+            UpdateCatalogAgendaAvailabilityRequest request,
+            UpdateCatalogAgendaAvailability.Handler handler,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await handler.HandleAsync(
+                new UpdateCatalogAgendaAvailability.Command(
+                    id,
+                    request.MaxSobreturnosPerDay,
+                    request.Blocks.Select(b => new UpdateCatalogAgendaAvailability.AvailabilityBlockRequest(
+                        Enum.Parse<DayOfWeek>(b.DayOfWeek, true),
+                        TimeOnly.Parse(b.Start),
+                        TimeOnly.Parse(b.End))).ToList(),
+                    request.BookingNotes,
+                    MapCatalogRules(request.Rules)),
+                cancellationToken);
+
+            return result.IsSuccess
+                ? Results.NoContent()
+                : MapErrorResult(result.Error.Code, result.Error.Message);
+        });
+
         return app;
+    }
+
+    private static List<UpdateCatalogAgendaAvailability.AgendaBookingRuleRequest>? MapCatalogRules(
+        IReadOnlyList<AgendaBookingRuleInput>? rules)
+    {
+        if (rules is null || rules.Count == 0)
+        {
+            return null;
+        }
+
+        return rules.Select(r => new UpdateCatalogAgendaAvailability.AgendaBookingRuleRequest(
+            r.RuleType,
+            r.InsurerId,
+            r.MaxPerDay,
+            ParseOptionalTime(r.StartTime),
+            ParseOptionalTime(r.EndTime))).ToList();
+    }
+
+    private static TimeOnly? ParseOptionalTime(string? value)
+    {
+        return string.IsNullOrWhiteSpace(value) ? null : TimeOnly.Parse(value);
     }
 
     private static IResult MapErrorResult(string code, string message)
     {
         return code switch
         {
-            "Agenda.NotFound" or "Service.NotFound" => Results.NotFound(new { code, message }),
-            "Agenda.HasAppointments" or "Service.HasAppointments" => Results.Conflict(new { code, message }),
+            "Agenda.NotFound" or "Service.NotFound" or "Professional.NotFound" or "Technician.NotFound" or
+            "Agenda.ServiceNotFound" or "Agenda.ProfessionalNotAssigned" or "Agenda.TechnicianNotAssigned" =>
+                Results.NotFound(new { code, message }),
+            "Agenda.HasAppointments" or "Service.HasAppointments" or
+            "Agenda.ProfessionalAlreadyAssigned" or "Agenda.TechnicianAlreadyAssigned" =>
+                Results.Conflict(new { code, message }),
             _ => Results.BadRequest(new { code, message })
         };
     }
@@ -164,3 +272,13 @@ public sealed record UpdateCatalogAgendaRequest(string Name, string? Description
 public sealed record CreateServiceRequest(string Name, string? ResourceName, int DefaultDurationMinutes);
 
 public sealed record UpdateServiceRequest(string Name, string? ResourceName, int DefaultDurationMinutes, bool IsActive);
+
+public sealed record AssignProfessionalRequest(Guid ProfessionalId, Guid? ServiceId);
+
+public sealed record AssignTechnicianRequest(Guid TechnicianId, Guid? ServiceId);
+
+public sealed record UpdateCatalogAgendaAvailabilityRequest(
+    int MaxSobreturnosPerDay,
+    IReadOnlyList<AvailabilityBlockRequest> Blocks,
+    string? BookingNotes = null,
+    IReadOnlyList<AgendaBookingRuleInput>? Rules = null);

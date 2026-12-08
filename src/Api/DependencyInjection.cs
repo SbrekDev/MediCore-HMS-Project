@@ -47,6 +47,11 @@ public static class DependencyInjection
         services.AddScoped<ListServices.Handler>();
         services.AddScoped<UpdateService.Handler>();
         services.AddScoped<DeleteService.Handler>();
+        services.AddScoped<AssignAgendaProfessional.Handler>();
+        services.AddScoped<AssignAgendaTechnician.Handler>();
+        services.AddScoped<RemoveAgendaProfessional.Handler>();
+        services.AddScoped<RemoveAgendaTechnician.Handler>();
+        services.AddScoped<UpdateCatalogAgendaAvailability.Handler>();
         services.AddScoped<CreateAgendaException.Handler>();
         services.AddScoped<DeleteAgendaException.Handler>();
         services.AddScoped<GetAvailability.Handler>();
