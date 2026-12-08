@@ -168,7 +168,6 @@ public class DashboardEndpointTests : IntegrationTestBase
 
         var agenda = new Agenda(Guid.NewGuid())
         {
-            ProfessionalId = professionalWithTemplate.Id,
             MaxSobreturnosPerDay = 2,
             Blocks = new List<AvailabilityBlock>
             {
@@ -182,6 +181,16 @@ public class DashboardEndpointTests : IntegrationTestBase
             }
         };
         dbContext.Agendas.Add(agenda);
+        dbContext.AgendaProfessionals.Add(new AgendaProfessional(Guid.NewGuid())
+        {
+            AgendaId = agenda.Id,
+            ProfessionalId = professionalWithTemplate.Id,
+            ServiceId = null,
+            CreatedAt = from,
+            CreatedBy = Guid.Empty,
+            ModifiedAt = from,
+            ModifiedBy = Guid.Empty
+        });
 
         var patientInRange = new Patient(Guid.NewGuid())
         {

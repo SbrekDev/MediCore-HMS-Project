@@ -21,7 +21,7 @@ public static class DeleteAgenda
         public async Task<Result<Unit>> HandleAsync(Command command, CancellationToken cancellationToken = default)
         {
             var agenda = await _context.Agendas
-                .FirstOrDefaultAsync(a => a.Id == command.AgendaId && a.ProfessionalId == null, cancellationToken);
+                .FirstOrDefaultAsync(a => a.Id == command.AgendaId, cancellationToken);
 
             if (agenda is null)
             {

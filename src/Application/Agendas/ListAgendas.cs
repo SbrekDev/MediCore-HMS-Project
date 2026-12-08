@@ -28,7 +28,6 @@ public static class ListAgendas
         {
             var agendas = await _context.Agendas
                 .AsNoTracking()
-                .Where(a => a.ProfessionalId == null)
                 .OrderBy(a => a.Name)
                 .Select(a => new AgendaListItem(
                     a.Id,

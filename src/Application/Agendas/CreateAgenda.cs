@@ -35,7 +35,6 @@ public static class CreateAgenda
             {
                 Name = command.Name,
                 Description = command.Description,
-                ProfessionalId = null,
                 IsActive = true,
                 MaxSobreturnosPerDay = 0,
                 CreatedAt = now,

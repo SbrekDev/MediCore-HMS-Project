@@ -23,13 +23,6 @@ public class AgendaConfiguration : IEntityTypeConfiguration<Agenda>
             .IsRequired()
             .HasDefaultValue(true);
 
-        builder.Property(a => a.ProfessionalId)
-            .IsRequired(false);
-
-        builder.HasIndex(a => a.ProfessionalId)
-            .IsUnique()
-            .HasFilter("[ProfessionalId] IS NOT NULL");
-
         builder.Property(a => a.MaxSobreturnosPerDay)
             .IsRequired()
             .HasDefaultValue(0);

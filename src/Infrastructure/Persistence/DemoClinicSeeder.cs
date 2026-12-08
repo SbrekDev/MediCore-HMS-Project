@@ -23,8 +23,7 @@ public static class DemoClinicSeeder
         string LastName,
         string ProvinceLicense,
         string Province,
-        string[] SpecialtyCodes,
-        bool WorksSaturday = false);
+        string[] SpecialtyCodes);
 
     private sealed record TechnicianSeed(
         string RegistrationNumber,
@@ -67,7 +66,7 @@ public static class DemoClinicSeeder
         new("MN 24402", "Tomás Agustín", "Ferreyra", "MPD 24402", "Buenos Aires", ["GENERAL_MEDICINE", "PEDIATRICS"]),
         new("MN 19873", "Paula Andrea", "Ibarra", "MPD 19873", "Buenos Aires", ["CARDIOLOGY", "ULTRASOUND"]),
         new("MN 30115", "Ignacio Ramón", "Sosa", "MPD 30115", "Buenos Aires", ["OPHTHALMOLOGY"]),
-        new("MN 26744", "Celeste Mariana", "Duarte", "MPD 26744", "Buenos Aires", ["NEUROLOGY"], WorksSaturday: true)
+        new("MN 26744", "Celeste Mariana", "Duarte", "MPD 26744", "Buenos Aires", ["NEUROLOGY"])
     ];
 
     private static readonly TechnicianSeed[] Technicians =
@@ -118,7 +117,6 @@ public static class DemoClinicSeeder
         var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
         await EnsureProfessionalsAsync(context);
-        await EnsureAgendasAsync(context);
         await EnsureCatalogAgendasAsync(context);
         await EnsureTechniciansAsync(context);
         await EnsureMembershipsAsync(context);
@@ -193,75 +191,6 @@ public static class DemoClinicSeeder
         }
     }
 
-    private static async Task EnsureAgendasAsync(AppDbContext context)
-    {
-        var now = DateTimeOffset.UtcNow;
-        var today = DateOnly.FromDateTime(DateTime.Now);
-        var weekdayBlocks = new[] { DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday };
-
-        foreach (var seed in Professionals)
-        {
-            var professional = await context.Professionals
-                .FirstOrDefaultAsync(p => p.NationalLicenseMN == seed.NationalLicense);
-
-            if (professional is null)
-            {
-                continue;
-            }
-
-            var agenda = await context.Agendas
-                .Include(a => a.Blocks)
-                .FirstOrDefaultAsync(a => a.ProfessionalId == professional.Id);
-
-            if (agenda is null)
-            {
-                agenda = new Agenda(Guid.NewGuid())
-                {
-                    ProfessionalId = professional.Id,
-                    MaxSobreturnosPerDay = MaxSobreturnosPerDay,
-                    CreatedAt = now,
-                    CreatedBy = Guid.Empty,
-                    ModifiedAt = now,
-                    ModifiedBy = Guid.Empty
-                };
-
-                context.Agendas.Add(agenda);
-                await context.SaveChangesAsync();
-            }
-
-            if (agenda.MaxSobreturnosPerDay != MaxSobreturnosPerDay)
-            {
-                agenda.MaxSobreturnosPerDay = MaxSobreturnosPerDay;
-                await context.SaveChangesAsync();
-            }
-
-            if (agenda.Blocks.Count == 0)
-            {
-                // Blocks are added through the DbSet on purpose: appended to the navigation of
-                // an already-persisted agenda, EF reads their pre-set Id as an existing row and
-                // emits UPDATE instead of INSERT.
-                foreach (var day in weekdayBlocks)
-                {
-                    context.AvailabilityBlocks.Add(Block(agenda.Id, day, new TimeOnly(8, 0), new TimeOnly(12, 0)));
-                    context.AvailabilityBlocks.Add(Block(agenda.Id, day, new TimeOnly(14, 0), new TimeOnly(18, 0)));
-                }
-
-                if (seed.WorksSaturday)
-                {
-                    context.AvailabilityBlocks.Add(Block(agenda.Id, DayOfWeek.Saturday, new TimeOnly(9, 0), new TimeOnly(13, 0)));
-                }
-
-                await context.SaveChangesAsync();
-            }
-
-            // Exceptions are dated in the current year so the calendar in the board shows them
-            // regardless of when the demo is started.
-            await EnsureExceptionAsync(context, agenda.Id, new DateOnly(today.Year, 12, 24), null, null, "Feriado");
-            await EnsureExceptionAsync(context, agenda.Id, new DateOnly(today.Year, 12, 25), null, null, "Feriado");
-            await EnsureExceptionAsync(context, agenda.Id, new DateOnly(today.Year, 12, 7), new TimeOnly(8, 0), new TimeOnly(12, 0), "Capacitación");
-        }
-    }
-
     private static async Task EnsureCatalogAgendasAsync(AppDbContext context)
     {
         var now = DateTimeOffset.UtcNow;
@@ -271,7 +200,7 @@ public static class DemoClinicSeeder
         {
             var agenda = await context.Agendas
                 .Include(a => a.Blocks)
-                .FirstOrDefaultAsync(a => a.ProfessionalId == null && a.Name == seed.Name);
+                .FirstOrDefaultAsync(a => a.Name == seed.Name);
 
             if (agenda is null)
             {
@@ -279,7 +208,6 @@ public static class DemoClinicSeeder
                 {
                     Name = seed.Name,
                     Description = seed.Description,
-                    ProfessionalId = null,
                     MaxSobreturnosPerDay = MaxSobreturnosPerDay,
                     CreatedAt = now,
                     CreatedBy = Guid.Empty,
@@ -365,9 +293,9 @@ public static class DemoClinicSeeder
         var now = DateTimeOffset.UtcNow;
 
         var consultasAgenda = await context.Agendas
-            .FirstOrDefaultAsync(a => a.ProfessionalId == null && a.Name == "Consultas ambulatorias");
+            .FirstOrDefaultAsync(a => a.Name == "Consultas ambulatorias");
         var imagingAgenda = await context.Agendas
-            .FirstOrDefaultAsync(a => a.ProfessionalId == null && a.Name == "Diagnóstico por imágenes");
+            .FirstOrDefaultAsync(a => a.Name == "Diagnóstico por imágenes");
 
         if (consultasAgenda is null || imagingAgenda is null)
         {
@@ -473,35 +401,6 @@ public static class DemoClinicSeeder
             Start = start,
             End = end
         };
-    }
-
-    private static async Task EnsureExceptionAsync(
-        AppDbContext context,
-        Guid agendaId,
-        DateOnly date,
-        TimeOnly? start,
-        TimeOnly? end,
-        string reason)
-    {
-        var exists = await context.AgendaExceptions
-            .AnyAsync(e => e.AgendaId == agendaId && e.Date == date && e.Start == start && e.End == end);
-
-        if (exists)
-        {
-            return;
-        }
-
-        context.AgendaExceptions.Add(new AgendaException
-        {
-            Id = Guid.NewGuid(),
-            AgendaId = agendaId,
-            Date = date,
-            Start = start,
-            End = end,
-            Reason = reason
-        });
-
-        await context.SaveChangesAsync();
     }
 
     private static async Task EnsurePatientsAsync(AppDbContext context)
@@ -615,7 +514,7 @@ public static class DemoClinicSeeder
             .ToDictionaryAsync(s => s.Id, s => s.DefaultDurationMinutes);
 
         var consultationsAgenda = await context.Agendas
-            .FirstOrDefaultAsync(a => a.ProfessionalId == null && a.Name == "Consultas ambulatorias");
+            .FirstOrDefaultAsync(a => a.Name == "Consultas ambulatorias");
 
         var today = DateTime.Today;
         var offset = DateTimeOffset.Now.Offset;

@@ -33,7 +33,7 @@ public static class UpdateCatalogAgenda
             }
 
             var agenda = await _context.Agendas
-                .FirstOrDefaultAsync(a => a.Id == command.AgendaId && a.ProfessionalId == null, cancellationToken);
+                .FirstOrDefaultAsync(a => a.Id == command.AgendaId, cancellationToken);
 
             if (agenda is null)
             {

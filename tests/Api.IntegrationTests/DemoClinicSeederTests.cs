@@ -23,14 +23,13 @@ public class DemoClinicSeederTests : IntegrationTestBase
         var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
         var catalogAgendaNames = await context.Agendas
-            .Where(a => a.ProfessionalId == null)
             .Select(a => a.Name)
             .ToListAsync();
 
         catalogAgendaNames.Should().Contain(["Consultas ambulatorias", "Prequirúrgicos", "Diagnóstico por imágenes"]);
 
         var imagingAgenda = await context.Agendas
-            .SingleAsync(a => a.ProfessionalId == null && a.Name == "Diagnóstico por imágenes");
+            .SingleAsync(a => a.Name == "Diagnóstico por imágenes");
 
         var imagingServiceNames = await context.Services
             .Where(s => s.AgendaId == imagingAgenda.Id)
@@ -42,7 +41,7 @@ public class DemoClinicSeederTests : IntegrationTestBase
         (await context.Technicians.CountAsync()).Should().Be(2);
 
         var consultasAgendaId = (await context.Agendas
-            .SingleAsync(a => a.ProfessionalId == null && a.Name == "Consultas ambulatorias")).Id;
+            .SingleAsync(a => a.Name == "Consultas ambulatorias")).Id;
 
         (await context.AgendaProfessionals
             .CountAsync(m => m.AgendaId == consultasAgendaId && m.ServiceId == null))
@@ -68,7 +67,7 @@ public class DemoClinicSeederTests : IntegrationTestBase
         using var scope = Factory.Services.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
-        (await context.Agendas.CountAsync(a => a.ProfessionalId == null)).Should().Be(3);
+        (await context.Agendas.CountAsync()).Should().Be(3);
         (await context.Technicians.CountAsync()).Should().Be(2);
         (await context.AgendaProfessionals.CountAsync()).Should().Be(7);
         (await context.AgendaTechnicians.CountAsync()).Should().Be(2);

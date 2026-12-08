@@ -16,11 +16,6 @@ public class Agenda : AuditableEntity<Guid>
     public string? Description { get; set; }
     public bool IsActive { get; set; } = true;
 
-    /// <summary>
-    /// Legacy owner used by the original per-professional agenda endpoints.
-    /// Catalog agendas are independent and leave this null.
-    /// </summary>
-    public Guid? ProfessionalId { get; set; }
     public int MaxSobreturnosPerDay { get; set; } = 0;
 
     /// <summary>

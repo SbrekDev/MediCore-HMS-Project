@@ -30,7 +30,7 @@ public static class CreateService
             }
 
             var agendaExists = await _context.Agendas
-                .AnyAsync(a => a.Id == command.AgendaId && a.ProfessionalId == null, cancellationToken);
+                .AnyAsync(a => a.Id == command.AgendaId, cancellationToken);
 
             if (!agendaExists)
             {

@@ -29,7 +29,7 @@ public class AgendaCatalogAssignmentTests : IntegrationTestBase
         using var scope = Factory.Services.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         return (await context.Agendas
-            .SingleAsync(a => a.ProfessionalId == null && a.Name == name)).Id;
+            .SingleAsync(a => a.Name == name)).Id;
     }
 
     private async Task<Guid> ProfessionalIdAsync(string nationalLicense)

@@ -8,9 +8,8 @@ namespace MediCore.Application.Agendas;
 
 /// <summary>
 /// Edits a named catalog agenda's own availability: weekly blocks, the daily sobreturno cap,
-/// booking notes and booking rules. Catalog agendas are created by <see cref="CreateAgenda"/> and
-/// never carry a <see cref="Agenda.ProfessionalId"/>, so this handler keys on the agenda id and
-/// does not create a new agenda.
+/// booking notes and booking rules. Catalog agendas are created by <see cref="CreateAgenda"/>,
+/// so this handler keys on the agenda id and does not create a new agenda.
 /// </summary>
 public static class UpdateCatalogAgendaAvailability
 {
@@ -126,7 +125,7 @@ public static class UpdateCatalogAgendaAvailability
             }
 
             var agenda = await _context.Agendas
-                .FirstOrDefaultAsync(a => a.Id == command.AgendaId && a.ProfessionalId == null, cancellationToken);
+                .FirstOrDefaultAsync(a => a.Id == command.AgendaId, cancellationToken);
 
             if (agenda is null)
             {

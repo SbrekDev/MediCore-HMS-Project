@@ -63,14 +63,7 @@ namespace MediCore.Infrastructure.Persistence.Migrations
                         .HasMaxLength(120)
                         .HasColumnType("nvarchar(120)");
 
-                    b.Property<Guid?>("ProfessionalId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
-
-                    b.HasIndex("ProfessionalId")
-                        .IsUnique()
-                        .HasFilter("[ProfessionalId] IS NOT NULL");
 
                     b.ToTable("Agendas", (string)null);
                 });

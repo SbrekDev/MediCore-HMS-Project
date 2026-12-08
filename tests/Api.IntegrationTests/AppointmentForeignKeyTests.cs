@@ -148,7 +148,6 @@ public class AppointmentForeignKeyTests : IntegrationTestBase
         var agenda = new Agenda(Guid.NewGuid())
         {
             Name = "FK probe",
-            ProfessionalId = null,
             IsActive = true,
             MaxSobreturnosPerDay = 0,
             CreatedAt = now,

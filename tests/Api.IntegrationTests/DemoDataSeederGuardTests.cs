@@ -149,7 +149,6 @@ public class DemoDataSeederGuardTests : IntegrationTestBase
         context.Agendas.Add(new Agenda(agendaId)
         {
             Name = "Guard probe",
-            ProfessionalId = professionalId,
             IsActive = true,
             MaxSobreturnosPerDay = 0,
             CreatedAt = DateTimeOffset.UtcNow,

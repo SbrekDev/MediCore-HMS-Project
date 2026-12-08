@@ -64,10 +64,9 @@ public static class GetDashboardSummary
                 .AsNoTracking()
                 .CountAsync(cancellationToken);
 
-            var professionalsWithTemplate = await _context.Agendas
+            var professionalsWithTemplate = await _context.AgendaProfessionals
                 .AsNoTracking()
-                .Where(a => a.Blocks.Any())
-                .Select(a => a.ProfessionalId)
+                .Select(m => m.ProfessionalId)
                 .Distinct()
                 .CountAsync(cancellationToken);
 
