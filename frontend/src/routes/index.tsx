@@ -6,7 +6,6 @@ import { ADMIN_ONLY, CLINICAL_STAFF, RECEPTION_STAFF } from './rolePolicies';
 import { LoginPage } from '../features/auth/pages/LoginPage';
 import { PatientsPage } from '../features/patients/pages/PatientsPage';
 import { ProfessionalsPage } from '../features/professionals/pages/ProfessionalsPage';
-import { AgendaPage } from '../features/agenda/pages/AgendaPage';
 import { AgendasPage } from '../features/agenda/pages/AgendasPage';
 import { TechniciansPage } from '../features/technicians/pages/TechniciansPage';
 import { SchedulingPage } from '../features/scheduling/pages/SchedulingPage';
@@ -48,14 +47,6 @@ export const routes = [
         element: (
           <RequireRole allowed={ADMIN_ONLY}>
             <ProfessionalsPage />
-          </RequireRole>
-        ),
-      },
-      {
-        path: 'agenda',
-        element: (
-          <RequireRole allowed={ADMIN_ONLY}>
-            <AgendaPage />
           </RequireRole>
         ),
       },

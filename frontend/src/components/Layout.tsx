@@ -10,7 +10,6 @@ const PAGE_TITLES: Record<string, string> = {
   '/today': 'Today',
   '/patients': 'Patients',
   '/professionals': 'Professionals',
-  '/agenda': 'Agenda',
   '/agenda-catalog': 'Agenda catalog',
   '/technicians': 'Technicians',
   '/booking': 'Scheduling',
@@ -93,11 +92,6 @@ export function Layout(): ReactElement {
             </NavItem>
           )}
 
-          {canViewAgenda && (
-            <NavItem to="/agenda" icon={<AgendaIcon />}>
-              Agenda
-            </NavItem>
-          )}
           {canViewAgenda && (
             <NavItem to="/agenda-catalog" icon={<AgendaIcon />}>
               Agenda catalog
