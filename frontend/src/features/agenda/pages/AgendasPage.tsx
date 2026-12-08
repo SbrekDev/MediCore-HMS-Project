@@ -33,22 +33,19 @@ import {
   listAgendas,
   unassignProfessional,
   unassignTechnician,
+  updateAgendaProfessionalBlocks,
+  updateAgendaTechnicianBlocks,
   updateCatalogAgenda,
   updateCatalogAgendaAvailability,
 } from '../api';
-import { DAYS_OF_WEEK, type AvailabilityBlockDto, type CatalogAgendaDetailDto } from '../types';
+import { type AvailabilityBlockDto } from '../types';
+import { PerformerBlocksEditor } from '../components/PerformerBlocksEditor';
 import { useToast } from '../../../components/ui/toast';
-
-const NEW_BLOCK: AvailabilityBlockDto = { dayOfWeek: 'Monday', start: '08:00', end: '12:00' };
 
 function errorMessage(error: unknown, fallback: string): string {
   const data = (error as { response?: { data?: { message?: string } } } | undefined)
     ?.response?.data;
   return data?.message ?? fallback;
-}
-
-function initialBlocks(detail: CatalogAgendaDetailDto | undefined): AvailabilityBlockDto[] {
-  return detail ? detail.blocks.map((block) => ({ ...block })) : [NEW_BLOCK];
 }
 
 export function AgendasPage() {
@@ -71,11 +68,13 @@ export function AgendasPage() {
 
   const [maxSobreturnos, setMaxSobreturnos] = useState('2');
   const [bookingNotes, setBookingNotes] = useState('');
-  const [blocks, setBlocks] = useState<AvailabilityBlockDto[]>([NEW_BLOCK]);
 
   const [assignDoctorId, setAssignDoctorId] = useState('');
   const [assignTechnicianId, setAssignTechnicianId] = useState('');
   const [assignServiceId, setAssignServiceId] = useState('');
+  const [editingHours, setEditingHours] = useState<
+    { kind: 'professional' | 'technician'; id: string } | null
+  >(null);
 
   const [exceptionDate, setExceptionDate] = useState('');
   const [exceptionReason, setExceptionReason] = useState('');
@@ -119,13 +118,13 @@ export function AgendasPage() {
   useEffect(() => {
     setMaxSobreturnos(detail ? String(detail.maxSobreturnosPerDay) : '2');
     setBookingNotes(detail?.bookingNotes ?? '');
-    setBlocks(initialBlocks(detail));
     setEditName(detail?.name ?? '');
     setEditDescription(detail?.description ?? '');
     setEditIsActive(detail?.isActive ?? true);
     setAssignServiceId('');
     setAssignDoctorId('');
     setAssignTechnicianId('');
+    setEditingHours(null);
     setExceptionDate('');
     setExceptionReason('');
     setExceptionStart('');
@@ -213,14 +212,37 @@ export function AgendasPage() {
       updateCatalogAgendaAvailability(selectedAgendaId, {
         maxSobreturnosPerDay: Number(maxSobreturnos),
         bookingNotes: bookingNotes.trim() === '' ? null : bookingNotes.trim(),
-        blocks,
       }),
     onSuccess: () => {
       setFormError(null);
-      showToast('Availability saved', 'success');
+      showToast('Policy saved', 'success');
       invalidateCatalog();
     },
-    onError: (error) => setFormError(errorMessage(error, 'Unable to save availability.')),
+    onError: (error) => setFormError(errorMessage(error, 'Unable to save the policy.')),
+  });
+
+  const saveProfessionalBlocks = useMutation({
+    mutationFn: ({ professionalId, blocks }: { professionalId: string; blocks: AvailabilityBlockDto[] }) =>
+      updateAgendaProfessionalBlocks(selectedAgendaId, professionalId, { blocks }),
+    onSuccess: () => {
+      setFormError(null);
+      setEditingHours(null);
+      showToast('Hours saved', 'success');
+      queryClient.invalidateQueries({ queryKey: ['agenda-performers', selectedAgendaId] });
+    },
+    onError: (error) => setFormError(errorMessage(error, 'Unable to save the hours.')),
+  });
+
+  const saveTechnicianBlocks = useMutation({
+    mutationFn: ({ technicianId, blocks }: { technicianId: string; blocks: AvailabilityBlockDto[] }) =>
+      updateAgendaTechnicianBlocks(selectedAgendaId, technicianId, { blocks }),
+    onSuccess: () => {
+      setFormError(null);
+      setEditingHours(null);
+      showToast('Hours saved', 'success');
+      queryClient.invalidateQueries({ queryKey: ['agenda-performers', selectedAgendaId] });
+    },
+    onError: (error) => setFormError(errorMessage(error, 'Unable to save the hours.')),
   });
 
   const addException = useMutation({
@@ -544,7 +566,7 @@ export function AgendasPage() {
           </Card>
 
           <Card>
-            <CardHeader title="Availability" />
+            <CardHeader title="Availability policy" />
             <div className="p-5">
               <div className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="max-w-[200px]">
@@ -579,83 +601,14 @@ export function AgendasPage() {
                 </Field>
               </div>
 
-              <div className="mb-4 text-xs font-semibold uppercase tracking-wide text-muted">
-                Weekly blocks
-              </div>
-              {blocks.map((block, index) => (
-                <div
-                  key={index}
-                  className="mb-3 grid grid-cols-1 items-end gap-3 sm:grid-cols-[1.25fr_1fr_1fr_auto]"
-                >
-                  <Field label={block.dayOfWeek} htmlFor={`catalog-block-day-${index}`}>
-                    <Select
-                      id={`catalog-block-day-${index}`}
-                      value={block.dayOfWeek}
-                      onChange={(event) =>
-                        setBlocks((current) =>
-                          current.map((b, i) =>
-                            i === index ? { ...b, dayOfWeek: event.target.value as AvailabilityBlockDto['dayOfWeek'] } : b
-                          )
-                        )
-                      }
-                    >
-                      {DAYS_OF_WEEK.map((day) => (
-                        <option key={day} value={day}>
-                          {day}
-                        </option>
-                      ))}
-                    </Select>
-                  </Field>
-                  <Field label="Start" htmlFor={`catalog-block-start-${index}`}>
-                    <Input
-                      id={`catalog-block-start-${index}`}
-                      type="time"
-                      value={block.start}
-                      onChange={(event) =>
-                        setBlocks((current) =>
-                          current.map((b, i) => (i === index ? { ...b, start: event.target.value } : b))
-                        )
-                      }
-                    />
-                  </Field>
-                  <Field label="End" htmlFor={`catalog-block-end-${index}`}>
-                    <Input
-                      id={`catalog-block-end-${index}`}
-                      type="time"
-                      value={block.end}
-                      onChange={(event) =>
-                        setBlocks((current) =>
-                          current.map((b, i) => (i === index ? { ...b, end: event.target.value } : b))
-                        )
-                      }
-                    />
-                  </Field>
-                  <Button
-                    type="button"
-                    variant="danger"
-                    size="sm"
-                    onClick={() => setBlocks((current) => current.filter((_, i) => i !== index))}
-                  >
-                    Remove
-                  </Button>
-                </div>
-              ))}
-
-              <div className="flex items-center gap-2">
-                <Button
-                  type="button"
-                  variant="secondary"
-                  onClick={() => setBlocks((current) => [...current, { ...NEW_BLOCK }])}
-                >
-                  Add block
-                </Button>
+              <div className="flex justify-end">
                 <Button
                   type="button"
                   variant="primary"
                   disabled={saveAvailability.isPending}
                   onClick={() => saveAvailability.mutate()}
                 >
-                  Save availability
+                  Save policy
                 </Button>
               </div>
             </div>
@@ -840,22 +793,47 @@ export function AgendasPage() {
               ) : (
                 <div className="mb-4 flex flex-col gap-2">
                   {performers?.professionals.map((professional) => (
-                    <div
-                      key={professional.id}
-                      className="flex items-center justify-between rounded-control border border-line px-3 py-2"
-                    >
-                      <span className="text-[13px] font-semibold">
-                        {professional.lastName.toUpperCase()}, {professional.firstName}
-                      </span>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="danger"
-                        disabled={unassignDoctor.isPending}
-                        onClick={() => unassignDoctor.mutate(professional.id)}
-                      >
-                        Remove
-                      </Button>
+                    <div key={professional.id} className="rounded-control border border-line">
+                      <div className="flex items-center justify-between px-3 py-2">
+                        <span className="text-[13px] font-semibold">
+                          {professional.lastName.toUpperCase()}, {professional.firstName}
+                        </span>
+                        <div className="flex gap-2">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="secondary"
+                            onClick={() =>
+                              setEditingHours((current) =>
+                                current?.id === professional.id
+                                  ? null
+                                  : { kind: 'professional', id: professional.id }
+                              )
+                            }
+                          >
+                            Hours
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="danger"
+                            disabled={unassignDoctor.isPending}
+                            onClick={() => unassignDoctor.mutate(professional.id)}
+                          >
+                            Remove
+                          </Button>
+                        </div>
+                      </div>
+                      {editingHours?.id === professional.id && (
+                        <PerformerBlocksEditor
+                          key={professional.id}
+                          blocks={professional.blocks}
+                          isSaving={saveProfessionalBlocks.isPending}
+                          onSave={(blocks) =>
+                            saveProfessionalBlocks.mutate({ professionalId: professional.id, blocks })
+                          }
+                        />
+                      )}
                     </div>
                   ))}
                 </div>
@@ -869,22 +847,47 @@ export function AgendasPage() {
               ) : (
                 <div className="flex flex-col gap-2">
                   {performers?.technicians.map((technician) => (
-                    <div
-                      key={technician.id}
-                      className="flex items-center justify-between rounded-control border border-line px-3 py-2"
-                    >
-                      <span className="text-[13px] font-semibold">
-                        {technician.lastName.toUpperCase()}, {technician.firstName}
-                      </span>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="danger"
-                        disabled={unassignTech.isPending}
-                        onClick={() => unassignTech.mutate(technician.id)}
-                      >
-                        Remove
-                      </Button>
+                    <div key={technician.id} className="rounded-control border border-line">
+                      <div className="flex items-center justify-between px-3 py-2">
+                        <span className="text-[13px] font-semibold">
+                          {technician.lastName.toUpperCase()}, {technician.firstName}
+                        </span>
+                        <div className="flex gap-2">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="secondary"
+                            onClick={() =>
+                              setEditingHours((current) =>
+                                current?.id === technician.id
+                                  ? null
+                                  : { kind: 'technician', id: technician.id }
+                              )
+                            }
+                          >
+                            Hours
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="danger"
+                            disabled={unassignTech.isPending}
+                            onClick={() => unassignTech.mutate(technician.id)}
+                          >
+                            Remove
+                          </Button>
+                        </div>
+                      </div>
+                      {editingHours?.id === technician.id && (
+                        <PerformerBlocksEditor
+                          key={technician.id}
+                          blocks={technician.blocks}
+                          isSaving={saveTechnicianBlocks.isPending}
+                          onSave={(blocks) =>
+                            saveTechnicianBlocks.mutate({ technicianId: technician.id, blocks })
+                          }
+                        />
+                      )}
                     </div>
                   ))}
                 </div>

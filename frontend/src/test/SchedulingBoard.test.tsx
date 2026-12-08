@@ -30,7 +30,6 @@ const agendaDetail: CatalogAgendaDetailDto = {
   isActive: true,
   maxSobreturnosPerDay: 2,
   bookingNotes: null,
-  blocks: [],
   exceptions: [],
 };
 
@@ -43,6 +42,7 @@ const performers: AgendaPerformersResponse = {
       nationalLicenseMN: 'MN-12345',
       specialties: [{ id: 'spec-1', name: 'Cardiology', code: 'CARD', isPrimary: true }],
       serviceIds: [],
+      blocks: [],
     },
     {
       id: 'prof-2',
@@ -51,6 +51,7 @@ const performers: AgendaPerformersResponse = {
       nationalLicenseMN: 'MN-67890',
       specialties: [{ id: 'spec-2', name: 'Pediatrics', code: 'PED', isPrimary: true }],
       serviceIds: [],
+      blocks: [],
     },
   ],
   technicians: [],
@@ -268,6 +269,7 @@ describe('SchedulingBoard', () => {
 
     await selectAgenda(user);
 
+    await selectProfessional(user);
     // Specialty pills from the performer list.
     expect(await screen.findByText('Cardiology')).toBeInTheDocument();
     expect(screen.getByText('Pediatrics')).toBeInTheDocument();
@@ -287,6 +289,7 @@ describe('SchedulingBoard', () => {
 
     await selectAgenda(user);
 
+    await selectProfessional(user);
     expect(
       await screen.findByText('Solo 3 pacientes de Swiss Medical por día')
     ).toBeInTheDocument();
@@ -299,6 +302,7 @@ describe('SchedulingBoard', () => {
 
     await selectAgenda(user);
 
+    await selectProfessional(user);
     const patientName = `${patient.firstName} ${patient.lastName}`;
     expect(await screen.findByText(patientName)).toBeInTheDocument();
     expect(screen.getByText('Confirmed')).toBeInTheDocument();
@@ -401,6 +405,7 @@ describe('SchedulingBoard', () => {
             lastName: 'Roldán',
             registrationNumber: 'TEC-1001',
             services: [{ id: 'svc-1', name: 'Ecografía' }],
+            blocks: [],
           },
         ],
       },
@@ -688,6 +693,7 @@ describe('SchedulingBoard', () => {
 
     await selectAgenda(user);
 
+    await selectProfessional(user);
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument()
     );
@@ -723,6 +729,7 @@ describe('SchedulingBoard', () => {
 
     await selectAgenda(user);
 
+    await selectProfessional(user);
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument()
     );
@@ -741,6 +748,7 @@ describe('SchedulingBoard', () => {
 
     await selectAgenda(user);
 
+    await selectProfessional(user);
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Reschedule' })).toBeInTheDocument()
     );
@@ -795,6 +803,7 @@ describe('SchedulingBoard', () => {
 
     await selectAgenda(user);
 
+    await selectProfessional(user);
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument()
     );
@@ -843,6 +852,7 @@ describe('SchedulingBoard', () => {
 
     await selectAgenda(user);
 
+    await selectProfessional(user);
     const cancelledRow = screen.getByText('Maria Garcia').closest('tr');
     expect(cancelledRow).toBeInTheDocument();
     expect(

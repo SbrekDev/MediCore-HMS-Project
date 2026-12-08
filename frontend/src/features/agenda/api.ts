@@ -12,6 +12,7 @@ import type {
   CreateServiceRequest,
   UpdateCatalogAgendaAvailabilityRequest,
   UpdateCatalogAgendaRequest,
+  UpdatePerformerBlocksRequest,
   UpdateServiceRequest,
 } from './types';
 
@@ -29,11 +30,13 @@ export async function getCatalogAgenda(id: string): Promise<CatalogAgendaDetailD
 
 export async function getAgendaAvailability(
   id: string,
-  date: string
+  date: string,
+  professionalId?: string,
+  technicianId?: string
 ): Promise<AgendaAvailabilityResponse> {
   const response = await apiClient.get<AgendaAvailabilityResponse>(
     `/agendas/${id}/availability`,
-    { params: { date } }
+    { params: { date, professionalId, technicianId } }
   );
   return response.data;
 }
@@ -130,6 +133,22 @@ export async function updateCatalogAgendaAvailability(
   request: UpdateCatalogAgendaAvailabilityRequest
 ): Promise<void> {
   await apiClient.put(`/agendas/${id}/availability`, request);
+}
+
+export async function updateAgendaProfessionalBlocks(
+  id: string,
+  professionalId: string,
+  request: UpdatePerformerBlocksRequest
+): Promise<void> {
+  await apiClient.put(`/agendas/${id}/professionals/${professionalId}/blocks`, request);
+}
+
+export async function updateAgendaTechnicianBlocks(
+  id: string,
+  technicianId: string,
+  request: UpdatePerformerBlocksRequest
+): Promise<void> {
+  await apiClient.put(`/agendas/${id}/technicians/${technicianId}/blocks`, request);
 }
 
 export async function createCatalogAgendaException(

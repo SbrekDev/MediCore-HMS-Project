@@ -182,9 +182,15 @@ export function SchedulingPage(): ReactElement {
     isError: isAvailabilityError,
     error: availabilityError,
   } = useQuery({
-    queryKey: ['agenda-availability', selectedAgendaId, dateString],
-    queryFn: () => getAgendaAvailability(selectedAgendaId, dateString),
-    enabled: selectedAgendaId !== '',
+    queryKey: ['agenda-availability', selectedAgendaId, dateString, selectedProfessionalId, selectedTechnicianId],
+    queryFn: () =>
+      getAgendaAvailability(
+        selectedAgendaId,
+        dateString,
+        selectedProfessionalId === '' ? undefined : selectedProfessionalId,
+        selectedTechnicianId === '' ? undefined : selectedTechnicianId
+      ),
+    enabled: selectedAgendaId !== '' && (selectedProfessionalId !== '' || selectedTechnicianId !== ''),
   });
 
   const monthKey = useMemo(
@@ -243,6 +249,17 @@ export function SchedulingPage(): ReactElement {
     [performers, selectedProfessionalId]
   );
 
+  const selectedTechnician = useMemo(
+    () => performers?.technicians.find((t) => t.id === selectedTechnicianId),
+    [performers, selectedTechnicianId]
+  );
+
+  const selectedPerformerBlocks = useMemo(() => {
+    if (selectedProfessionalId !== '') return selectedProfessional?.blocks ?? [];
+    if (selectedTechnicianId !== '') return selectedTechnician?.blocks ?? [];
+    return [];
+  }, [selectedProfessionalId, selectedTechnicianId, selectedProfessional, selectedTechnician]);
+
   const selectedSpecialty = useMemo(
     () => specialties.find((s) => s.id === selectedSpecialtyId),
     [specialties, selectedSpecialtyId]
@@ -275,12 +292,12 @@ export function SchedulingPage(): ReactElement {
     return computeMonthDayStatuses({
       year: selectedDate.getFullYear(),
       month: selectedDate.getMonth(),
-      blocks: agendaDetail.blocks,
+      blocks: selectedPerformerBlocks,
       exceptions: agendaDetail.exceptions,
       appointments: monthAppointments,
       durationMinutes,
     });
-  }, [agendaDetail, monthAppointments, selectedDate, durationMinutes]);
+  }, [agendaDetail, monthAppointments, selectedDate, durationMinutes, selectedPerformerBlocks]);
 
   const filteredProfessionals = useMemo(() => {
     if (!performers) return [];

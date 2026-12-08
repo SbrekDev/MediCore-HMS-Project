@@ -60,7 +60,6 @@ export interface CatalogAgendaDetailDto {
   isActive: boolean;
   maxSobreturnosPerDay: number;
   bookingNotes: string | null;
-  blocks: AvailabilityBlockDto[];
   exceptions: AgendaExceptionDto[];
 }
 
@@ -95,6 +94,8 @@ export interface AgendaPerformerProfessionalDto {
   specialties: AgendaPerformerSpecialtyDto[];
   /** Study services this doctor is scoped to in the agenda; empty = general membership. */
   serviceIds: string[];
+  /** The doctor's own weekly hours in this agenda. */
+  blocks: AvailabilityBlockDto[];
 }
 
 export interface AgendaPerformerTechnicianDto {
@@ -103,6 +104,8 @@ export interface AgendaPerformerTechnicianDto {
   lastName: string;
   registrationNumber: string | null;
   services: { id: string; name: string }[];
+  /** The technician's own weekly hours in this agenda. */
+  blocks: AvailabilityBlockDto[];
 }
 
 export interface AgendaPerformersResponse {
@@ -148,9 +151,12 @@ export interface AssignTechnicianRequest {
 
 export interface UpdateCatalogAgendaAvailabilityRequest {
   maxSobreturnosPerDay: number;
-  blocks: AvailabilityBlockDto[];
   bookingNotes: string | null;
   rules?: AgendaBookingRuleInput[] | null;
+}
+
+export interface UpdatePerformerBlocksRequest {
+  blocks: AvailabilityBlockDto[];
 }
 
 export interface CreateCatalogAgendaExceptionRequest {
