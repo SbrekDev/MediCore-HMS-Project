@@ -125,7 +125,8 @@ export function MonthCalendar({
           const isToday = isSameDay(item.date, today);
           const status = dayStatuses[item.dateString];
           const inWindow = item.date >= today && item.date <= windowEnd;
-          const isSelectable = item.currentMonth && status === 'available' && inWindow;
+          const isSelectable =
+            item.currentMonth && ((status === 'available' && inWindow) || item.date < today);
           const label = item.date.toLocaleDateString('en-GB', {
             day: 'numeric',
             month: 'long',
@@ -134,14 +135,18 @@ export function MonthCalendar({
           let tone = 'bg-transparent text-muted-2';
           if (selected) {
             tone = 'bg-brand font-bold text-white';
-          } else if (item.currentMonth && inWindow && status === 'available') {
-            tone = 'bg-ok-wash text-ok';
-          } else if (item.currentMonth && inWindow && status === 'full') {
-            tone = 'bg-danger-wash text-danger';
-          } else if (item.currentMonth && inWindow && status === 'holiday') {
-            tone = 'bg-holiday-wash text-holiday';
-          } else if (item.currentMonth && (item.date < today || item.date > windowEnd)) {
+          } else if (!item.currentMonth) {
+            tone = 'bg-transparent text-muted-2';
+          } else if (item.date < today) {
+            tone = 'bg-past-wash text-past';
+          } else if (item.date > windowEnd) {
             tone = 'bg-neutral-wash text-muted';
+          } else if (status === 'available') {
+            tone = 'bg-ok-wash text-ok';
+          } else if (status === 'full') {
+            tone = 'bg-danger-wash text-danger';
+          } else if (status === 'holiday') {
+            tone = 'bg-holiday-wash text-holiday';
           }
 
           const base = `h-7 rounded-md text-xs font-medium transition-colors ${tone}`;
@@ -189,6 +194,14 @@ export function MonthCalendar({
         <span className="inline-flex items-center gap-1.5">
           <span className="inline-block h-2.5 w-2.5 rounded-[3px] bg-holiday-wash" />
           Holiday
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="inline-block h-2.5 w-2.5 rounded-[3px] bg-past-wash" />
+          Past
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="inline-block h-2.5 w-2.5 rounded-[3px] bg-neutral-wash" />
+          Not yet enabled
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="inline-block h-2.5 w-2.5 rounded-[3px] bg-brand" />

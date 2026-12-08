@@ -84,6 +84,12 @@ export function DayAgenda({
     [selectedDate]
   );
 
+  const isPastDay = useMemo(() => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return dayStart < today;
+  }, [dayStart]);
+
   const rows = useMemo(() => {
     if (!availability) return [];
 
@@ -252,7 +258,9 @@ export function DayAgenda({
                       )}
                     </td>
                     <td className="w-28 px-4 py-2">
-                      {row.appointment ? (
+                      {isPastDay ? (
+                        <span className="text-[12px] text-muted-2">—</span>
+                      ) : row.appointment ? (
                         row.appointment.status !== 'Cancelled' ? (
                           <div className="flex flex-col gap-1">
                             {confirmingCancelId === row.appointment.id ? (
