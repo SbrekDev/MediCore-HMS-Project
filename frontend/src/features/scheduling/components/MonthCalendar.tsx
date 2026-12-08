@@ -1,10 +1,11 @@
 import { useMemo, type ReactElement } from 'react';
-import type { AgendaExceptionDto } from '../../agenda/types';
+import type { DayStatus } from './dayStatus';
 
 interface MonthCalendarProps {
   selectedDate: Date;
   onSelectDate: (date: Date) => void;
-  exceptions: AgendaExceptionDto[];
+  dayStatuses: Record<string, DayStatus>;
+  bookingWindowDays: number;
 }
 
 const DAYS: string[] = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -28,21 +29,25 @@ function isSameDay(a: Date, b: Date): boolean {
 export function MonthCalendar({
   selectedDate,
   onSelectDate,
-  exceptions,
+  dayStatuses,
+  bookingWindowDays,
 }: MonthCalendarProps): ReactElement {
-  const exceptionDates = useMemo(() => {
-    const set = new Set<string>();
-    for (const exc of exceptions) {
-      set.add(exc.date);
-    }
-    return set;
-  }, [exceptions]);
-
   const year = selectedDate.getFullYear();
   const month = selectedDate.getMonth();
   const firstDayOfWeek = new Date(year, month, 1).getDay();
   const totalDays = daysInMonth(year, month);
-  const today = new Date();
+
+  const today = useMemo(() => {
+    const now = new Date();
+    now.setHours(0, 0, 0, 0);
+    return now;
+  }, []);
+
+  const windowEnd = useMemo(() => {
+    const end = new Date(today);
+    end.setDate(today.getDate() + bookingWindowDays);
+    return end;
+  }, [today, bookingWindowDays]);
 
   const days = useMemo(() => {
     const items: {
@@ -117,45 +122,71 @@ export function MonthCalendar({
         ))}
         {days.map((item, index) => {
           const selected = isSameDay(item.date, selectedDate);
-          const hasException = exceptionDates.has(item.dateString);
           const isToday = isSameDay(item.date, today);
+          const status = dayStatuses[item.dateString];
+          const inWindow = item.date >= today && item.date <= windowEnd;
+          const isSelectable = item.currentMonth && status === 'available' && inWindow;
           const label = item.date.toLocaleDateString('en-GB', {
             day: 'numeric',
             month: 'long',
           });
 
+          let tone = 'bg-transparent text-muted-2';
+          if (selected) {
+            tone = 'bg-brand font-bold text-white';
+          } else if (item.currentMonth && inWindow && status === 'available') {
+            tone = 'bg-ok-wash text-ok';
+          } else if (item.currentMonth && inWindow && status === 'full') {
+            tone = 'bg-danger-wash text-danger';
+          } else if (item.currentMonth && inWindow && status === 'holiday') {
+            tone = 'bg-holiday-wash text-holiday';
+          }
+
+          const base = `h-7 rounded-md text-xs font-medium transition-colors ${tone}`;
+          const ring = isToday && !selected ? 'ring-1 ring-brand' : '';
+          const ariaLabel = `${label}${selected ? ', selected' : ''}${status ? `, ${status}` : ''}`;
+
+          if (isSelectable || selected) {
+            return (
+              <button
+                key={index}
+                type="button"
+                role="gridcell"
+                aria-label={ariaLabel}
+                aria-current={selected ? 'date' : undefined}
+                onClick={() => onSelectDate(item.date)}
+                className={`${base} ${ring}`}
+              >
+                {item.date.getDate()}
+              </button>
+            );
+          }
+
           return (
-            <button
+            <span
               key={index}
-              type="button"
               role="gridcell"
-              aria-label={`${label}${hasException ? ', exception' : ''}`}
-              aria-current={selected ? 'date' : undefined}
-              onClick={() => onSelectDate(item.date)}
-              className={`h-7 rounded-md text-xs font-medium transition-colors ${
-                selected
-                  ? 'bg-brand font-bold text-white'
-                  : hasException
-                    ? 'bg-[repeating-linear-gradient(135deg,var(--color-neutral-wash)_0_2px,var(--color-card)_2px_4px)] text-muted'
-                    : item.currentMonth
-                      ? 'bg-canvas text-text hover:border-line-strong'
-                      : 'bg-transparent text-muted-2'
-              } ${isToday && !selected ? 'ring-1 ring-brand' : ''}`}
+              aria-label={ariaLabel}
+              className={`grid place-items-center ${base} ${ring}`}
             >
               {item.date.getDate()}
-            </button>
+            </span>
           );
         })}
       </div>
 
-      <div className="mt-2 flex gap-3 text-[10px] text-muted">
+      <div className="mt-2 flex flex-wrap gap-3 text-[10px] text-muted">
         <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block h-2.5 w-2.5 rounded-[3px] bg-canvas" />
-          Working day
+          <span className="inline-block h-2.5 w-2.5 rounded-[3px] bg-ok-wash" />
+          Available
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block h-2.5 w-2.5 rounded-[3px] bg-[repeating-linear-gradient(135deg,var(--color-neutral-wash)_0_2px,var(--color-card)_2px_4px)]" />
-          Exception
+          <span className="inline-block h-2.5 w-2.5 rounded-[3px] bg-danger-wash" />
+          Full
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="inline-block h-2.5 w-2.5 rounded-[3px] bg-holiday-wash" />
+          Holiday
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="inline-block h-2.5 w-2.5 rounded-[3px] bg-brand" />

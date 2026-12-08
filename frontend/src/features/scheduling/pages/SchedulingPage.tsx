@@ -34,10 +34,10 @@ import {
 import { describeBookingError } from '../../booking/errors';
 import {
   pad,
-  toDayRangeStrings,
   toLocalInstantString,
 } from '../../booking/components/bookingSchema';
 import { MonthCalendar } from '../components/MonthCalendar';
+import { computeMonthDayStatuses } from '../components/dayStatus';
 import { DayAgenda, type Slot } from '../components/DayAgenda';
 import { PatientFileDialog } from '../../patients/components/PatientFileDialog';
 import { NewPatientDialog } from '../components/NewPatientDialog';
@@ -52,6 +52,14 @@ import type { AppointmentListItemDto } from '../../booking/types';
 
 function toDateString(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+function isSameDay(a: Date, b: Date): boolean {
+  return (
+    a.getFullYear() === b.getFullYear() &&
+    a.getMonth() === b.getMonth() &&
+    a.getDate() === b.getDate()
+  );
 }
 
 function calculateAge(birthDate: string): number {
@@ -179,23 +187,34 @@ export function SchedulingPage(): ReactElement {
     enabled: selectedAgendaId !== '',
   });
 
+  const monthKey = useMemo(
+    () => `${selectedDate.getFullYear()}-${String(selectedDate.getMonth() + 1).padStart(2, '0')}`,
+    [selectedDate]
+  );
+
   const {
-    data: appointments = [],
+    data: monthAppointments = [],
     isLoading: isLoadingAppointments,
     isError: isAppointmentsError,
     error: appointmentsError,
   } = useQuery({
-    queryKey: ['appointments', dateString, selectedAgendaId],
+    queryKey: ['month-appointments', monthKey, selectedAgendaId],
     queryFn: () => {
-      const range = toDayRangeStrings(dateString);
+      const from = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1);
+      const to = new Date(selectedDate.getFullYear(), selectedDate.getMonth() + 1, 1);
       return listAppointments({
-        from: range.from,
-        to: range.to,
+        from: toLocalInstantString(from),
+        to: toLocalInstantString(to),
         agendaId: selectedAgendaId,
       });
     },
     enabled: selectedAgendaId !== '',
   });
+
+  const appointments = useMemo(
+    () => monthAppointments.filter((appt) => isSameDay(new Date(appt.start), selectedDate)),
+    [monthAppointments, selectedDate]
+  );
 
   const {
     data: patientsResult = [],
@@ -251,6 +270,18 @@ export function SchedulingPage(): ReactElement {
     selectedSpecialty?.defaultDurationMinutes ??
     30;
 
+  const dayStatuses = useMemo(() => {
+    if (!agendaDetail) return {};
+    return computeMonthDayStatuses({
+      year: selectedDate.getFullYear(),
+      month: selectedDate.getMonth(),
+      blocks: agendaDetail.blocks,
+      exceptions: agendaDetail.exceptions,
+      appointments: monthAppointments,
+      durationMinutes,
+    });
+  }, [agendaDetail, monthAppointments, selectedDate, durationMinutes]);
+
   const filteredProfessionals = useMemo(() => {
     if (!performers) return [];
     const query = proSearch.trim().toLowerCase();
@@ -305,7 +336,7 @@ export function SchedulingPage(): ReactElement {
       setSuccessMessage(null);
       setSelectedSlot(null);
       queryClient.invalidateQueries({
-        queryKey: ['appointments', dateString, selectedAgendaId],
+        queryKey: ['month-appointments', monthKey, selectedAgendaId],
       });
       queryClient.invalidateQueries({
         queryKey: ['agenda-availability', selectedAgendaId, dateString],
@@ -349,7 +380,7 @@ export function SchedulingPage(): ReactElement {
           : 'Appointment cancelled.'
       );
       queryClient.invalidateQueries({
-        queryKey: ['appointments', dateString, selectedAgendaId],
+        queryKey: ['month-appointments', monthKey, selectedAgendaId],
       });
       queryClient.invalidateQueries({
         queryKey: ['agenda-availability', selectedAgendaId, dateString],
@@ -375,7 +406,7 @@ export function SchedulingPage(): ReactElement {
       setMovingAppointment(null);
       setSelectedSlot(null);
       queryClient.invalidateQueries({
-        queryKey: ['appointments', dateString, selectedAgendaId],
+        queryKey: ['month-appointments', monthKey, selectedAgendaId],
       });
       queryClient.invalidateQueries({
         queryKey: ['agenda-availability', selectedAgendaId, dateString],
@@ -731,7 +762,8 @@ export function SchedulingPage(): ReactElement {
               <MonthCalendar
                 selectedDate={selectedDate}
                 onSelectDate={handleSelectDate}
-                exceptions={agendaDetail.exceptions}
+                dayStatuses={dayStatuses}
+                bookingWindowDays={35}
               />
             ) : null}
           </div>
