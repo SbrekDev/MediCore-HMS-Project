@@ -52,8 +52,8 @@ describe('shell navigation matrix', () => {
       'Admin',
       'Admin',
       undefined,
-      ['/today', '/patients', '/booking', '/agenda', '/professionals'],
-      ['Today', 'Patients', 'Scheduling', 'Agenda', 'Professionals'],
+      ['/today', '/patients', '/booking', '/agenda', '/agenda-catalog', '/technicians', '/professionals'],
+      ['Today', 'Patients', 'Scheduling', 'Agenda', 'Agenda catalog', 'Technicians', 'Professionals'],
     ],
     [
       'Receptionist',

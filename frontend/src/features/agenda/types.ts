@@ -143,3 +143,46 @@ export interface AgendaPerformersResponse {
   professionals: AgendaPerformerProfessionalDto[];
   technicians: AgendaPerformerTechnicianDto[];
 }
+
+// --- Catalog administration ---
+
+export interface CreateCatalogAgendaRequest {
+  name: string;
+  description: string | null;
+}
+
+export interface UpdateCatalogAgendaRequest {
+  name: string;
+  description: string | null;
+  isActive: boolean;
+}
+
+export interface CreateServiceRequest {
+  name: string;
+  resourceName: string | null;
+  defaultDurationMinutes: number;
+}
+
+export interface UpdateServiceRequest {
+  name: string;
+  resourceName: string | null;
+  defaultDurationMinutes: number;
+  isActive: boolean;
+}
+
+export interface AssignProfessionalRequest {
+  professionalId: string;
+  serviceId: string | null;
+}
+
+export interface AssignTechnicianRequest {
+  technicianId: string;
+  serviceId: string | null;
+}
+
+export interface UpdateCatalogAgendaAvailabilityRequest {
+  maxSobreturnosPerDay: number;
+  blocks: AvailabilityBlockDto[];
+  bookingNotes: string | null;
+  rules?: AgendaBookingRuleInput[] | null;
+}

@@ -11,7 +11,7 @@ type Role = 'Admin' | 'Receptionist' | 'Professional';
 
 /** Everything each account is allowed to open, guards included. */
 const OPENABLE: Record<Role, string[]> = {
-  Admin: ['/', '/today', '/patients', '/booking', '/agenda', '/professionals', '/my-appointments'],
+  Admin: ['/', '/today', '/patients', '/booking', '/agenda', '/agenda-catalog', '/technicians', '/professionals', '/my-appointments'],
   Receptionist: ['/', '/today', '/patients', '/booking', '/my-appointments'],
   Professional: ['/', '/today', '/my-appointments'],
 };
@@ -102,7 +102,7 @@ describe('role landing matrix', () => {
       'Admin',
       'Admin',
       undefined,
-      ['Today', 'Patients', 'Scheduling', 'Agenda', 'Professionals'],
+      ['Today', 'Patients', 'Scheduling', 'Agenda', 'Agenda catalog', 'Technicians', 'Professionals'],
     ],
     ['Receptionist', 'Receptionist', undefined, ['Today', 'Patients', 'Scheduling']],
     [

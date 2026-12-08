@@ -4,10 +4,17 @@ import type {
   AgendaDto,
   AgendaPerformersResponse,
   AgendaServiceDto,
+  AssignProfessionalRequest,
+  AssignTechnicianRequest,
   CatalogAgendaDetailDto,
   CatalogAgendaDto,
   CreateAgendaExceptionRequest,
+  CreateCatalogAgendaRequest,
+  CreateServiceRequest,
   UpdateAgendaRequest,
+  UpdateCatalogAgendaAvailabilityRequest,
+  UpdateCatalogAgendaRequest,
+  UpdateServiceRequest,
 } from './types';
 
 export async function getAgenda(professionalId: string): Promise<AgendaDto> {
@@ -77,4 +84,82 @@ export async function listAgendaPerformers(
     `/agendas/${id}/performers`
   );
   return response.data;
+}
+
+// --- Catalog administration ---
+
+export async function createCatalogAgenda(
+  request: CreateCatalogAgendaRequest
+): Promise<{ agendaId: string }> {
+  const response = await apiClient.post<{ agendaId: string }>('/agendas', request);
+  return response.data;
+}
+
+export async function updateCatalogAgenda(
+  id: string,
+  request: UpdateCatalogAgendaRequest
+): Promise<void> {
+  await apiClient.put(`/agendas/${id}`, request);
+}
+
+export async function deleteCatalogAgenda(id: string): Promise<void> {
+  await apiClient.delete(`/agendas/${id}`);
+}
+
+export async function createService(
+  agendaId: string,
+  request: CreateServiceRequest
+): Promise<{ serviceId: string }> {
+  const response = await apiClient.post<{ serviceId: string }>(
+    `/agendas/${agendaId}/services`,
+    request
+  );
+  return response.data;
+}
+
+export async function updateService(
+  agendaId: string,
+  serviceId: string,
+  request: UpdateServiceRequest
+): Promise<void> {
+  await apiClient.put(`/agendas/${agendaId}/services/${serviceId}`, request);
+}
+
+export async function deleteService(agendaId: string, serviceId: string): Promise<void> {
+  await apiClient.delete(`/agendas/${agendaId}/services/${serviceId}`);
+}
+
+export async function assignProfessional(
+  agendaId: string,
+  request: AssignProfessionalRequest
+): Promise<void> {
+  await apiClient.post(`/agendas/${agendaId}/professionals`, request);
+}
+
+export async function unassignProfessional(
+  agendaId: string,
+  professionalId: string
+): Promise<void> {
+  await apiClient.delete(`/agendas/${agendaId}/professionals/${professionalId}`);
+}
+
+export async function assignTechnician(
+  agendaId: string,
+  request: AssignTechnicianRequest
+): Promise<void> {
+  await apiClient.post(`/agendas/${agendaId}/technicians`, request);
+}
+
+export async function unassignTechnician(
+  agendaId: string,
+  technicianId: string
+): Promise<void> {
+  await apiClient.delete(`/agendas/${agendaId}/technicians/${technicianId}`);
+}
+
+export async function updateCatalogAgendaAvailability(
+  id: string,
+  request: UpdateCatalogAgendaAvailabilityRequest
+): Promise<void> {
+  await apiClient.put(`/agendas/${id}/availability`, request);
 }
