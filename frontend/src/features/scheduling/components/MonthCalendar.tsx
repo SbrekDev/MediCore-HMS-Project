@@ -140,6 +140,8 @@ export function MonthCalendar({
             tone = 'bg-danger-wash text-danger';
           } else if (item.currentMonth && inWindow && status === 'holiday') {
             tone = 'bg-holiday-wash text-holiday';
+          } else if (item.currentMonth && (item.date < today || item.date > windowEnd)) {
+            tone = 'bg-neutral-wash text-muted';
           }
 
           const base = `h-7 rounded-md text-xs font-medium transition-colors ${tone}`;
