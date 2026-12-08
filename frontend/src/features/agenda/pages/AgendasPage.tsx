@@ -22,8 +22,10 @@ import {
   assignProfessional,
   assignTechnician,
   createCatalogAgenda,
+  createCatalogAgendaException,
   createService,
   deleteCatalogAgenda,
+  deleteCatalogAgendaException,
   deleteService,
   getCatalogAgenda,
   listAgendaPerformers,
@@ -75,6 +77,11 @@ export function AgendasPage() {
   const [assignTechnicianId, setAssignTechnicianId] = useState('');
   const [assignServiceId, setAssignServiceId] = useState('');
 
+  const [exceptionDate, setExceptionDate] = useState('');
+  const [exceptionReason, setExceptionReason] = useState('');
+  const [exceptionStart, setExceptionStart] = useState('');
+  const [exceptionEnd, setExceptionEnd] = useState('');
+
   const { data: agendas = [], isLoading: isLoadingAgendas } = useQuery({
     queryKey: ['agendas'],
     queryFn: listAgendas,
@@ -119,6 +126,10 @@ export function AgendasPage() {
     setAssignServiceId('');
     setAssignDoctorId('');
     setAssignTechnicianId('');
+    setExceptionDate('');
+    setExceptionReason('');
+    setExceptionStart('');
+    setExceptionEnd('');
     setFormError(null);
   }, [detail]);
 
@@ -210,6 +221,35 @@ export function AgendasPage() {
       invalidateCatalog();
     },
     onError: (error) => setFormError(errorMessage(error, 'Unable to save availability.')),
+  });
+
+  const addException = useMutation({
+    mutationFn: (): Promise<{ exceptionId: string }> =>
+      createCatalogAgendaException(selectedAgendaId, {
+        date: exceptionDate,
+        start: exceptionStart === '' ? null : exceptionStart,
+        end: exceptionEnd === '' ? null : exceptionEnd,
+        reason: exceptionReason.trim(),
+      }),
+    onSuccess: () => {
+      setExceptionDate('');
+      setExceptionReason('');
+      setExceptionStart('');
+      setExceptionEnd('');
+      setFormError(null);
+      showToast('Exception added', 'success');
+      invalidateCatalog();
+    },
+    onError: (error) => setFormError(errorMessage(error, 'Unable to add the exception.')),
+  });
+
+  const removeException = useMutation({
+    mutationFn: (exceptionId: string) => deleteCatalogAgendaException(selectedAgendaId, exceptionId),
+    onSuccess: () => {
+      setFormError(null);
+      invalidateCatalog();
+    },
+    onError: (error) => setFormError(errorMessage(error, 'Unable to remove the exception.')),
   });
 
   const assignDoctor = useMutation({
@@ -618,6 +658,97 @@ export function AgendasPage() {
                   Save availability
                 </Button>
               </div>
+            </div>
+          </Card>
+
+          <Card>
+            <CardHeader title="Exceptions" />
+            <div className="p-5">
+              <div className="mb-4 flex flex-wrap items-end gap-3">
+                <div className="w-full sm:w-40">
+                  <Field label="Date" htmlFor="catalog-exception-date">
+                    <Input
+                      id="catalog-exception-date"
+                      type="date"
+                      value={exceptionDate}
+                      onChange={(event) => setExceptionDate(event.target.value)}
+                    />
+                  </Field>
+                </div>
+                <div className="w-full sm:w-40">
+                  <Field label="Reason" htmlFor="catalog-exception-reason">
+                    <Input
+                      id="catalog-exception-reason"
+                      value={exceptionReason}
+                      onChange={(event) => setExceptionReason(event.target.value)}
+                      placeholder="e.g. Feriado"
+                    />
+                  </Field>
+                </div>
+                <div className="w-full sm:w-32">
+                  <Field label="Start (optional)" htmlFor="catalog-exception-start">
+                    <Input
+                      id="catalog-exception-start"
+                      type="time"
+                      value={exceptionStart}
+                      onChange={(event) => setExceptionStart(event.target.value)}
+                    />
+                  </Field>
+                </div>
+                <div className="w-full sm:w-32">
+                  <Field label="End (optional)" htmlFor="catalog-exception-end">
+                    <Input
+                      id="catalog-exception-end"
+                      type="time"
+                      value={exceptionEnd}
+                      onChange={(event) => setExceptionEnd(event.target.value)}
+                    />
+                  </Field>
+                </div>
+                <Button
+                  type="button"
+                  variant="primary"
+                  disabled={addException.isPending || exceptionDate === '' || exceptionReason.trim() === ''}
+                  onClick={() => addException.mutate()}
+                >
+                  Add exception
+                </Button>
+              </div>
+
+              {detail.exceptions.length === 0 ? (
+                <EmptyState>No exceptions in this agenda.</EmptyState>
+              ) : (
+                <div className="flex flex-col gap-2">
+                  {detail.exceptions.map((exception) => {
+                    const windowText =
+                      exception.start && exception.end
+                        ? `${exception.start.slice(0, 5)}–${exception.end.slice(0, 5)}`
+                        : 'All day';
+                    return (
+                      <div
+                        key={exception.id}
+                        className="flex items-center justify-between rounded-control border border-line px-3 py-2"
+                      >
+                        <div>
+                          <span className="font-mono text-[13px]">{exception.date}</span>
+                          <span className="ml-2 text-[12px] text-muted">
+                            {windowText} · {exception.reason}
+                          </span>
+                        </div>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="danger"
+                          disabled={removeException.isPending}
+                          onClick={() => removeException.mutate(exception.id)}
+                        >
+                          Remove
+                        </Button>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           </Card>
 

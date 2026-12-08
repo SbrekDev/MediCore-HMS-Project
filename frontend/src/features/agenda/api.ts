@@ -7,6 +7,7 @@ import type {
   AssignTechnicianRequest,
   CatalogAgendaDetailDto,
   CatalogAgendaDto,
+  CreateCatalogAgendaExceptionRequest,
   CreateCatalogAgendaRequest,
   CreateServiceRequest,
   UpdateCatalogAgendaAvailabilityRequest,
@@ -129,4 +130,22 @@ export async function updateCatalogAgendaAvailability(
   request: UpdateCatalogAgendaAvailabilityRequest
 ): Promise<void> {
   await apiClient.put(`/agendas/${id}/availability`, request);
+}
+
+export async function createCatalogAgendaException(
+  id: string,
+  request: CreateCatalogAgendaExceptionRequest
+): Promise<{ exceptionId: string }> {
+  const response = await apiClient.post<{ exceptionId: string }>(
+    `/agendas/${id}/exceptions`,
+    request
+  );
+  return response.data;
+}
+
+export async function deleteCatalogAgendaException(
+  id: string,
+  exceptionId: string
+): Promise<void> {
+  await apiClient.delete(`/agendas/${id}/exceptions/${exceptionId}`);
 }

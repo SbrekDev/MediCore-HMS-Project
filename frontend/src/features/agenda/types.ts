@@ -152,3 +152,10 @@ export interface UpdateCatalogAgendaAvailabilityRequest {
   bookingNotes: string | null;
   rules?: AgendaBookingRuleInput[] | null;
 }
+
+export interface CreateCatalogAgendaExceptionRequest {
+  date: string;
+  start: string | null;
+  end: string | null;
+  reason: string;
+}

@@ -228,6 +228,41 @@ public static class AgendaCatalogEndpoints
                 : MapErrorResult(result.Error.Code, result.Error.Message);
         });
 
+        group.MapPost("/{id:guid}/exceptions", [Authorize(Policy = AuthorizationPolicies.AdminOnly)] async (
+            Guid id,
+            CreateCatalogAgendaExceptionRequest request,
+            CreateCatalogAgendaException.Handler handler,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await handler.HandleAsync(
+                new CreateCatalogAgendaException.Command(
+                    id,
+                    DateOnly.Parse(request.Date),
+                    ParseOptionalTime(request.Start),
+                    ParseOptionalTime(request.End),
+                    request.Reason),
+                cancellationToken);
+
+            return result.IsSuccess
+                ? Results.Created($"/api/agendas/{id}/exceptions/{result.Value}", new { exceptionId = result.Value })
+                : MapErrorResult(result.Error.Code, result.Error.Message);
+        });
+
+        group.MapDelete("/{id:guid}/exceptions/{exceptionId:guid}", [Authorize(Policy = AuthorizationPolicies.AdminOnly)] async (
+            Guid id,
+            Guid exceptionId,
+            DeleteCatalogAgendaException.Handler handler,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await handler.HandleAsync(
+                new DeleteCatalogAgendaException.Command(id, exceptionId),
+                cancellationToken);
+
+            return result.IsSuccess
+                ? Results.NoContent()
+                : MapErrorResult(result.Error.Code, result.Error.Message);
+        });
+
         return app;
     }
 
@@ -257,10 +292,12 @@ public static class AgendaCatalogEndpoints
         return code switch
         {
             "Agenda.NotFound" or "Service.NotFound" or "Professional.NotFound" or "Technician.NotFound" or
-            "Agenda.ServiceNotFound" or "Agenda.ProfessionalNotAssigned" or "Agenda.TechnicianNotAssigned" =>
+            "Agenda.ServiceNotFound" or "Agenda.ProfessionalNotAssigned" or "Agenda.TechnicianNotAssigned" or
+            "AgendaException.NotFound" =>
                 Results.NotFound(new { code, message }),
             "Agenda.HasAppointments" or "Service.HasAppointments" or
-            "Agenda.ProfessionalAlreadyAssigned" or "Agenda.TechnicianAlreadyAssigned" =>
+            "Agenda.ProfessionalAlreadyAssigned" or "Agenda.TechnicianAlreadyAssigned" or
+            "AgendaException.DuplicateDate" =>
                 Results.Conflict(new { code, message }),
             _ => Results.BadRequest(new { code, message })
         };
@@ -282,6 +319,8 @@ public sealed record UpdateCatalogAgendaAvailabilityRequest(
     IReadOnlyList<AvailabilityBlockRequest> Blocks,
     string? BookingNotes = null,
     IReadOnlyList<AgendaBookingRuleInput>? Rules = null);
+
+public sealed record CreateCatalogAgendaExceptionRequest(string Date, string? Start, string? End, string Reason);
 
 public sealed record AvailabilityBlockRequest(string DayOfWeek, string Start, string End);
 
