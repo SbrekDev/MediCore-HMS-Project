@@ -38,11 +38,11 @@ export function statusLabel(status: string): string {
  * tones because seven waiting-room states need seven distinguishable colors.
  */
 const STATUS_DOT_COLOR: Record<string, string> = {
-  Confirmed: '#0d9488', // teal
-  PatientLate: '#ea580c', // orange
-  DoctorLate: '#d97706', // amber
-  BeingAttended: '#2563eb', // blue
-  Completed: '#16a34a', // green
+  Confirmed: '#eab308', // yellow
+  PatientLate: '#fb923c', // light orange
+  DoctorLate: '#8b5cf6', // violet
+  BeingAttended: '#22c55e', // green
+  Completed: '#0ea5e9', // celeste (sky blue)
   NoShow: '#dc2626', // red
   Cancelled: '#9ca3af', // grey
 };
