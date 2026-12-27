@@ -188,23 +188,23 @@ export function MonthCalendar({
 
       <div className="mt-2 flex flex-wrap gap-3 text-[10px] text-muted">
         <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block h-2.5 w-2.5 rounded-[3px] bg-ok-wash" />
+          <span className="inline-block h-2.5 w-2.5 rounded-[3px] bg-ok" />
           Available
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block h-2.5 w-2.5 rounded-[3px] bg-danger-wash" />
+          <span className="inline-block h-2.5 w-2.5 rounded-[3px] bg-danger" />
           Full
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block h-2.5 w-2.5 rounded-[3px] bg-holiday-wash" />
+          <span className="inline-block h-2.5 w-2.5 rounded-[3px] bg-holiday" />
           Holiday
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block h-2.5 w-2.5 rounded-[3px] bg-past-wash" />
+          <span className="inline-block h-2.5 w-2.5 rounded-[3px] bg-past" />
           Past
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block h-2.5 w-2.5 rounded-[3px] bg-neutral-wash" />
+          <span className="inline-block h-2.5 w-2.5 rounded-[3px] bg-muted" />
           Not yet enabled
         </span>
         <span className="inline-flex items-center gap-1.5">
