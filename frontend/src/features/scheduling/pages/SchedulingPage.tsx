@@ -623,9 +623,9 @@ export function SchedulingPage(): ReactElement {
       )}
       {successMessage && <Alert tone="info">{successMessage}</Alert>}
 
-      <div className="grid min-h-0 flex-1 grid-cols-[390px_1fr] gap-4">
+      <div className="grid min-h-0 flex-1 grid-cols-[390px_1fr] grid-rows-1 gap-4">
         {/* Left panel: context and availability */}
-        <Card className="flex flex-col overflow-hidden">
+        <Card className="flex min-h-0 flex-col overflow-hidden">
           {/* Agenda */}
           <div className="border-b border-line px-4 py-3.5">
             <Field
@@ -857,7 +857,7 @@ export function SchedulingPage(): ReactElement {
         </Card>
 
         {/* Right panel: patient and day agenda */}
-        <Card className="flex flex-col overflow-hidden">
+        <Card className="flex min-h-0 flex-col overflow-hidden">
           {/* Patient */}
           <div className="border-b border-line bg-gradient-to-b from-canvas to-card px-4 py-3.5">
             <Field
