@@ -71,3 +71,37 @@ input:focus-visible {
     animation-duration: 0.01ms !important;
   }
 }
+
+/* Dark theme: override the semantic tokens. Utilities (bg-canvas, text-text, …) read
+   var(--color-*) at use time, so toggling `html.dark` re-themes the whole app. */
+html.dark {
+  --color-ink: #d3e2de;
+  --color-sidebar: #141a18;
+  --color-sidebar-hover: #1f2825;
+  --color-sidebar-ink: #c3d1cd;
+
+  --color-canvas: #101514;
+  --color-card: #1a211f;
+  --color-line: #2a3431;
+  --color-line-strong: #384540;
+
+  --color-text: #e4ebe9;
+  --color-muted: #9fb1ac;
+  --color-muted-2: #6f837d;
+
+  --color-brand: #2dd4bf;
+  --color-brand-ink: #99f6e4;
+  --color-brand-wash: #12332e;
+  --color-ok: #4ade80;
+  --color-ok-wash: #14291c;
+  --color-warn: #fbbf24;
+  --color-warn-wash: #2d2410;
+  --color-danger: #f87171;
+  --color-danger-wash: #33171a;
+  --color-neutral: #9fb1ac;
+  --color-neutral-wash: #222c29;
+  --color-holiday: #a78bfa;
+  --color-holiday-wash: #241c38;
+  --color-past: #7ab8ff;
+  --color-past-wash: #13233a;
+}

@@ -5,6 +5,8 @@ import userEvent from '@testing-library/user-event';
 import { apiClient } from '../api/axios';
 import { SchedulingPage } from '../features/scheduling/pages/SchedulingPage';
 import { renderWithProviders, createTestQueryClient } from './renderWithProviders';
+import { ThemeProvider } from '../theme/ThemeContext';
+import { LanguageProvider } from '../i18n/LanguageContext';
 import type { PatientDto } from '../features/patients/types';
 import type { ProfessionalDto, SpecialtyDto } from '../features/professionals/types';
 import type { AppointmentListItemDto } from '../features/booking/types';
@@ -264,9 +266,13 @@ describe('query key isolation', () => {
 
     expect(() =>
       render(
-        <QueryClientProvider client={queryClient}>
-          <SchedulingPage />
-        </QueryClientProvider>
+        <ThemeProvider>
+          <LanguageProvider>
+            <QueryClientProvider client={queryClient}>
+              <SchedulingPage />
+            </QueryClientProvider>
+          </LanguageProvider>
+        </ThemeProvider>
       )
     ).not.toThrow();
   });

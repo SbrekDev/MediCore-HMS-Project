@@ -3,6 +3,8 @@ import { render, screen } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { routes } from './routes';
+import { ThemeProvider } from './theme/ThemeContext';
+import { LanguageProvider } from './i18n/LanguageContext';
 import { sessionStore } from './auth/session';
 import { buildJwt } from './test/jwt';
 
@@ -17,9 +19,13 @@ function renderAt(path: string) {
     defaultOptions: { queries: { retry: false } },
   });
   render(
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>
+    <ThemeProvider>
+      <LanguageProvider>
+        <QueryClientProvider client={queryClient}>
+          <RouterProvider router={router} />
+        </QueryClientProvider>
+      </LanguageProvider>
+    </ThemeProvider>
   );
   return router;
 }

@@ -1,5 +1,6 @@
 import { useMemo, type ReactElement } from 'react';
 import { isDaySelectable, type DayStatus } from './dayStatus';
+import { useLanguage } from '../../../i18n/LanguageContext';
 
 interface MonthCalendarProps {
   selectedDate: Date;
@@ -8,7 +9,8 @@ interface MonthCalendarProps {
   bookingWindowDays: number;
 }
 
-const DAYS: string[] = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const DAYS_EN: string[] = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const DAYS_ES: string[] = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 
 function daysInMonth(year: number, month: number): number {
   return new Date(year, month + 1, 0).getDate();
@@ -32,6 +34,9 @@ export function MonthCalendar({
   dayStatuses,
   bookingWindowDays,
 }: MonthCalendarProps): ReactElement {
+  const { t, language } = useLanguage();
+  const weekdayLabels = language === 'es' ? DAYS_ES : DAYS_EN;
+  const locale = language === 'es' ? 'es-AR' : 'en-GB';
   const year = selectedDate.getFullYear();
   const month = selectedDate.getMonth();
   const firstDayOfWeek = new Date(year, month, 1).getDay();
@@ -81,7 +86,7 @@ export function MonthCalendar({
     onSelectDate(next);
   }
 
-  const monthLabel = selectedDate.toLocaleDateString('en-GB', {
+  const monthLabel = selectedDate.toLocaleDateString(locale, {
     month: 'long',
     year: 'numeric',
   });
@@ -111,7 +116,7 @@ export function MonthCalendar({
       </div>
 
       <div className="grid grid-cols-7 gap-1" role="grid" aria-label="Month calendar">
-        {DAYS.map((day) => (
+        {weekdayLabels.map((day) => (
           <span
             key={day}
             className="pb-1 text-center text-[10px] font-semibold uppercase tracking-wide text-muted-2"
@@ -189,27 +194,27 @@ export function MonthCalendar({
       <div className="mt-2 flex flex-wrap gap-3 text-[10px] text-muted">
         <span className="inline-flex items-center gap-1.5">
           <span className="inline-block h-2.5 w-2.5 rounded-[3px] bg-ok" />
-          Available
+          {t('scheduling.available')}
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="inline-block h-2.5 w-2.5 rounded-[3px] bg-danger" />
-          Full
+          {t('scheduling.full')}
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="inline-block h-2.5 w-2.5 rounded-[3px] bg-holiday" />
-          Holiday
+          {t('scheduling.holiday')}
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="inline-block h-2.5 w-2.5 rounded-[3px] bg-past" />
-          Past
+          {t('scheduling.past')}
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="inline-block h-2.5 w-2.5 rounded-[3px] bg-muted" />
-          Not yet enabled
+          {t('scheduling.notEnabled')}
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="inline-block h-2.5 w-2.5 rounded-[3px] bg-brand" />
-          Selected
+          {t('scheduling.selectedLegend')}
         </span>
       </div>
     </div>

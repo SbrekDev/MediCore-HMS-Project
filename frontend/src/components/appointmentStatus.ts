@@ -33,6 +33,11 @@ export function statusLabel(status: string): string {
   }
 }
 
+/** The i18n message key for a status, e.g. `status.BeingAttended`. */
+export function statusMessageKey(status: string): string {
+  return `status.${status}`;
+}
+
 /**
  * Distinct dot colors for the day-agenda status indicator. These are separate from the badge
  * tones because seven waiting-room states need seven distinguishable colors.

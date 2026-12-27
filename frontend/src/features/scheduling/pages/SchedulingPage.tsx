@@ -43,6 +43,7 @@ import { DayAgenda, type Slot } from '../components/DayAgenda';
 import { PatientFileDialog } from '../../patients/components/PatientFileDialog';
 import { NewPatientDialog } from '../components/NewPatientDialog';
 import { useSession } from '../../../auth/session';
+import { useLanguage } from '../../../i18n/LanguageContext';
 import type { SpecialtyDto, ProfessionalDto } from '../../professionals/types';
 import type {
   AgendaPerformerProfessionalDto,
@@ -109,6 +110,7 @@ export function SchedulingPage(): ReactElement {
   const queryClient = useQueryClient();
   const session = useSession();
   const isAdmin = session?.roles.includes('Admin') ?? false;
+  const { t } = useLanguage();
 
   const [selectedAgendaId, setSelectedAgendaId] = useState('');
   const [selectedServiceId, setSelectedServiceId] = useState('');
@@ -487,18 +489,18 @@ export function SchedulingPage(): ReactElement {
   const actionHint = useMemo(() => {
     if (isRescheduling) {
       return selectedSlot === null
-        ? 'Select a new time slot'
-        : 'Ready to move';
+        ? t('scheduling.selectNewSlot')
+        : t('scheduling.readyToMove');
     }
-    if (selectedAgendaId === '') return 'Select an agenda';
+    if (selectedAgendaId === '') return t('scheduling.selectAgenda');
     if (!performerValid) {
-      if (isDoctorPerformer && selectedSpecialtyId === '') return 'Select a specialty';
-      if (isTechnicianPerformer && selectedServiceId === '') return 'Select a study';
-      return 'Select a professional or technician';
+      if (isDoctorPerformer && selectedSpecialtyId === '') return t('scheduling.selectSpecialty');
+      if (isTechnicianPerformer && selectedServiceId === '') return t('scheduling.selectStudy');
+      return t('scheduling.selectPerformer');
     }
-    if (selectedPatient === null) return 'Select a patient';
-    if (selectedSlot === null) return 'Select a time slot';
-    return 'Ready to book';
+    if (selectedPatient === null) return t('scheduling.selectPatient');
+    if (selectedSlot === null) return t('scheduling.selectTimeSlot');
+    return t('scheduling.readyToBook');
   }, [
     isRescheduling,
     selectedAgendaId,
@@ -509,6 +511,7 @@ export function SchedulingPage(): ReactElement {
     selectedServiceId,
     selectedPatient,
     selectedSlot,
+    t,
   ]);
 
   function handleSelectAgenda(id: string): void {
@@ -654,7 +657,7 @@ export function SchedulingPage(): ReactElement {
           {/* Agenda */}
           <div className="border-b border-line px-4 py-3.5">
             <Field
-              label="Agenda"
+              label={t('scheduling.agenda')}
               htmlFor="scheduling-agenda"
               hint="The turnera to book into: consultations, pre-surgical, studies, etc."
             >
@@ -664,7 +667,7 @@ export function SchedulingPage(): ReactElement {
                 disabled={isLoadingAgendas}
                 onChange={(event) => handleSelectAgenda(event.target.value)}
               >
-                <option value="">Select an agenda</option>
+                <option value="">{t('common.selectAgenda')}</option>
                 {agendas.map((agenda) => (
                   <option key={agenda.id} value={agenda.id}>
                     {agenda.name}
@@ -676,7 +679,7 @@ export function SchedulingPage(): ReactElement {
               </Select>
             </Field>
             {isLoadingAgendas && (
-              <p className="mt-2 text-[13px] text-muted-2">Loading agendas…</p>
+              <p className="mt-2 text-[13px] text-muted-2">{t('common.loading')}</p>
             )}
           </div>
 
@@ -684,7 +687,7 @@ export function SchedulingPage(): ReactElement {
           {showsServices && (
             <div className="border-b border-line px-4 py-3.5">
               <Field
-                label="Study"
+                label={t('scheduling.study')}
                 htmlFor="scheduling-service"
                 hint="Optional — pick a study to narrow to the staff who perform it."
               >
@@ -693,7 +696,7 @@ export function SchedulingPage(): ReactElement {
                   value={selectedServiceId}
                   onChange={(event) => handleSelectService(event.target.value)}
                 >
-                  <option value="">No specific study</option>
+                  <option value="">{t('scheduling.noSpecificStudy')}</option>
                   {services.map((service) => (
                     <option key={service.id} value={service.id}>
                       {service.name} · {service.defaultDurationMinutes} min
@@ -715,7 +718,7 @@ export function SchedulingPage(): ReactElement {
               </span>
             </div>
             <Field
-              label="Search"
+              label={t('common.search')}
               htmlFor="scheduling-pro-search"
               hint="Search by name, licence or specialty."
             >
@@ -729,7 +732,7 @@ export function SchedulingPage(): ReactElement {
             </Field>
 
             {isLoadingPerformers && (
-              <p className="mt-3 text-[13px] text-muted-2">Loading performers…</p>
+              <p className="mt-3 text-[13px] text-muted-2">{t('common.loading')}</p>
             )}
 
             <div className="mt-2 flex-1 overflow-auto">
@@ -761,10 +764,10 @@ export function SchedulingPage(): ReactElement {
               {performersEmpty && !isLoadingPerformers && (
                 <p className="py-5 text-center text-[13px] text-muted-2">
                   {showsServices && !selectedServiceId
-                    ? 'Select a study to see the staff who perform it.'
+                    ? t('scheduling.selectStudyToSee')
                     : proSearch
                       ? `No performers match "${proSearch}".`
-                      : 'No performers in this agenda.'}
+                      : t('scheduling.noPerformersInAgenda')}
                 </p>
               )}
             </div>
@@ -774,7 +777,7 @@ export function SchedulingPage(): ReactElement {
           {isDoctorPerformer && (
             <div className="border-b border-line px-4 py-3.5">
               <Field
-                label="Specialty"
+                label={t('scheduling.specialty')}
                 htmlFor="scheduling-specialty"
                 hint="Required for a doctor; the duration comes from it."
               >
@@ -783,7 +786,7 @@ export function SchedulingPage(): ReactElement {
                   value={selectedSpecialtyId}
                   onChange={(event) => setSelectedSpecialtyId(event.target.value)}
                 >
-                  <option value="">Select a specialty</option>
+                  <option value="">{t('scheduling.selectSpecialty')}</option>
                   {selectedProfessionalSpecialties.map((specialty) => (
                     <option key={specialty.id} value={specialty.id}>
                       {specialty.name} — {specialty.code} ·{' '}
@@ -800,10 +803,10 @@ export function SchedulingPage(): ReactElement {
           <div className="border-b border-line px-4 py-3.5">
             {selectedAgendaId === '' ? (
               <p className="text-[13px] text-muted">
-                Select an agenda to see the calendar.
+                {t('scheduling.selectAgendaToView')}
               </p>
             ) : isLoadingAgenda ? (
-              <p className="text-[13px] text-muted-2">Loading calendar…</p>
+              <p className="text-[13px] text-muted-2">{t('common.loading')}</p>
             ) : agendaDetail ? (
               <MonthCalendar
                 selectedDate={selectedDate}
@@ -818,7 +821,7 @@ export function SchedulingPage(): ReactElement {
           {agendaDetail?.bookingNotes && (
             <div className="border-b border-line px-4 py-3.5">
               <h3 className="mb-1.5 text-[12px] font-semibold uppercase tracking-wide text-muted">
-                Observaciones
+                {t('scheduling.observations')}
               </h3>
               <p className="whitespace-pre-wrap text-[13px] text-text">
                 {agendaDetail.bookingNotes}
@@ -840,9 +843,9 @@ export function SchedulingPage(): ReactElement {
               <>
                 <div className="mb-2 flex items-center justify-between">
                   <span className="text-xs font-semibold uppercase tracking-wide text-muted">
-                    Agenda exceptions
+                    {t('scheduling.agendaExceptions')}
                   </span>
-                  <span className="text-[11px] text-muted-2">upcoming</span>
+                  <span className="text-[11px] text-muted-2">{t('scheduling.upcoming')}</span>
                 </div>
                 {upcomingExceptions.length > 0 ? (
                   <div className="flex flex-col gap-2">
@@ -871,10 +874,10 @@ export function SchedulingPage(): ReactElement {
                     })}
                   </div>
                 ) : (
-                  <p className="text-[13px] text-muted-2">No upcoming exceptions.</p>
+                  <p className="text-[13px] text-muted-2">{t('scheduling.noUpcomingExceptions')}</p>
                 )}
                 <p className="mt-2 border-t border-dashed border-line pt-2 text-[11px] text-muted">
-                  Max sobreturnos per day:{' '}
+                  {t('scheduling.maxSobreturnos')}{' '}
                   <b>{agendaDetail.maxSobreturnosPerDay}</b>
                 </p>
               </>
@@ -888,7 +891,7 @@ export function SchedulingPage(): ReactElement {
           {/* Patient */}
           <div className="border-b border-line bg-gradient-to-b from-canvas to-card px-4 py-3.5">
             <Field
-              label="Patient"
+              label={t('scheduling.patient')}
               htmlFor="scheduling-patient-search"
               hint="Search by name, last name or document number only."
             >
@@ -991,7 +994,7 @@ export function SchedulingPage(): ReactElement {
             {selectedPatient && (
               <div className="mt-3 grid grid-cols-[2fr_3fr] gap-3">
                 <Field
-                  label="Coverage"
+                  label={t('scheduling.coverage')}
                   htmlFor="scheduling-coverage"
                   hint="The insurer this appointment is booked under."
                 >
@@ -1000,7 +1003,7 @@ export function SchedulingPage(): ReactElement {
                     value={selectedInsurerId}
                     onChange={(event) => setSelectedInsurerId(event.target.value)}
                   >
-                    <option value="">Particular</option>
+                    <option value="">{t('scheduling.particular')}</option>
                     {insurers.map((insurer) => (
                       <option key={insurer.id} value={insurer.id}>
                         {insurer.name}
@@ -1009,7 +1012,7 @@ export function SchedulingPage(): ReactElement {
                   </Select>
                 </Field>
                 <Field
-                  label="Observations"
+                  label={t('scheduling.observations')}
                   htmlFor="scheduling-observations"
                   hint="Optional note for the performer."
                 >
@@ -1079,7 +1082,7 @@ export function SchedulingPage(): ReactElement {
               }
               onClick={isRescheduling ? handleReschedule : handleBook}
             >
-              {isRescheduling ? 'Move appointment' : 'Save appointment'}
+              {isRescheduling ? t('scheduling.moveAppointment') : t('scheduling.saveAppointment')}
             </Button>
 
             {isRescheduling ? (
@@ -1102,7 +1105,7 @@ export function SchedulingPage(): ReactElement {
 
                 <Checkbox
                   id="scheduling-sobreturno"
-                  label="Sobreturno"
+                  label={t('scheduling.sobreturno')}
                   checked={isSobreturno}
                   onChange={(event) => setIsSobreturno(event.target.checked)}
                 />

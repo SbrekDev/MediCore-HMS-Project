@@ -6,9 +6,10 @@ import {
   isTerminalStatus,
   statusCellTint,
   statusDotColor,
-  statusLabel,
+  statusMessageKey,
   statusTone,
 } from '../../../components/appointmentStatus';
+import { useLanguage } from '../../../i18n/LanguageContext';
 import { pad } from '../../booking/components/bookingSchema';
 import type { AppointmentListItemDto } from '../../booking/types';
 import type { AgendaAvailabilityResponse } from '../../agenda/types';
@@ -82,6 +83,7 @@ export function DayAgenda({
   isCancelPending,
   isReschedulePending,
 }: DayAgendaProps): ReactElement {
+  const { t } = useLanguage();
   const [confirmingCancelId, setConfirmingCancelId] = useState<string | null>(null);
 
   const dayStart = useMemo(
@@ -172,7 +174,7 @@ export function DayAgenda({
   if (!agendaName) {
     return (
       <div className="flex flex-1 items-center justify-center">
-        <EmptyState>Select an agenda to view its day.</EmptyState>
+        <EmptyState>{t('scheduling.selectAgenda')}</EmptyState>
       </div>
     );
   }
@@ -215,11 +217,11 @@ export function DayAgenda({
 
       <div className="flex-1 overflow-auto">
         {isLoading && (
-          <p className="px-4 py-3 text-[13px] text-muted-2">Loading day agenda…</p>
+          <p className="px-4 py-3 text-[13px] text-muted-2">{t('common.loading')}</p>
         )}
 
         {!isLoading && rows.length === 0 && (
-          <EmptyState>No availability windows for this day.</EmptyState>
+          <EmptyState>{t('scheduling.noAvailability')}</EmptyState>
         )}
 
         {!isLoading && rows.length > 0 && (
@@ -227,13 +229,13 @@ export function DayAgenda({
             <caption className="sr-only">Day agenda for {agendaName}</caption>
             <thead>
               <tr className="border-b border-line bg-canvas text-left text-[11px] font-semibold uppercase tracking-wide text-muted-2">
-                <th className="w-24 px-4 py-2">Time</th>
-                <th className="w-14 px-4 py-2">Dur.</th>
-                <th className="px-4 py-2">Patient</th>
-                <th className="w-40 px-4 py-2">Obra social</th>
-                <th className="w-36 px-4 py-2">Status</th>
-                <th className="px-4 py-2">Observations</th>
-                <th className="w-28 px-4 py-2">Action</th>
+                <th className="w-24 px-4 py-2">{t('scheduling.time')}</th>
+                <th className="w-14 px-4 py-2">{t('scheduling.duration')}</th>
+                <th className="px-4 py-2">{t('scheduling.patient')}</th>
+                <th className="w-40 px-4 py-2">{t('scheduling.insurerCol')}</th>
+                <th className="w-36 px-4 py-2">{t('scheduling.status')}</th>
+                <th className="px-4 py-2">{t('scheduling.observationsCol')}</th>
+                <th className="w-28 px-4 py-2">{t('scheduling.action')}</th>
               </tr>
             </thead>
             <tbody>
@@ -262,8 +264,8 @@ export function DayAgenda({
                       <span className="flex items-center gap-2">
                         {row.appointment ? (
                           <span
-                            title={statusLabel(row.appointment.status)}
-                            aria-label={statusLabel(row.appointment.status)}
+                            title={t(statusMessageKey(row.appointment.status))}
+                            aria-label={t(statusMessageKey(row.appointment.status))}
                             className="inline-block h-2.5 w-2.5 shrink-0 rounded-full"
                             style={{
                               backgroundColor: statusDotColor(row.appointment.status),
@@ -318,13 +320,13 @@ export function DayAgenda({
                             >
                               {STATUS_TRANSITIONS.map((option) => (
                                 <option key={option.value} value={option.value}>
-                                  {option.label}
+                                  {t(statusMessageKey(option.value))}
                                 </option>
                               ))}
                             </select>
                           ) : (
                             <Badge tone={statusTone(row.appointment.status)}>
-                              {statusLabel(row.appointment.status)}
+                              {t(statusMessageKey(row.appointment.status))}
                             </Badge>
                           )}
                           {row.appointment.isSobreturno && (
@@ -332,7 +334,7 @@ export function DayAgenda({
                           )}
                         </div>
                       ) : (
-                        <Badge tone="ok">Free</Badge>
+                        <Badge tone="ok">{t('scheduling.free')}</Badge>
                       )}
                     </td>
                     <td className="px-4 py-2">
@@ -361,7 +363,7 @@ export function DayAgenda({
                                     onCancelAppointment(row.appointment!.id)
                                   }
                                 >
-                                  Confirm cancel
+                                  {t('scheduling.confirmCancel')}
                                 </Button>
                                 <Button
                                   type="button"
@@ -370,7 +372,7 @@ export function DayAgenda({
                                   disabled={isCancelPending}
                                   onClick={() => setConfirmingCancelId(null)}
                                 >
-                                  Keep
+                                  {t('scheduling.keep')}
                                 </Button>
                               </>
                             ) : (
@@ -384,7 +386,7 @@ export function DayAgenda({
                                     setConfirmingCancelId(row.appointment!.id)
                                   }
                                 >
-                                  Cancel
+                                  {t('scheduling.cancel')}
                                 </Button>
                                 <Button
                                   type="button"
@@ -395,7 +397,7 @@ export function DayAgenda({
                                     onRescheduleAppointment(row.appointment!)
                                   }
                                 >
-                                  Reschedule
+                                  {t('scheduling.reschedule')}
                                 </Button>
                               </>
                             )}
@@ -410,10 +412,10 @@ export function DayAgenda({
                           aria-pressed={isSelected}
                         >
                           {isSelected
-                            ? 'Selected'
+                            ? t('scheduling.selected')
                             : movingAppointmentId
-                              ? 'Select'
-                              : 'Schedule'}
+                              ? t('scheduling.select')
+                              : t('scheduling.schedule')}
                         </Button>
                       )}
                     </td>

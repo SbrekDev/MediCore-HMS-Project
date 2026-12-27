@@ -2,23 +2,27 @@ import { type ReactElement, type ReactNode } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { decodeProfessionalId, useSession } from '../auth/session';
 import { logout } from '../features/auth/api';
+import { useTheme } from '../theme/ThemeContext';
+import { useLanguage } from '../i18n/LanguageContext';
 
 const RECEPTION_STAFF = ['Admin', 'Receptionist'];
 
-const PAGE_TITLES: Record<string, string> = {
-  '/': 'Today',
-  '/today': 'Today',
-  '/patients': 'Patients',
-  '/professionals': 'Professionals',
-  '/agenda-catalog': 'Agenda catalog',
-  '/technicians': 'Technicians',
-  '/booking': 'Scheduling',
-  '/my-appointments': 'My appointments',
+const PAGE_TITLE_KEYS: Record<string, string> = {
+  '/': 'nav.today',
+  '/today': 'nav.today',
+  '/patients': 'nav.patients',
+  '/professionals': 'nav.professionals',
+  '/agenda-catalog': 'nav.agendaCatalog',
+  '/technicians': 'nav.technicians',
+  '/booking': 'nav.scheduling',
+  '/my-appointments': 'nav.myAppointments',
 };
 
 function usePageTitle(): string {
   const { pathname } = useLocation();
-  return PAGE_TITLES[pathname] ?? 'MediCore HMS';
+  const { t } = useLanguage();
+  const key = PAGE_TITLE_KEYS[pathname];
+  return key ? t(key) : 'MediCore HMS';
 }
 
 function hasAnyRole(roles: string[], allowed: string[]): boolean {
@@ -33,6 +37,8 @@ export function Layout(): ReactElement {
   const session = useSession();
   const navigate = useNavigate();
   const pageTitle = usePageTitle();
+  const { theme, toggleTheme } = useTheme();
+  const { language, toggleLanguage, t } = useLanguage();
 
   if (!session) {
     return <Outlet />;
@@ -78,39 +84,39 @@ export function Layout(): ReactElement {
 
         <nav className="flex flex-col gap-0.5" aria-label="Main">
           <NavItem to="/today" icon={<TodayIcon />} end>
-            Today
+            {t('nav.today')}
           </NavItem>
 
           {canViewPatients && (
             <NavItem to="/patients" icon={<PatientsIcon />}>
-              Patients
+              {t('nav.patients')}
             </NavItem>
           )}
           {canViewBooking && (
             <NavItem to="/booking" icon={<BookingIcon />}>
-              Scheduling
+              {t('nav.scheduling')}
             </NavItem>
           )}
 
           {canViewAgenda && (
             <NavItem to="/agenda-catalog" icon={<AgendaIcon />}>
-              Agenda catalog
+              {t('nav.agendaCatalog')}
             </NavItem>
           )}
           {canViewAgenda && (
             <NavItem to="/technicians" icon={<ProfessionalsIcon />}>
-              Technicians
+              {t('nav.technicians')}
             </NavItem>
           )}
           {professionalId && (
             <NavItem to="/my-appointments" icon={<ClockIcon />}>
-              My appointments
+              {t('nav.myAppointments')}
             </NavItem>
           )}
 
           {canViewProfessionals && (
             <NavItem to="/professionals" icon={<ProfessionalsIcon />}>
-              Professionals
+              {t('nav.professionals')}
             </NavItem>
           )}
         </nav>
@@ -154,10 +160,33 @@ export function Layout(): ReactElement {
             </div>
             <button
               type="button"
-              onClick={handleSignOut}
-              className="rounded-control border border-line-strong bg-white px-3.5 py-2 text-[13px] font-semibold text-text hover:bg-canvas"
+              role="switch"
+              aria-checked={theme === 'dark'}
+              aria-label={theme === 'dark' ? t('header.themeDark') : t('header.themeLight')}
+              title={theme === 'dark' ? t('header.themeDark') : t('header.themeLight')}
+              onClick={toggleTheme}
+              className="flex items-center gap-1.5 rounded-control border border-line-strong bg-card px-3 py-2 text-[13px] font-semibold text-text hover:bg-canvas"
             >
-              Sign out
+              <span aria-hidden="true">{theme === 'dark' ? '🌙' : '☀️'}</span>
+              {theme === 'dark' ? t('header.themeDark') : t('header.themeLight')}
+            </button>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={language === 'es'}
+              aria-label="Language"
+              title="Language / Idioma"
+              onClick={toggleLanguage}
+              className="rounded-control border border-line-strong bg-card px-3 py-2 text-[13px] font-semibold text-text hover:bg-canvas"
+            >
+              {language === 'es' ? t('header.langSpanish') : t('header.langEnglish')}
+            </button>
+            <button
+              type="button"
+              onClick={handleSignOut}
+              className="rounded-control border border-line-strong bg-card px-3.5 py-2 text-[13px] font-semibold text-text hover:bg-canvas"
+            >
+              {t('header.signOut')}
             </button>
           </div>
         </header>
