@@ -145,9 +145,22 @@ public class AppointmentForeignKeyTests : IntegrationTestBase
         var specialtyId = await context.Specialties.Select(s => s.Id).FirstAsync();
         var now = DateTimeOffset.UtcNow;
 
+        var agenda = new Agenda(Guid.NewGuid())
+        {
+            Name = "FK probe",
+            IsActive = true,
+            MaxSobreturnosPerDay = 0,
+            CreatedAt = now,
+            CreatedBy = Guid.Empty,
+            ModifiedAt = now,
+            ModifiedBy = Guid.Empty
+        };
+        context.Agendas.Add(agenda);
+
         return new Appointment(Guid.NewGuid())
         {
             PatientId = patientId ?? Guid.NewGuid(),
+            AgendaId = agenda.Id,
             ProfessionalId = professionalId ?? Guid.NewGuid(),
             SpecialtyId = specialtyId,
             StartDateTime = DateTimeOffset.UtcNow.AddDays(3),

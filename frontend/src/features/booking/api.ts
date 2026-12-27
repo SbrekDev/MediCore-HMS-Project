@@ -21,6 +21,7 @@ export async function listAppointments(params: {
   from: string;
   to: string;
   professionalId?: string;
+  agendaId?: string;
   patientId?: string;
   status?: string;
 }): Promise<AppointmentListItemDto[]> {
@@ -67,6 +68,17 @@ export async function completeAppointment(id: string): Promise<{ id: string; sta
 export async function noShowAppointment(id: string): Promise<{ id: string; status: string }> {
   const response = await apiClient.post<{ id: string; status: string }>(
     `/appointments/${id}/no-show`
+  );
+  return response.data;
+}
+
+export async function setAppointmentStatus(
+  id: string,
+  status: string
+): Promise<{ id: string; status: string }> {
+  const response = await apiClient.post<{ id: string; status: string }>(
+    `/appointments/${id}/status`,
+    { status }
   );
   return response.data;
 }

@@ -23,6 +23,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
 
     public DbSet<Patient> Patients => Set<Patient>();
     public DbSet<Professional> Professionals => Set<Professional>();
+    public DbSet<Technician> Technicians => Set<Technician>();
     public DbSet<ProfessionalSpecialty> ProfessionalSpecialties => Set<ProfessionalSpecialty>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
@@ -30,9 +31,13 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
     public DbSet<CoverageEntry> CoverageEntries => Set<CoverageEntry>();
     public DbSet<Insurer> Insurers => Set<Insurer>();
     public DbSet<Agenda> Agendas => Set<Agenda>();
-    public DbSet<AvailabilityBlock> AvailabilityBlocks => Set<AvailabilityBlock>();
+    public DbSet<AgendaProfessionalBlock> AgendaProfessionalBlocks => Set<AgendaProfessionalBlock>();
+    public DbSet<AgendaTechnicianBlock> AgendaTechnicianBlocks => Set<AgendaTechnicianBlock>();
     public DbSet<AgendaException> AgendaExceptions => Set<AgendaException>();
     public DbSet<AgendaBookingRule> AgendaBookingRules => Set<AgendaBookingRule>();
+    public DbSet<Service> Services => Set<Service>();
+    public DbSet<AgendaProfessional> AgendaProfessionals => Set<AgendaProfessional>();
+    public DbSet<AgendaTechnician> AgendaTechnicians => Set<AgendaTechnician>();
     public DbSet<Appointment> Appointments => Set<Appointment>();
 
     public Task<IDbContextTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default)
@@ -56,6 +61,24 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
             .AnyAsync(cancellationToken);
 
         return (professionalExists, patientExists);
+    }
+
+    public async Task<(bool TechnicianExists, bool PatientExists)> LockTechnicianAnchorRowsAsync(
+        Guid technicianId,
+        Guid patientId,
+        CancellationToken cancellationToken = default)
+    {
+        var technicianExists = await Technicians
+            .FromSqlRaw("SELECT * FROM Technicians WITH (UPDLOCK, HOLDLOCK) WHERE Id = {0}", technicianId)
+            .AsNoTracking()
+            .AnyAsync(cancellationToken);
+
+        var patientExists = await Patients
+            .FromSqlRaw("SELECT * FROM Patients WITH (UPDLOCK, HOLDLOCK) WHERE Id = {0}", patientId)
+            .AsNoTracking()
+            .AnyAsync(cancellationToken);
+
+        return (technicianExists, patientExists);
     }
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)

@@ -22,7 +22,7 @@ function renderAt(path: string) {
   return router;
 }
 
-describe('/agenda route guard', () => {
+describe('/agenda-catalog route guard', () => {
   beforeEach(() => {
     sessionStore.clear();
   });
@@ -31,37 +31,37 @@ describe('/agenda route guard', () => {
     sessionStore.clear();
   });
 
-  it('renders the agenda page for an Admin session', async () => {
+  it('renders the agenda catalog page for an Admin session', async () => {
     signIn('Admin');
 
-    renderAt('/agenda');
+    renderAt('/agenda-catalog');
 
-    expect(await screen.findByTestId('agenda-page')).toHaveTextContent('Agenda');
+    expect(await screen.findByTestId('agendas-page')).toBeInTheDocument();
   });
 
   it('blocks a Professional session with the unauthorized alert', async () => {
     signIn('Professional');
 
-    renderAt('/agenda');
+    renderAt('/agenda-catalog');
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/not authorized/i);
-    expect(screen.queryByTestId('agenda-page')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('agendas-page')).not.toBeInTheDocument();
   });
 
-  it('hides the Agenda navigation link from a Professional session', async () => {
+  it('hides the Agenda catalog navigation link from a Professional session', async () => {
     signIn('Professional');
 
-    renderAt('/agenda');
+    renderAt('/agenda-catalog');
 
     expect(await screen.findByRole('link', { name: 'Today' })).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Agenda' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Agenda catalog' })).not.toBeInTheDocument();
   });
 
-  it('offers the Agenda navigation link to an Admin session', async () => {
+  it('offers the Agenda catalog navigation link to an Admin session', async () => {
     signIn('Admin');
 
-    renderAt('/agenda');
+    renderAt('/agenda-catalog');
 
-    expect(await screen.findByRole('link', { name: 'Agenda' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Agenda catalog' })).toBeInTheDocument();
   });
 });

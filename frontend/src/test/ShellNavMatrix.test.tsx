@@ -52,8 +52,8 @@ describe('shell navigation matrix', () => {
       'Admin',
       'Admin',
       undefined,
-      ['/today', '/patients', '/booking', '/agenda', '/professionals'],
-      ['Today', 'Patients', 'Scheduling', 'Agenda', 'Professionals'],
+      ['/today', '/patients', '/booking', '/agenda-catalog', '/technicians', '/professionals'],
+      ['Today', 'Patients', 'Scheduling', 'Agenda catalog', 'Technicians', 'Professionals'],
     ],
     [
       'Receptionist',
@@ -74,7 +74,7 @@ describe('shell navigation matrix', () => {
     'offers %s exactly the links their routes allow',
     (_, role, claim, expectedHrefs, expectedLabels) => {
       signIn(role, claim);
-      renderAt('/agenda');
+      renderAt('/agenda-catalog');
 
       expect(navHrefs()).toEqual(expectedHrefs);
       expect(navLabels()).toEqual(expectedLabels);
@@ -85,12 +85,12 @@ describe('shell navigation matrix', () => {
   it('hides the Professionals link from a Receptionist but shows Agenda to an Admin', () => {
     signIn('Receptionist');
     renderAt('/patients');
-    expect(navHrefs()).not.toContain('/professionals');
-    expect(navHrefs()).not.toContain('/agenda');
+    expect(navHrefs()).not.toContain('/agenda-catalog');
+    expect(navHrefs()).not.toContain('/technicians');
     cleanup();
 
     signIn('Admin');
     renderAt('/patients');
-    expect(navHrefs()).toEqual(expect.arrayContaining(['/agenda', '/professionals']));
+    expect(navHrefs()).toEqual(expect.arrayContaining(['/agenda-catalog', '/technicians', '/professionals']));
   });
 });

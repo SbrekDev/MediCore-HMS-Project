@@ -12,12 +12,16 @@ public static class BookAppointment
 {
     public sealed record Command(
         Guid PatientId,
-        Guid ProfessionalId,
-        Guid SpecialtyId,
+        Guid AgendaId,
+        Guid? ServiceId,
+        Guid? ProfessionalId,
+        Guid? TechnicianId,
+        Guid? SpecialtyId,
         DateTimeOffset Start,
         bool IsSobreturno = false,
         Guid? InsurerId = null,
-        bool OverrideBookingRules = false);
+        bool OverrideBookingRules = false,
+        string? Observations = null);
 
     public sealed class Handler
     {
@@ -41,20 +45,31 @@ public static class BookAppointment
             var requestDate = start.UtcDateTime.Date;
             var requestDateOnly = DateOnly.FromDateTime(requestDate);
 
+            var isDoctor = command.ProfessionalId.HasValue;
+            var isTechnician = command.TechnicianId.HasValue;
+
+            if (isDoctor == isTechnician)
+            {
+                return Result<Guid>.Failure(DomainError.Validation(
+                    "Appointment.InvalidPerformer",
+                    "Exactly one performer (a doctor or a technician) must be specified."));
+            }
+
             await using var transaction = await _context.BeginTransactionAsync(cancellationToken);
 
             try
             {
-                var (professionalExists, patientExists) = await _context.LockAnchorRowsAsync(
-                    command.ProfessionalId,
-                    command.PatientId,
-                    cancellationToken);
+                var (performerExists, patientExists) = isDoctor
+                    ? await _context.LockAnchorRowsAsync(command.ProfessionalId!.Value, command.PatientId, cancellationToken)
+                    : await _context.LockTechnicianAnchorRowsAsync(command.TechnicianId!.Value, command.PatientId, cancellationToken);
 
-                if (!professionalExists)
+                if (!performerExists)
                 {
                     return Result<Guid>.Failure(DomainError.NotFound(
-                        "Professional.NotFound",
-                        $"Professional '{command.ProfessionalId}' was not found."));
+                        isDoctor ? "Professional.NotFound" : "Technician.NotFound",
+                        isDoctor
+                            ? $"Professional '{command.ProfessionalId}' was not found."
+                            : $"Technician '{command.TechnicianId}' was not found."));
                 }
 
                 if (!patientExists)
@@ -77,48 +92,56 @@ public static class BookAppointment
                     }
                 }
 
-                var professionalSpecialtyIds = await _context.ProfessionalSpecialties
-                    .Where(ps => ps.ProfessionalId == command.ProfessionalId)
-                    .Select(ps => ps.SpecialtyId)
-                    .ToListAsync(cancellationToken);
+                var observations = string.IsNullOrWhiteSpace(command.Observations)
+                    ? null
+                    : command.Observations.Trim();
 
-                var durationOverride = await _context.ProfessionalSpecialties
-                    .Where(ps => ps.ProfessionalId == command.ProfessionalId && ps.SpecialtyId == command.SpecialtyId)
-                    .Select(ps => (int?)ps.DurationOverrideMinutes)
-                    .FirstOrDefaultAsync(cancellationToken);
-
-                var specialtyDefault = await _context.Specialties
-                    .Where(s => s.Id == command.SpecialtyId)
-                    .Select(s => (int?)s.DefaultDurationMinutes)
-                    .FirstOrDefaultAsync(cancellationToken);
-
-                if (specialtyDefault is null)
+                if (observations is { Length: > 100 })
                 {
-                    return Result<Guid>.Failure(DomainError.NotFound(
-                        "Specialty.NotFound",
-                        $"Specialty '{command.SpecialtyId}' was not found."));
+                    return Result<Guid>.Failure(DomainError.Validation(
+                        "Appointment.ObservationsTooLong",
+                        "Observations must be at most 100 characters."));
                 }
 
-                var durationMinutes = durationOverride ?? specialtyDefault.Value;
-
                 var agenda = await _context.Agendas
-                    .Include(a => a.Blocks)
                     .Include(a => a.Rules)
-                    .FirstOrDefaultAsync(a => a.ProfessionalId == command.ProfessionalId, cancellationToken);
+                    .FirstOrDefaultAsync(a => a.Id == command.AgendaId, cancellationToken);
 
-                var exceptions = agenda is null
-                    ? new List<AgendaException>()
-                    : await _context.AgendaExceptions
-                        .Where(e => e.AgendaId == agenda.Id && e.Date == requestDateOnly)
-                        .ToListAsync(cancellationToken);
+                if (agenda is null)
+                {
+                    return Result<Guid>.Failure(DomainError.NotFound(
+                        "Agenda.NotFound",
+                        $"Agenda '{command.AgendaId}' was not found."));
+                }
+
+                var performerBlocks = isDoctor
+                    ? await LoadProfessionalBlocksAsync(command.AgendaId, command.ProfessionalId!.Value, cancellationToken)
+                    : await LoadTechnicianBlocksAsync(command.AgendaId, command.TechnicianId!.Value, cancellationToken);
+
+                var professionalSpecialtyIds = isDoctor
+                    ? await _context.ProfessionalSpecialties
+                        .Where(ps => ps.ProfessionalId == command.ProfessionalId)
+                        .Select(ps => ps.SpecialtyId)
+                        .ToListAsync(cancellationToken)
+                    : new List<Guid>();
+
+                var durationResult = await ResolveDurationAsync(command, isDoctor, cancellationToken);
+                if (durationResult.IsFailure)
+                {
+                    return Result<Guid>.Failure(durationResult.Error);
+                }
+
+                var durationMinutes = durationResult.Value;
+
+                var exceptions = await _context.AgendaExceptions
+                    .Where(e => e.AgendaId == agenda.Id && e.Date == requestDateOnly)
+                    .ToListAsync(cancellationToken);
 
                 var dailyNormalCapacity = ComputeDailyNormalCapacity(
-                    agenda?.Blocks ?? new List<AvailabilityBlock>(),
+                    performerBlocks,
                     exceptions,
                     requestDateOnly,
                     durationMinutes);
-
-                var maxSobreturnosPerDay = agenda?.MaxSobreturnosPerDay ?? 0;
 
                 var dayStart = new DateTimeOffset(requestDate, TimeSpan.Zero);
                 var dayEnd = dayStart.AddDays(1);
@@ -129,15 +152,22 @@ public static class BookAppointment
 
                 var existingAppointments = await _context.Appointments
                     .Where(a =>
-                        (a.ProfessionalId == command.ProfessionalId || a.PatientId == command.PatientId) &&
+                        (a.ProfessionalId == command.ProfessionalId ||
+                         a.TechnicianId == command.TechnicianId ||
+                         a.ServiceId == command.ServiceId ||
+                         a.PatientId == command.PatientId) &&
                         a.StartDateTime >= scanStart &&
                         a.StartDateTime < dayEnd &&
-                        a.Status == AppointmentStatus.Confirmed)
+                        a.Status != AppointmentStatus.Cancelled &&
+                        a.Status != AppointmentStatus.Completed &&
+                        a.Status != AppointmentStatus.NoShow)
                     .ToListAsync(cancellationToken);
 
                 var existingForScheduler = existingAppointments
                     .Select(a => new ExistingAppointment(
                         a.ProfessionalId,
+                        a.TechnicianId,
+                        a.ServiceId,
                         a.PatientId,
                         a.StartDateTime,
                         a.StartDateTime.AddMinutes(a.DurationMinutes),
@@ -147,7 +177,9 @@ public static class BookAppointment
                 var schedulingRequest = new SchedulingRequest(
                     command.PatientId,
                     command.ProfessionalId,
+                    command.TechnicianId,
                     command.SpecialtyId,
+                    command.ServiceId,
                     start,
                     durationMinutes,
                     command.IsSobreturno,
@@ -158,7 +190,7 @@ public static class BookAppointment
                     professionalSpecialtyIds,
                     _timeProvider.GetUtcNow(),
                     dailyNormalCapacity,
-                    maxSobreturnosPerDay);
+                    agenda.MaxSobreturnosPerDay);
 
                 var scheduleResult = AppointmentScheduler.Schedule(schedulingRequest, scheduleContext);
                 if (scheduleResult.IsFailure)
@@ -166,143 +198,10 @@ public static class BookAppointment
                     return Result<Guid>.Failure(scheduleResult.Error);
                 }
 
-                var isAdmin = _currentUserService.Roles.Contains("Admin");
-
-                var requestTime = TimeOnly.FromDateTime(start.UtcDateTime);
-
-                // An insurer time block restricts that insurer's patients inside a window,
-                // regardless of whether the patient is first-time (mirrors FirstTimeTimeBlock
-                // but keyed by insurer).
-                if (command.InsurerId.HasValue)
+                var ruleResult = await CheckBookingRulesAsync(command, agenda, start, dayStart, dayEnd, cancellationToken);
+                if (ruleResult is not null)
                 {
-                    var blockedByInsurerTimeBlock = agenda?.Rules
-                        .Where(r =>
-                            r.RuleType == AgendaBookingRuleType.InsurerTimeBlock &&
-                            r.InsurerId == command.InsurerId.Value &&
-                            r.StartTime is not null &&
-                            r.EndTime is not null &&
-                            requestTime >= r.StartTime &&
-                            requestTime < r.EndTime)
-                        .Any() ?? false;
-
-                    if (blockedByInsurerTimeBlock)
-                    {
-                        var canOverride = command.OverrideBookingRules && isAdmin;
-                        if (!canOverride)
-                        {
-                            return Result<Guid>.Failure(DomainError.Conflict(
-                                "Appointment.InsurerTimeBlockNotAllowed",
-                                "Patients of this insurer cannot be booked in this time block."));
-                        }
-                    }
-                }
-
-                var insurerDailyCap = command.InsurerId.HasValue
-                    ? agenda?.Rules
-                        .Where(r =>
-                            r.RuleType == AgendaBookingRuleType.InsurerDailyCap &&
-                            r.InsurerId == command.InsurerId.Value)
-                        .Select(r => r.MaxPerDay)
-                        .DefaultIfEmpty()
-                        .Min()
-                    : null;
-
-                if (insurerDailyCap.HasValue)
-                {
-                    // The professional row is locked for the whole transaction. Counting here
-                    // keeps two simultaneous bookings from both consuming the last cap slot.
-                    var insurerAppointmentCount = await _context.Appointments.CountAsync(
-                        a =>
-                            a.ProfessionalId == command.ProfessionalId &&
-                            a.InsurerId == command.InsurerId.Value &&
-                            a.StartDateTime >= dayStart &&
-                            a.StartDateTime < dayEnd &&
-                            a.Status != AppointmentStatus.Cancelled,
-                        cancellationToken);
-
-                    var canOverride = command.OverrideBookingRules && isAdmin;
-                    if (insurerAppointmentCount >= insurerDailyCap.Value && !canOverride)
-                    {
-                        return Result<Guid>.Failure(DomainError.Conflict(
-                            "Appointment.InsurerDailyCapExceeded",
-                            $"The insurer daily cap of {insurerDailyCap.Value} for this professional and day has been reached."));
-                    }
-                }
-
-                // First-time rules apply only when the patient has no prior non-cancelled
-                // appointment with this professional before the requested day (S8).
-                var hasPriorAppointment = await _context.Appointments.AnyAsync(
-                    a =>
-                        a.PatientId == command.PatientId &&
-                        a.ProfessionalId == command.ProfessionalId &&
-                        a.StartDateTime < dayStart &&
-                        a.Status != AppointmentStatus.Cancelled,
-                    cancellationToken);
-
-                if (!hasPriorAppointment)
-                {
-                    var canOverride = command.OverrideBookingRules && isAdmin;
-
-                    var blockedByTimeBlock = agenda?.Rules
-                        .Where(r =>
-                            r.RuleType == AgendaBookingRuleType.FirstTimeTimeBlock &&
-                            r.StartTime is not null &&
-                            r.EndTime is not null &&
-                            requestTime >= r.StartTime &&
-                            requestTime < r.EndTime)
-                        .Any() ?? false;
-
-                    if (blockedByTimeBlock && !canOverride)
-                    {
-                        return Result<Guid>.Failure(DomainError.Conflict(
-                            "Appointment.FirstTimeTimeBlockNotAllowed",
-                            "First-time patients cannot be booked in this time block."));
-                    }
-
-                    var firstTimeDailyCap = agenda?.Rules
-                        .Where(r => r.RuleType == AgendaBookingRuleType.FirstTimeDailyCap)
-                        .Select(r => r.MaxPerDay)
-                        .DefaultIfEmpty()
-                        .Min();
-
-                    if (firstTimeDailyCap.HasValue && !canOverride)
-                    {
-                        // A first-time patient who already has a non-cancelled appointment
-                        // today is already counted in the day's distinct first-time patients;
-                        // booking them again adds no new distinct patient, so it must not be
-                        // blocked as if it exceeded the cap.
-                        var alreadyBookedToday = await _context.Appointments.AnyAsync(
-                            a =>
-                                a.PatientId == command.PatientId &&
-                                a.ProfessionalId == command.ProfessionalId &&
-                                a.StartDateTime >= dayStart &&
-                                a.StartDateTime < dayEnd &&
-                                a.Status != AppointmentStatus.Cancelled,
-                            cancellationToken);
-
-                        if (!alreadyBookedToday)
-                        {
-                            var firstTimeCount = await CountFirstTimePatientsAsync(
-                                command.ProfessionalId,
-                                dayStart,
-                                dayEnd,
-                                cancellationToken);
-
-                            if (firstTimeCount >= firstTimeDailyCap.Value)
-                            {
-                                return Result<Guid>.Failure(DomainError.Conflict(
-                                    "Appointment.FirstTimeDailyCapExceeded",
-                                    $"The first-time patient daily cap of {firstTimeDailyCap.Value} for this professional and day has been reached."));
-                            }
-                        }
-                    }
-                }
-
-                if (command.OverrideBookingRules && !isAdmin)
-                {
-                    return Result<Guid>.Failure(DomainError.Forbidden(
-                        "Appointment.BookingRuleOverrideNotAuthorized",
-                        "Only Admin users can override booking rules."));
+                    return Result<Guid>.Failure(ruleResult);
                 }
 
                 var now = _timeProvider.GetUtcNow();
@@ -311,7 +210,10 @@ public static class BookAppointment
                 var appointment = new Appointment(Guid.NewGuid())
                 {
                     PatientId = command.PatientId,
+                    AgendaId = command.AgendaId,
+                    ServiceId = command.ServiceId,
                     ProfessionalId = command.ProfessionalId,
+                    TechnicianId = command.TechnicianId,
                     SpecialtyId = command.SpecialtyId,
                     StartDateTime = start,
                     DurationMinutes = durationMinutes,
@@ -319,6 +221,7 @@ public static class BookAppointment
                     IsSobreturno = command.IsSobreturno,
                     IsLateCancellation = false,
                     InsurerId = command.InsurerId,
+                    Observations = observations,
                     CreatedAt = now,
                     CreatedBy = userId,
                     ModifiedAt = now,
@@ -338,15 +241,191 @@ public static class BookAppointment
             }
         }
 
+        private async Task<Result<int>> ResolveDurationAsync(Command command, bool isDoctor, CancellationToken cancellationToken)
+        {
+            if (command.ServiceId.HasValue)
+            {
+                var service = await _context.Services
+                    .FirstOrDefaultAsync(s => s.Id == command.ServiceId && s.AgendaId == command.AgendaId, cancellationToken);
+
+                if (service is null)
+                {
+                    return Result<int>.Failure(DomainError.NotFound(
+                        "Service.NotFound",
+                        $"Service '{command.ServiceId}' was not found."));
+                }
+
+                return Result<int>.Success(service.DefaultDurationMinutes);
+            }
+
+            if (!isDoctor)
+            {
+                return Result<int>.Failure(DomainError.Validation(
+                    "Appointment.ServiceRequiredForTechnician",
+                    "A technician performer requires a study service."));
+            }
+
+            if (!command.SpecialtyId.HasValue)
+            {
+                return Result<int>.Failure(DomainError.Validation(
+                    "Appointment.SpecialtyRequiredForDoctor",
+                    "A doctor performer requires a specialty."));
+            }
+
+            var durationOverride = await _context.ProfessionalSpecialties
+                .Where(ps => ps.ProfessionalId == command.ProfessionalId && ps.SpecialtyId == command.SpecialtyId)
+                .Select(ps => (int?)ps.DurationOverrideMinutes)
+                .FirstOrDefaultAsync(cancellationToken);
+
+            var specialtyDefault = await _context.Specialties
+                .Where(s => s.Id == command.SpecialtyId)
+                .Select(s => (int?)s.DefaultDurationMinutes)
+                .FirstOrDefaultAsync(cancellationToken);
+
+            if (specialtyDefault is null)
+            {
+                return Result<int>.Failure(DomainError.NotFound(
+                    "Specialty.NotFound",
+                    $"Specialty '{command.SpecialtyId}' was not found."));
+            }
+
+            return Result<int>.Success(durationOverride ?? specialtyDefault.Value);
+        }
+
+        private async Task<DomainError?> CheckBookingRulesAsync(
+            Command command,
+            Agenda agenda,
+            DateTimeOffset start,
+            DateTimeOffset dayStart,
+            DateTimeOffset dayEnd,
+            CancellationToken cancellationToken)
+        {
+            var isAdmin = _currentUserService.Roles.Contains("Admin");
+            var requestTime = TimeOnly.FromDateTime(start.UtcDateTime);
+
+            if (command.InsurerId.HasValue)
+            {
+                var blockedByInsurerTimeBlock = agenda.Rules
+                    .Where(r =>
+                        r.RuleType == AgendaBookingRuleType.InsurerTimeBlock &&
+                        r.InsurerId == command.InsurerId.Value &&
+                        r.StartTime is not null &&
+                        r.EndTime is not null &&
+                        requestTime >= r.StartTime &&
+                        requestTime < r.EndTime)
+                    .Any();
+
+                if (blockedByInsurerTimeBlock && !(command.OverrideBookingRules && isAdmin))
+                {
+                    return DomainError.Conflict(
+                        "Appointment.InsurerTimeBlockNotAllowed",
+                        "Patients of this insurer cannot be booked in this time block.");
+                }
+
+                var insurerDailyCap = agenda.Rules
+                    .Where(r => r.RuleType == AgendaBookingRuleType.InsurerDailyCap && r.InsurerId == command.InsurerId.Value)
+                    .Select(r => r.MaxPerDay)
+                    .DefaultIfEmpty()
+                    .Min();
+
+                if (insurerDailyCap > 0)
+                {
+                    var insurerAppointmentCount = await _context.Appointments.CountAsync(
+                        a =>
+                            a.AgendaId == command.AgendaId &&
+                            a.InsurerId == command.InsurerId.Value &&
+                            a.StartDateTime >= dayStart &&
+                            a.StartDateTime < dayEnd &&
+                            a.Status != AppointmentStatus.Cancelled,
+                        cancellationToken);
+
+                    if (insurerAppointmentCount >= insurerDailyCap && !(command.OverrideBookingRules && isAdmin))
+                    {
+                        return DomainError.Conflict(
+                            "Appointment.InsurerDailyCapExceeded",
+                            $"The insurer daily cap of {insurerDailyCap} for this agenda and day has been reached.");
+                    }
+                }
+            }
+
+            var hasPriorAppointment = await _context.Appointments.AnyAsync(
+                a =>
+                    a.PatientId == command.PatientId &&
+                    a.AgendaId == command.AgendaId &&
+                    a.StartDateTime < dayStart &&
+                    a.Status != AppointmentStatus.Cancelled,
+                cancellationToken);
+
+            if (!hasPriorAppointment)
+            {
+                var canOverride = command.OverrideBookingRules && isAdmin;
+
+                var blockedByTimeBlock = agenda.Rules
+                    .Where(r =>
+                        r.RuleType == AgendaBookingRuleType.FirstTimeTimeBlock &&
+                        r.StartTime is not null &&
+                        r.EndTime is not null &&
+                        requestTime >= r.StartTime &&
+                        requestTime < r.EndTime)
+                    .Any();
+
+                if (blockedByTimeBlock && !canOverride)
+                {
+                    return DomainError.Conflict(
+                        "Appointment.FirstTimeTimeBlockNotAllowed",
+                        "First-time patients cannot be booked in this time block.");
+                }
+
+                var firstTimeDailyCap = agenda.Rules
+                    .Where(r => r.RuleType == AgendaBookingRuleType.FirstTimeDailyCap)
+                    .Select(r => r.MaxPerDay)
+                    .DefaultIfEmpty()
+                    .Min();
+
+                if (firstTimeDailyCap > 0 && !canOverride)
+                {
+                    var alreadyBookedToday = await _context.Appointments.AnyAsync(
+                        a =>
+                            a.PatientId == command.PatientId &&
+                            a.AgendaId == command.AgendaId &&
+                            a.StartDateTime >= dayStart &&
+                            a.StartDateTime < dayEnd &&
+                            a.Status != AppointmentStatus.Cancelled,
+                        cancellationToken);
+
+                    if (!alreadyBookedToday)
+                    {
+                        var firstTimeCount = await CountFirstTimePatientsAsync(command.AgendaId, dayStart, dayEnd, cancellationToken);
+
+                        if (firstTimeCount >= firstTimeDailyCap)
+                        {
+                            return DomainError.Conflict(
+                                "Appointment.FirstTimeDailyCapExceeded",
+                                $"The first-time patient daily cap of {firstTimeDailyCap} for this agenda and day has been reached.");
+                        }
+                    }
+                }
+            }
+
+            if (command.OverrideBookingRules && !isAdmin)
+            {
+                return DomainError.Forbidden(
+                    "Appointment.BookingRuleOverrideNotAuthorized",
+                    "Only Admin users can override booking rules.");
+            }
+
+            return null;
+        }
+
         private async Task<int> CountFirstTimePatientsAsync(
-            Guid professionalId,
+            Guid agendaId,
             DateTimeOffset dayStart,
             DateTimeOffset dayEnd,
             CancellationToken cancellationToken)
         {
             var dayPatientIds = await _context.Appointments
                 .Where(a =>
-                    a.ProfessionalId == professionalId &&
+                    a.AgendaId == agendaId &&
                     a.StartDateTime >= dayStart &&
                     a.StartDateTime < dayEnd &&
                     a.Status != AppointmentStatus.Cancelled)
@@ -360,7 +439,7 @@ public static class BookAppointment
                 var hasPrior = await _context.Appointments.AnyAsync(
                     a =>
                         a.PatientId == patientId &&
-                        a.ProfessionalId == professionalId &&
+                        a.AgendaId == agendaId &&
                         a.StartDateTime < dayStart &&
                         a.Status != AppointmentStatus.Cancelled,
                     cancellationToken);
@@ -374,8 +453,32 @@ public static class BookAppointment
             return firstTimeCount;
         }
 
+        private async Task<List<Block>> LoadProfessionalBlocksAsync(
+            Guid agendaId,
+            Guid professionalId,
+            CancellationToken cancellationToken)
+        {
+            return await _context.AgendaProfessionals
+                .Where(m => m.AgendaId == agendaId && m.ProfessionalId == professionalId)
+                .SelectMany(m => m.Blocks)
+                .Select(b => new Block(b.DayOfWeek, b.Start, b.End))
+                .ToListAsync(cancellationToken);
+        }
+
+        private async Task<List<Block>> LoadTechnicianBlocksAsync(
+            Guid agendaId,
+            Guid technicianId,
+            CancellationToken cancellationToken)
+        {
+            return await _context.AgendaTechnicians
+                .Where(m => m.AgendaId == agendaId && m.TechnicianId == technicianId)
+                .SelectMany(m => m.Blocks)
+                .Select(b => new Block(b.DayOfWeek, b.Start, b.End))
+                .ToListAsync(cancellationToken);
+        }
+
         private static int ComputeDailyNormalCapacity(
-            IEnumerable<AvailabilityBlock> blocks,
+            IEnumerable<Block> blocks,
             IEnumerable<AgendaException> exceptions,
             DateOnly date,
             int durationMinutes)
@@ -436,9 +539,12 @@ public static class BookAppointment
             return availableWindows.Sum(w => (int)((w.End - w.Start).TotalMinutes / durationMinutes));
         }
 
+        private sealed record Block(DayOfWeek DayOfWeek, TimeOnly Start, TimeOnly End);
+
         private sealed record AvailabilityWindow(TimeOnly Start, TimeOnly End);
 
         private static TimeOnly Min(TimeOnly a, TimeOnly b) => a < b ? a : b;
+
         private static TimeOnly Max(TimeOnly a, TimeOnly b) => a > b ? a : b;
     }
 }

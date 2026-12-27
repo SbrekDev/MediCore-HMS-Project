@@ -15,34 +15,52 @@ import {
   Input,
   Select,
 } from '../../../components/ui';
-import { getProfessionals, getSpecialties } from '../../professionals/api';
-import { getAgenda } from '../../agenda/api';
+import { getSpecialties } from '../../professionals/api';
+import {
+  getAgendaAvailability,
+  getCatalogAgenda,
+  listAgendaPerformers,
+  listAgendaServices,
+  listAgendas,
+} from '../../agenda/api';
 import { searchPatients } from '../../patients/api';
 import { getInsurers } from '../../insurers/api';
 import {
   cancelAppointment,
   createAppointment,
-  getAvailability,
   listAppointments,
   rescheduleAppointment,
+  setAppointmentStatus,
 } from '../../booking/api';
 import { describeBookingError } from '../../booking/errors';
 import {
   pad,
-  toDayRangeStrings,
   toLocalInstantString,
 } from '../../booking/components/bookingSchema';
 import { MonthCalendar } from '../components/MonthCalendar';
+import { computeMonthDayStatuses } from '../components/dayStatus';
 import { DayAgenda, type Slot } from '../components/DayAgenda';
 import { PatientFileDialog } from '../../patients/components/PatientFileDialog';
 import { NewPatientDialog } from '../components/NewPatientDialog';
 import { useSession } from '../../../auth/session';
 import type { SpecialtyDto, ProfessionalDto } from '../../professionals/types';
+import type {
+  AgendaPerformerProfessionalDto,
+  AgendaPerformerTechnicianDto,
+} from '../../agenda/types';
 import type { PatientDto } from '../../patients/types';
 import type { AppointmentListItemDto } from '../../booking/types';
 
 function toDateString(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+function isSameDay(a: Date, b: Date): boolean {
+  return (
+    a.getFullYear() === b.getFullYear() &&
+    a.getMonth() === b.getMonth() &&
+    a.getDate() === b.getDate()
+  );
 }
 
 function calculateAge(birthDate: string): number {
@@ -91,14 +109,19 @@ export function SchedulingPage(): ReactElement {
   const queryClient = useQueryClient();
   const session = useSession();
   const isAdmin = session?.roles.includes('Admin') ?? false;
-  const [selectedSpecialtyId, setSelectedSpecialtyId] = useState('');
+
+  const [selectedAgendaId, setSelectedAgendaId] = useState('');
+  const [selectedServiceId, setSelectedServiceId] = useState('');
   const [selectedProfessionalId, setSelectedProfessionalId] = useState('');
+  const [selectedTechnicianId, setSelectedTechnicianId] = useState('');
+  const [selectedSpecialtyId, setSelectedSpecialtyId] = useState('');
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   const [proSearch, setProSearch] = useState('');
   const [patientQuery, setPatientQuery] = useState('');
   const deferredPatientQuery = useDeferredValue(patientQuery);
   const [selectedPatient, setSelectedPatient] = useState<PatientDto | null>(null);
   const [selectedInsurerId, setSelectedInsurerId] = useState('');
+  const [observations, setObservations] = useState('');
   const [selectedSlot, setSelectedSlot] = useState<Slot | null>(null);
   const [isSobreturno, setIsSobreturno] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
@@ -114,18 +137,14 @@ export function SchedulingPage(): ReactElement {
 
   const dateString = useMemo(() => toDateString(selectedDate), [selectedDate]);
 
-  const { data: specialties = [], isLoading: isLoadingSpecialties } = useQuery<
-    SpecialtyDto[]
-  >({
-    queryKey: ['specialties'],
-    queryFn: getSpecialties,
+  const { data: agendas = [], isLoading: isLoadingAgendas } = useQuery({
+    queryKey: ['agendas'],
+    queryFn: listAgendas,
   });
 
-  const { data: professionals = [], isLoading: isLoadingProfessionals } = useQuery<
-    ProfessionalDto[]
-  >({
-    queryKey: ['professionals'],
-    queryFn: getProfessionals,
+  const { data: specialties = [] } = useQuery<SpecialtyDto[]>({
+    queryKey: ['specialties'],
+    queryFn: getSpecialties,
   });
 
   const { data: insurers = [] } = useQuery({
@@ -134,14 +153,29 @@ export function SchedulingPage(): ReactElement {
   });
 
   const {
-    data: agenda,
+    data: agendaDetail,
     isLoading: isLoadingAgenda,
     isError: isAgendaError,
     error: agendaError,
   } = useQuery({
-    queryKey: ['agenda', selectedProfessionalId],
-    queryFn: () => getAgenda(selectedProfessionalId),
-    enabled: selectedProfessionalId !== '',
+    queryKey: ['agenda', selectedAgendaId],
+    queryFn: () => getCatalogAgenda(selectedAgendaId),
+    enabled: selectedAgendaId !== '',
+  });
+
+  const { data: services = [] } = useQuery({
+    queryKey: ['agenda-services', selectedAgendaId],
+    queryFn: () => listAgendaServices(selectedAgendaId),
+    enabled: selectedAgendaId !== '',
+  });
+
+  const {
+    data: performers,
+    isLoading: isLoadingPerformers,
+  } = useQuery({
+    queryKey: ['agenda-performers', selectedAgendaId],
+    queryFn: () => listAgendaPerformers(selectedAgendaId),
+    enabled: selectedAgendaId !== '',
   });
 
   const {
@@ -150,28 +184,45 @@ export function SchedulingPage(): ReactElement {
     isError: isAvailabilityError,
     error: availabilityError,
   } = useQuery({
-    queryKey: ['availability', selectedProfessionalId, dateString],
-    queryFn: () => getAvailability(selectedProfessionalId, dateString),
-    enabled: selectedProfessionalId !== '',
+    queryKey: ['agenda-availability', selectedAgendaId, dateString, selectedProfessionalId, selectedTechnicianId],
+    queryFn: () =>
+      getAgendaAvailability(
+        selectedAgendaId,
+        dateString,
+        selectedProfessionalId === '' ? undefined : selectedProfessionalId,
+        selectedTechnicianId === '' ? undefined : selectedTechnicianId
+      ),
+    enabled: selectedAgendaId !== '' && (selectedProfessionalId !== '' || selectedTechnicianId !== ''),
   });
 
+  const monthKey = useMemo(
+    () => `${selectedDate.getFullYear()}-${String(selectedDate.getMonth() + 1).padStart(2, '0')}`,
+    [selectedDate]
+  );
+
   const {
-    data: appointments = [],
+    data: monthAppointments = [],
     isLoading: isLoadingAppointments,
     isError: isAppointmentsError,
     error: appointmentsError,
   } = useQuery({
-    queryKey: ['appointments', dateString, selectedProfessionalId],
+    queryKey: ['month-appointments', monthKey, selectedAgendaId],
     queryFn: () => {
-      const range = toDayRangeStrings(dateString);
+      const from = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1);
+      const to = new Date(selectedDate.getFullYear(), selectedDate.getMonth() + 1, 1);
       return listAppointments({
-        from: range.from,
-        to: range.to,
-        professionalId: selectedProfessionalId,
+        from: toLocalInstantString(from),
+        to: toLocalInstantString(to),
+        agendaId: selectedAgendaId,
       });
     },
-    enabled: selectedProfessionalId !== '',
+    enabled: selectedAgendaId !== '',
   });
+
+  const appointments = useMemo(
+    () => monthAppointments.filter((appt) => isSameDay(new Date(appt.start), selectedDate)),
+    [monthAppointments, selectedDate]
+  );
 
   const {
     data: patientsResult = [],
@@ -184,39 +235,117 @@ export function SchedulingPage(): ReactElement {
     enabled: deferredPatientQuery.length > 0,
   });
 
+  const selectedAgenda = useMemo(
+    () => agendas.find((a) => a.id === selectedAgendaId),
+    [agendas, selectedAgendaId]
+  );
+
+  const selectedService = useMemo(
+    () => services.find((s) => s.id === selectedServiceId),
+    [services, selectedServiceId]
+  );
+
+  const selectedProfessional = useMemo(
+    () =>
+      performers?.professionals.find((p) => p.id === selectedProfessionalId),
+    [performers, selectedProfessionalId]
+  );
+
+  const selectedTechnician = useMemo(
+    () => performers?.technicians.find((t) => t.id === selectedTechnicianId),
+    [performers, selectedTechnicianId]
+  );
+
+  const selectedPerformerBlocks = useMemo(() => {
+    if (selectedProfessionalId !== '') return selectedProfessional?.blocks ?? [];
+    if (selectedTechnicianId !== '') return selectedTechnician?.blocks ?? [];
+    return [];
+  }, [selectedProfessionalId, selectedTechnicianId, selectedProfessional, selectedTechnician]);
+
   const selectedSpecialty = useMemo(
     () => specialties.find((s) => s.id === selectedSpecialtyId),
     [specialties, selectedSpecialtyId]
   );
 
-  const selectedProfessional = useMemo(
-    () => professionals.find((p) => p.id === selectedProfessionalId),
-    [professionals, selectedProfessionalId]
-  );
+  const selectedProfessionalSpecialties = useMemo(() => {
+    if (!selectedProfessional) return [];
+    const byId = new Map(specialties.map((s) => [s.id, s]));
+    return selectedProfessional.specialties.map((s) => {
+      const global = byId.get(s.id);
+      return {
+        id: s.id,
+        code: s.code,
+        name: s.name,
+        isPrimary: s.isPrimary,
+        defaultDurationMinutes: global?.defaultDurationMinutes ?? 30,
+      };
+    });
+  }, [selectedProfessional, specialties]);
 
-  // The booking contract carries no duration: the server derives it from the specialty, so the
-  // grid must project exactly that length instead of offering a field that would be ignored.
-  const durationMinutes = selectedSpecialty?.defaultDurationMinutes ?? 30;
+  // The booking contract carries no duration: the server derives it from the study service or the
+  // doctor's specialty, so the grid must project that same length instead of a field it ignores.
+  const durationMinutes =
+    selectedService?.defaultDurationMinutes ??
+    selectedSpecialty?.defaultDurationMinutes ??
+    30;
+
+  const dayStatuses = useMemo(() => {
+    if (!agendaDetail) return {};
+    return computeMonthDayStatuses({
+      year: selectedDate.getFullYear(),
+      month: selectedDate.getMonth(),
+      blocks: selectedPerformerBlocks,
+      exceptions: agendaDetail.exceptions,
+      appointments: monthAppointments,
+      durationMinutes,
+    });
+  }, [agendaDetail, monthAppointments, selectedDate, durationMinutes, selectedPerformerBlocks]);
 
   const filteredProfessionals = useMemo(() => {
+    if (!performers) return [];
     const query = proSearch.trim().toLowerCase();
-    if (query === '') return professionals;
-    return professionals.filter((p) => {
+    return performers.professionals.filter((p) => {
+      const serviceMatches =
+        !selectedServiceId ||
+        p.serviceIds.length === 0 ||
+        p.serviceIds.includes(selectedServiceId);
+      if (!serviceMatches) return false;
+      if (query === '') return true;
       const name = `${p.firstName} ${p.lastName}`.toLowerCase();
+      const specialtyMatch = p.specialties.some((s) =>
+        s.name.toLowerCase().includes(query)
+      );
       return (
-        name.includes(query) || p.nationalLicenseMN.toLowerCase().includes(query)
+        name.includes(query) ||
+        p.nationalLicenseMN.toLowerCase().includes(query) ||
+        specialtyMatch
       );
     });
-  }, [professionals, proSearch]);
+  }, [performers, selectedServiceId, proSearch]);
+
+  const filteredTechnicians = useMemo(() => {
+    if (!performers || !selectedServiceId) return [];
+    const query = proSearch.trim().toLowerCase();
+    return performers.technicians.filter((t) => {
+      const serviceMatches = t.services.some((s) => s.id === selectedServiceId);
+      if (!serviceMatches) return false;
+      if (query === '') return true;
+      const name = `${t.firstName} ${t.lastName}`.toLowerCase();
+      return (
+        name.includes(query) ||
+        (t.registrationNumber ?? '').toLowerCase().includes(query)
+      );
+    });
+  }, [performers, selectedServiceId, proSearch]);
 
   const upcomingExceptions = useMemo(() => {
-    if (!agenda) return [];
+    if (!agendaDetail) return [];
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-    return agenda.exceptions
+    return agendaDetail.exceptions
       .filter((exc) => new Date(exc.date) >= today)
       .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
-  }, [agenda]);
+  }, [agendaDetail]);
 
   const book = useMutation({
     mutationFn: createAppointment,
@@ -225,11 +354,12 @@ export function SchedulingPage(): ReactElement {
       setBookingWarning(null);
       setSuccessMessage(null);
       setSelectedSlot(null);
+      setObservations('');
       queryClient.invalidateQueries({
-        queryKey: ['appointments', dateString, selectedProfessionalId],
+        queryKey: ['month-appointments', monthKey, selectedAgendaId],
       });
       queryClient.invalidateQueries({
-        queryKey: ['availability', selectedProfessionalId, dateString],
+        queryKey: ['agenda-availability', selectedAgendaId, dateString],
       });
     },
     onError: (error) => {
@@ -270,10 +400,10 @@ export function SchedulingPage(): ReactElement {
           : 'Appointment cancelled.'
       );
       queryClient.invalidateQueries({
-        queryKey: ['appointments', dateString, selectedProfessionalId],
+        queryKey: ['month-appointments', monthKey, selectedAgendaId],
       });
       queryClient.invalidateQueries({
-        queryKey: ['availability', selectedProfessionalId, dateString],
+        queryKey: ['agenda-availability', selectedAgendaId, dateString],
       });
     },
     onError: (error) => {
@@ -296,10 +426,10 @@ export function SchedulingPage(): ReactElement {
       setMovingAppointment(null);
       setSelectedSlot(null);
       queryClient.invalidateQueries({
-        queryKey: ['appointments', dateString, selectedProfessionalId],
+        queryKey: ['month-appointments', monthKey, selectedAgendaId],
       });
       queryClient.invalidateQueries({
-        queryKey: ['availability', selectedProfessionalId, dateString],
+        queryKey: ['agenda-availability', selectedAgendaId, dateString],
       });
     },
     onError: (error) => {
@@ -316,11 +446,41 @@ export function SchedulingPage(): ReactElement {
     },
   });
 
+  const setStatus = useMutation({
+    mutationFn: ({ id, status }: { id: string; status: string }) =>
+      setAppointmentStatus(id, status),
+    onSuccess: () => {
+      setServerError(null);
+      setSuccessMessage('Appointment status updated.');
+      queryClient.invalidateQueries({
+        queryKey: ['month-appointments', monthKey, selectedAgendaId],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ['agenda-availability', selectedAgendaId, dateString],
+      });
+    },
+    onError: (error) => {
+      setSuccessMessage(null);
+      setServerError(
+        describeBookingError(
+          error,
+          errorMessage(error, 'Unable to update the appointment status.')
+        )
+      );
+    },
+  });
+
+  const isDoctorPerformer = selectedProfessionalId !== '';
+  const isTechnicianPerformer = selectedTechnicianId !== '';
+  const performerValid =
+    (isDoctorPerformer && selectedSpecialtyId !== '') ||
+    (isTechnicianPerformer && selectedServiceId !== '');
+
   const canBook =
+    selectedAgendaId !== '' &&
     selectedPatient !== null &&
     selectedSlot !== null &&
-    selectedSpecialtyId !== '' &&
-    selectedProfessionalId !== '';
+    performerValid;
 
   const isRescheduling = movingAppointment !== null;
 
@@ -330,23 +490,65 @@ export function SchedulingPage(): ReactElement {
         ? 'Select a new time slot'
         : 'Ready to move';
     }
-    if (selectedProfessionalId === '') return 'Select a professional';
-    if (selectedSpecialtyId === '') return 'Select a specialty';
+    if (selectedAgendaId === '') return 'Select an agenda';
+    if (!performerValid) {
+      if (isDoctorPerformer && selectedSpecialtyId === '') return 'Select a specialty';
+      if (isTechnicianPerformer && selectedServiceId === '') return 'Select a study';
+      return 'Select a professional or technician';
+    }
     if (selectedPatient === null) return 'Select a patient';
     if (selectedSlot === null) return 'Select a time slot';
     return 'Ready to book';
   }, [
     isRescheduling,
+    selectedAgendaId,
+    performerValid,
+    isDoctorPerformer,
+    isTechnicianPerformer,
+    selectedSpecialtyId,
+    selectedServiceId,
     selectedPatient,
     selectedSlot,
-    selectedSpecialtyId,
-    selectedProfessionalId,
   ]);
+
+  function handleSelectAgenda(id: string): void {
+    setSelectedAgendaId(id);
+    setSelectedServiceId('');
+    setSelectedProfessionalId('');
+    setSelectedTechnicianId('');
+    setSelectedSpecialtyId('');
+    setSelectedSlot(null);
+    setMovingAppointment(null);
+  }
+
+  function handleSelectService(id: string): void {
+    setSelectedServiceId(id);
+    setSelectedProfessionalId('');
+    setSelectedTechnicianId('');
+    setSelectedSpecialtyId('');
+    setSelectedSlot(null);
+    setMovingAppointment(null);
+  }
 
   function handleSelectProfessional(id: string): void {
     setSelectedProfessionalId((current) => {
       const next = current === id ? '' : id;
       if (next !== current) {
+        setSelectedTechnicianId('');
+        setSelectedSpecialtyId('');
+        setSelectedSlot(null);
+        setMovingAppointment(null);
+      }
+      return next;
+    });
+  }
+
+  function handleSelectTechnician(id: string): void {
+    setSelectedTechnicianId((current) => {
+      const next = current === id ? '' : id;
+      if (next !== current) {
+        setSelectedProfessionalId('');
+        setSelectedSpecialtyId('');
         setSelectedSlot(null);
         setMovingAppointment(null);
       }
@@ -366,19 +568,27 @@ export function SchedulingPage(): ReactElement {
     setPatientQuery('');
   }
 
+  function buildBookingRequest(overrideBookingRules: boolean) {
+    return {
+      patientId: selectedPatient!.id,
+      agendaId: selectedAgendaId,
+      serviceId: selectedServiceId === '' ? null : selectedServiceId,
+      professionalId: selectedProfessionalId === '' ? null : selectedProfessionalId,
+      technicianId: selectedTechnicianId === '' ? null : selectedTechnicianId,
+      specialtyId: isDoctorPerformer ? selectedSpecialtyId : null,
+      start: toLocalInstantString(selectedSlot!.start),
+      isSobreturno,
+      insurerId: selectedInsurerId === '' ? null : selectedInsurerId,
+      overrideBookingRules,
+      observations: observations.trim() === '' ? null : observations.trim(),
+    };
+  }
+
   function handleBook(): void {
     if (!canBook || !selectedSlot || !selectedPatient) return;
     setServerError(null);
     setBookingWarning(null);
-    book.mutate({
-      patientId: selectedPatient.id,
-      professionalId: selectedProfessionalId,
-      specialtyId: selectedSpecialtyId,
-      start: toLocalInstantString(selectedSlot.start),
-      isSobreturno,
-      insurerId: selectedInsurerId === '' ? null : selectedInsurerId,
-      overrideBookingRules: false,
-    });
+    book.mutate(buildBookingRequest(false));
   }
 
   function handleBookWithOverride(): void {
@@ -386,15 +596,7 @@ export function SchedulingPage(): ReactElement {
     setServerError(null);
     setBookingWarning(null);
     if (!selectedSlot || !selectedPatient) return;
-    book.mutate({
-      patientId: selectedPatient.id,
-      professionalId: selectedProfessionalId,
-      specialtyId: selectedSpecialtyId,
-      start: toLocalInstantString(selectedSlot.start),
-      isSobreturno,
-      insurerId: selectedInsurerId === '' ? null : selectedInsurerId,
-      overrideBookingRules: true,
-    });
+    book.mutate(buildBookingRequest(true));
   }
 
   function handleCancelAppointment(id: string): void {
@@ -421,8 +623,12 @@ export function SchedulingPage(): ReactElement {
     setSelectedSlot(null);
   }
 
+  const showsServices = services.length > 0;
+  const performersEmpty =
+    filteredProfessionals.length === 0 && filteredTechnicians.length === 0;
+
   return (
-    <div data-testid="scheduling-page" className="flex h-full flex-col gap-4">
+    <div data-testid="scheduling-page" className="flex h-[calc(100vh_-_7.5rem)] flex-col gap-4">
       {serverError && <Alert>{serverError}</Alert>}
       {bookingWarning && (
         <Alert>
@@ -442,137 +648,180 @@ export function SchedulingPage(): ReactElement {
       )}
       {successMessage && <Alert tone="info">{successMessage}</Alert>}
 
-      <div className="grid min-h-0 flex-1 grid-cols-[390px_1fr] gap-4">
+      <div className="grid min-h-0 flex-1 grid-cols-[390px_1fr] grid-rows-1 gap-4">
         {/* Left panel: context and availability */}
-        <Card className="flex flex-col overflow-hidden">
-          {/* Specialty */}
+        <Card className="flex min-h-0 flex-col overflow-hidden">
+          {/* Agenda */}
           <div className="border-b border-line px-4 py-3.5">
             <Field
-              label="Specialty"
-              htmlFor="scheduling-specialty"
-              hint="The duration comes from the specialty and is fixed for this booking."
+              label="Agenda"
+              htmlFor="scheduling-agenda"
+              hint="The turnera to book into: consultations, pre-surgical, studies, etc."
             >
               <Select
-                id="scheduling-specialty"
-                value={selectedSpecialtyId}
-                disabled={isLoadingSpecialties}
-                onChange={(event) => {
-                  setSelectedSpecialtyId(event.target.value);
-                }}
+                id="scheduling-agenda"
+                value={selectedAgendaId}
+                disabled={isLoadingAgendas}
+                onChange={(event) => handleSelectAgenda(event.target.value)}
               >
-                <option value="">Select a specialty</option>
-                {specialties.map((specialty) => (
-                  <option key={specialty.id} value={specialty.id}>
-                    {specialty.name} — {specialty.code} ·{' '}
-                    {specialty.defaultDurationMinutes} min default
+                <option value="">Select an agenda</option>
+                {agendas.map((agenda) => (
+                  <option key={agenda.id} value={agenda.id}>
+                    {agenda.name}
+                    {agenda.serviceCount > 0
+                      ? ` · ${agenda.serviceCount} studies`
+                      : ''}
                   </option>
                 ))}
               </Select>
             </Field>
-            {isLoadingSpecialties && (
-              <p className="mt-2 text-[13px] text-muted-2">Loading specialties…</p>
+            {isLoadingAgendas && (
+              <p className="mt-2 text-[13px] text-muted-2">Loading agendas…</p>
             )}
           </div>
 
-          {/* Professionals */}
+          {/* Study (only when the agenda offers study services) */}
+          {showsServices && (
+            <div className="border-b border-line px-4 py-3.5">
+              <Field
+                label="Study"
+                htmlFor="scheduling-service"
+                hint="Optional — pick a study to narrow to the staff who perform it."
+              >
+                <Select
+                  id="scheduling-service"
+                  value={selectedServiceId}
+                  onChange={(event) => handleSelectService(event.target.value)}
+                >
+                  <option value="">No specific study</option>
+                  {services.map((service) => (
+                    <option key={service.id} value={service.id}>
+                      {service.name} · {service.defaultDurationMinutes} min
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            </div>
+          )}
+
+          {/* Performers */}
           <div className="flex min-h-0 flex-1 flex-col border-b border-line px-4 py-3.5">
             <div className="mb-2 flex items-center justify-between">
               <span className="text-xs font-semibold uppercase tracking-wide text-muted">
-                Professionals
+                Performers
               </span>
               <span className="text-[11px] text-muted-2">
-                {filteredProfessionals.length}
+                {filteredProfessionals.length + filteredTechnicians.length}
               </span>
             </div>
             <Field
               label="Search"
               htmlFor="scheduling-pro-search"
-              hint="Search by name or national licence on the loaded list."
+              hint="Search by name, licence or specialty."
             >
               <Input
                 id="scheduling-pro-search"
                 type="search"
                 value={proSearch}
                 onChange={(event) => setProSearch(event.target.value)}
-                placeholder="Name, surname or licence"
+                placeholder="Name, surname, licence or specialty"
               />
             </Field>
 
-            {isLoadingProfessionals && (
-              <p className="mt-3 text-[13px] text-muted-2">Loading professionals…</p>
+            {isLoadingPerformers && (
+              <p className="mt-3 text-[13px] text-muted-2">Loading performers…</p>
             )}
 
             <div className="mt-2 flex-1 overflow-auto">
-              {filteredProfessionals.map((professional) => {
-                const pressed = selectedProfessionalId === professional.id;
-                const provincial = professional.provincialLicenses[0];
-                return (
-                  <button
-                    key={professional.id}
-                    type="button"
-                    aria-pressed={pressed}
-                    onClick={() => handleSelectProfessional(professional.id)}
-                    className={`grid w-full grid-cols-[1fr_auto] gap-x-2 gap-y-0.5 border-b border-line px-3 py-2 text-left transition-colors last:border-b-0 ${
-                      pressed
-                        ? 'bg-brand-wash shadow-[inset_3px_0_0_var(--color-brand)]'
-                        : 'hover:bg-canvas'
-                    }`}
-                  >
-                    <span className="text-[13px] font-semibold text-text">
-                      {professional.lastName.toUpperCase()},{' '}
-                      {professional.firstName}
-                    </span>
-                    <span className="text-right font-mono text-[11px] text-muted">
-                      MN {professional.nationalLicenseMN}
-                    </span>
-                    {provincial && (
-                      <span className="col-span-2 text-[11px] text-muted">
-                        {provincial.number} · {provincial.province}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
+              {filteredProfessionals.map((professional) => (
+                <PerformerDoctorRow
+                  key={professional.id}
+                  professional={professional}
+                  pressed={selectedProfessionalId === professional.id}
+                  onClick={() => handleSelectProfessional(professional.id)}
+                />
+              ))}
 
-              {filteredProfessionals.length === 0 &&
-                !isLoadingProfessionals &&
-                (proSearch ? (
-                  <p className="py-5 text-center text-[13px] text-muted-2">
-                    No professionals match &ldquo;{proSearch}&rdquo;.
-                  </p>
-                ) : (
-                  <p className="py-5 text-center text-[13px] text-muted-2">
-                    No professionals available.
-                  </p>
-                ))}
+              {filteredTechnicians.length > 0 && (
+                <div className="border-t border-dashed border-line pt-1.5">
+                  <span className="px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-muted-2">
+                    Technicians
+                  </span>
+                  {filteredTechnicians.map((technician) => (
+                    <PerformerTechnicianRow
+                      key={technician.id}
+                      technician={technician}
+                      pressed={selectedTechnicianId === technician.id}
+                      onClick={() => handleSelectTechnician(technician.id)}
+                    />
+                  ))}
+                </div>
+              )}
+
+              {performersEmpty && !isLoadingPerformers && (
+                <p className="py-5 text-center text-[13px] text-muted-2">
+                  {showsServices && !selectedServiceId
+                    ? 'Select a study to see the staff who perform it.'
+                    : proSearch
+                      ? `No performers match "${proSearch}".`
+                      : 'No performers in this agenda.'}
+                </p>
+              )}
             </div>
           </div>
 
-          {/* Calendar */}
+          {/* Specialty (doctor performer only) */}
+          {isDoctorPerformer && (
+            <div className="border-b border-line px-4 py-3.5">
+              <Field
+                label="Specialty"
+                htmlFor="scheduling-specialty"
+                hint="Required for a doctor; the duration comes from it."
+              >
+                <Select
+                  id="scheduling-specialty"
+                  value={selectedSpecialtyId}
+                  onChange={(event) => setSelectedSpecialtyId(event.target.value)}
+                >
+                  <option value="">Select a specialty</option>
+                  {selectedProfessionalSpecialties.map((specialty) => (
+                    <option key={specialty.id} value={specialty.id}>
+                      {specialty.name} — {specialty.code} ·{' '}
+                      {specialty.defaultDurationMinutes} min default
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            </div>
+          )}
+
+          {/* Calendar, agenda notes and exceptions — one scrollable region */}
+          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
           <div className="border-b border-line px-4 py-3.5">
-            {selectedProfessionalId === '' ? (
+            {selectedAgendaId === '' ? (
               <p className="text-[13px] text-muted">
-                Select a professional to see the calendar.
+                Select an agenda to see the calendar.
               </p>
             ) : isLoadingAgenda ? (
               <p className="text-[13px] text-muted-2">Loading calendar…</p>
-            ) : agenda ? (
+            ) : agendaDetail ? (
               <MonthCalendar
                 selectedDate={selectedDate}
                 onSelectDate={handleSelectDate}
-                exceptions={agenda.exceptions}
+                dayStatuses={dayStatuses}
+                bookingWindowDays={35}
               />
             ) : null}
           </div>
 
-          {/* Observaciones: the professional's own instructions for whoever books */}
-          {availability?.bookingNotes && (
+          {/* Observaciones: the agenda's own instructions for whoever books */}
+          {agendaDetail?.bookingNotes && (
             <div className="border-b border-line px-4 py-3.5">
               <h3 className="mb-1.5 text-[12px] font-semibold uppercase tracking-wide text-muted">
                 Observaciones
               </h3>
               <p className="whitespace-pre-wrap text-[13px] text-text">
-                {availability.bookingNotes}
+                {agendaDetail.bookingNotes}
               </p>
             </div>
           )}
@@ -587,7 +836,7 @@ export function SchedulingPage(): ReactElement {
                 )}
               </Alert>
             )}
-            {agenda && (
+            {agendaDetail && (
               <>
                 <div className="mb-2 flex items-center justify-between">
                   <span className="text-xs font-semibold uppercase tracking-wide text-muted">
@@ -625,16 +874,17 @@ export function SchedulingPage(): ReactElement {
                   <p className="text-[13px] text-muted-2">No upcoming exceptions.</p>
                 )}
                 <p className="mt-2 border-t border-dashed border-line pt-2 text-[11px] text-muted">
-                  Max sobreturnos per day:{" "}
-                  <b>{agenda.maxSobreturnosPerDay}</b>
+                  Max sobreturnos per day:{' '}
+                  <b>{agendaDetail.maxSobreturnosPerDay}</b>
                 </p>
               </>
             )}
           </div>
+          </div>
         </Card>
 
         {/* Right panel: patient and day agenda */}
-        <Card className="flex flex-col overflow-hidden">
+        <Card className="flex min-h-0 flex-col overflow-hidden">
           {/* Patient */}
           <div className="border-b border-line bg-gradient-to-b from-canvas to-card px-4 py-3.5">
             <Field
@@ -739,7 +989,7 @@ export function SchedulingPage(): ReactElement {
             )}
 
             {selectedPatient && (
-              <div className="mt-3">
+              <div className="mt-3 grid grid-cols-[2fr_3fr] gap-3">
                 <Field
                   label="Coverage"
                   htmlFor="scheduling-coverage"
@@ -757,6 +1007,19 @@ export function SchedulingPage(): ReactElement {
                       </option>
                     ))}
                   </Select>
+                </Field>
+                <Field
+                  label="Observations"
+                  htmlFor="scheduling-observations"
+                  hint="Optional note for the performer."
+                >
+                  <Input
+                    id="scheduling-observations"
+                    value={observations}
+                    maxLength={100}
+                    onChange={(event) => setObservations(event.target.value)}
+                    placeholder="e.g. needs a wheelchair"
+                  />
                 </Field>
               </div>
             )}
@@ -781,7 +1044,7 @@ export function SchedulingPage(): ReactElement {
               </Alert>
             )}
             <DayAgenda
-              professional={selectedProfessional}
+              agendaName={selectedAgenda?.name}
               selectedDate={selectedDate}
               availability={availability}
               appointments={appointments}
@@ -792,6 +1055,7 @@ export function SchedulingPage(): ReactElement {
               movingAppointmentId={movingAppointment?.id}
               onCancelAppointment={handleCancelAppointment}
               onRescheduleAppointment={handleStartReschedule}
+              onSelectStatus={(id, status) => setStatus.mutate({ id, status })}
               isCancelPending={cancel.isPending}
               isReschedulePending={reschedule.isPending}
             />
@@ -829,9 +1093,11 @@ export function SchedulingPage(): ReactElement {
             ) : (
               <>
                 <span className="text-[12px] text-muted">
-                  {selectedSpecialty
-                    ? `${durationMinutes} min · ${selectedSpecialty.name} default`
-                    : 'Duration comes from the specialty'}
+                  {selectedService
+                    ? `${durationMinutes} min · ${selectedService.name}`
+                    : selectedSpecialty
+                      ? `${durationMinutes} min · ${selectedSpecialty.name} default`
+                      : 'Duration comes from the study or specialty'}
                 </span>
 
                 <Checkbox
@@ -858,10 +1124,106 @@ export function SchedulingPage(): ReactElement {
       />
       <PatientFileDialog
         patientId={selectedPatient?.id ?? ''}
-        professionals={professionals}
+        professionals={professionalsForDialog()}
         open={patientFileDialogOpen}
         onClose={() => setPatientFileDialogOpen(false)}
       />
     </div>
+  );
+
+  function professionalsForDialog(): ProfessionalDto[] {
+    // The patient file dialog lists professionals for its history context; the performers
+    // of the selected agenda carry the same identifiers and are enough here.
+    return (performers?.professionals ?? []).map((p) => ({
+      id: p.id,
+      firstName: p.firstName,
+      lastName: p.lastName,
+      nationalLicenseMN: p.nationalLicenseMN,
+      provincialLicenses: [],
+      specialties: p.specialties.map((s) => ({
+        id: s.id,
+        code: s.code,
+        name: s.name,
+        isPrimary: s.isPrimary,
+      })),
+    }));
+  }
+}
+
+function PerformerDoctorRow({
+  professional,
+  pressed,
+  onClick,
+}: {
+  professional: AgendaPerformerProfessionalDto;
+  pressed: boolean;
+  onClick: () => void;
+}): ReactElement {
+  return (
+    <button
+      type="button"
+      aria-pressed={pressed}
+      onClick={onClick}
+      className={`grid w-full grid-cols-[1fr_auto] gap-x-2 gap-y-0.5 border-b border-line px-3 py-2 text-left transition-colors last:border-b-0 ${
+        pressed
+          ? 'bg-brand-wash shadow-[inset_3px_0_0_var(--color-brand)]'
+          : 'hover:bg-canvas'
+      }`}
+    >
+      <span className="text-[13px] font-semibold text-text">
+        {professional.lastName.toUpperCase()}, {professional.firstName}
+      </span>
+      <span className="text-right font-mono text-[11px] text-muted">
+        MN {professional.nationalLicenseMN}
+      </span>
+      {professional.specialties.length > 0 && (
+        <span className="col-span-2 flex flex-wrap gap-1">
+          {professional.specialties.map((specialty) => (
+            <Badge key={specialty.id} tone="neutral">
+              {specialty.name}
+            </Badge>
+          ))}
+        </span>
+      )}
+    </button>
+  );
+}
+
+function PerformerTechnicianRow({
+  technician,
+  pressed,
+  onClick,
+}: {
+  technician: AgendaPerformerTechnicianDto;
+  pressed: boolean;
+  onClick: () => void;
+}): ReactElement {
+  return (
+    <button
+      type="button"
+      aria-pressed={pressed}
+      onClick={onClick}
+      className={`grid w-full grid-cols-[1fr_auto] gap-x-2 gap-y-0.5 border-b border-line px-3 py-2 text-left transition-colors last:border-b-0 ${
+        pressed
+          ? 'bg-brand-wash shadow-[inset_3px_0_0_var(--color-brand)]'
+          : 'hover:bg-canvas'
+      }`}
+    >
+      <span className="text-[13px] font-semibold text-text">
+        {technician.lastName.toUpperCase()}, {technician.firstName}
+      </span>
+      <span className="text-right font-mono text-[11px] text-muted">
+        {technician.registrationNumber ?? 'Técnico'}
+      </span>
+      {technician.services.length > 0 && (
+        <span className="col-span-2 flex flex-wrap gap-1">
+          {technician.services.map((service) => (
+            <Badge key={service.id} tone="brand">
+              {service.name}
+            </Badge>
+          ))}
+        </span>
+      )}
+    </button>
   );
 }

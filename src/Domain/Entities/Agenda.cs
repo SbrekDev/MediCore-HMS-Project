@@ -12,7 +12,10 @@ public class Agenda : AuditableEntity<Guid>
     {
     }
 
-    public Guid ProfessionalId { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public string? Description { get; set; }
+    public bool IsActive { get; set; } = true;
+
     public int MaxSobreturnosPerDay { get; set; } = 0;
 
     /// <summary>
@@ -21,9 +24,13 @@ public class Agenda : AuditableEntity<Guid>
     /// </summary>
     public string? BookingNotes { get; set; }
 
-    public ICollection<AvailabilityBlock> Blocks { get; set; } = new List<AvailabilityBlock>();
-
     public ICollection<AgendaBookingRule> Rules { get; set; } = new List<AgendaBookingRule>();
+
+    public ICollection<Service> Services { get; set; } = new List<Service>();
+
+    public ICollection<AgendaProfessional> ProfessionalMemberships { get; set; } = new List<AgendaProfessional>();
+
+    public ICollection<AgendaTechnician> TechnicianMemberships { get; set; } = new List<AgendaTechnician>();
 
     public bool CanAddSobreturno(int currentSobreturnosCount)
     {

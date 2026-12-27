@@ -20,12 +20,16 @@ public static class AppointmentEndpoints
             var result = await handler.HandleAsync(
                 new BookAppointment.Command(
                     request.PatientId,
+                    request.AgendaId,
+                    request.ServiceId,
                     request.ProfessionalId,
+                    request.TechnicianId,
                     request.SpecialtyId,
                     request.Start,
                     request.IsSobreturno,
                     request.InsurerId,
-                    request.OverrideBookingRules),
+                    request.OverrideBookingRules,
+                    request.Observations),
                 cancellationToken);
 
             return result.IsSuccess
@@ -38,6 +42,7 @@ public static class AppointmentEndpoints
             [FromQuery] string? to,
             [FromQuery] Guid? professionalId,
             [FromQuery] Guid? patientId,
+            [FromQuery] Guid? agendaId,
             [FromQuery] string? status,
             ListAppointments.Handler handler,
             CancellationToken cancellationToken) =>
@@ -76,7 +81,7 @@ public static class AppointmentEndpoints
             }
 
             var result = await handler.HandleAsync(
-                new ListAppointments.Query(rangeStart, rangeEnd, professionalId, patientId, parsedStatus),
+                new ListAppointments.Query(rangeStart, rangeEnd, professionalId, patientId, parsedStatus, agendaId),
                 cancellationToken);
 
             return result.IsSuccess
@@ -140,6 +145,30 @@ public static class AppointmentEndpoints
                 : MapErrorResult(result.Error.Code, result.Error.Message);
         });
 
+        group.MapPost("/{id:guid}/status", [Authorize(Policy = AuthorizationPolicies.ClinicalStaff)] async (
+            Guid id,
+            SetAppointmentStatusRequest request,
+            SetAppointmentStatus.Handler handler,
+            CancellationToken cancellationToken) =>
+        {
+            if (!Enum.TryParse<AppointmentStatus>(request.Status, true, out var parsedStatus))
+            {
+                return Results.BadRequest(new
+                {
+                    code = "Appointment.InvalidStatus",
+                    message = $"Status '{request.Status}' is not valid."
+                });
+            }
+
+            var result = await handler.HandleAsync(
+                new SetAppointmentStatus.Command(id, parsedStatus),
+                cancellationToken);
+
+            return result.IsSuccess
+                ? Results.Ok(new { id = result.Value, status = parsedStatus.ToString() })
+                : MapErrorResult(result.Error.Code, result.Error.Message);
+        });
+
         return app;
     }
 
@@ -196,6 +225,7 @@ public static class AppointmentEndpoints
             "Appointment.ProfessionalOverlap" => Results.Conflict(new { code, message }),
             "Appointment.PatientOverlap" => Results.Conflict(new { code, message }),
             "Appointment.InvalidState" => Results.Conflict(new { code, message }),
+            "Appointment.NotYetDue" => Results.Conflict(new { code, message }),
             "Appointment.InsurerDailyCapExceeded" => Results.Conflict(new { code, message }),
             "Appointment.FirstTimeDailyCapExceeded" => Results.Conflict(new { code, message }),
             "Appointment.FirstTimeTimeBlockNotAllowed" => Results.Conflict(new { code, message }),
@@ -216,11 +246,17 @@ public static class AppointmentEndpoints
 
 public sealed record CreateAppointmentRequest(
     Guid PatientId,
-    Guid ProfessionalId,
-    Guid SpecialtyId,
+    Guid AgendaId,
+    Guid? ServiceId,
+    Guid? ProfessionalId,
+    Guid? TechnicianId,
+    Guid? SpecialtyId,
     DateTimeOffset Start,
     bool IsSobreturno = false,
     Guid? InsurerId = null,
-    bool OverrideBookingRules = false);
+    bool OverrideBookingRules = false,
+    string? Observations = null);
 
 public sealed record RescheduleAppointmentRequest(DateTimeOffset Start);
+
+public sealed record SetAppointmentStatusRequest(string Status);

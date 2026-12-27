@@ -7,8 +7,7 @@ import { SchedulingPage } from '../features/scheduling/pages/SchedulingPage';
 import { renderWithProviders, createTestQueryClient } from './renderWithProviders';
 import type { PatientDto } from '../features/patients/types';
 import type { ProfessionalDto, SpecialtyDto } from '../features/professionals/types';
-import type { AppointmentListItemDto, AvailabilityResponse } from '../features/booking/types';
-import type { AgendaDto } from '../features/agenda/types';
+import type { AppointmentListItemDto } from '../features/booking/types';
 
 const professional: ProfessionalDto = {
   id: 'prof-1',
@@ -62,31 +61,6 @@ const specialtyCardio: SpecialtyDto = {
   isActive: true,
 };
 
-function todayLocalString(): string {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-}
-
-function agendaFixture(): AgendaDto {
-  return {
-    professionalId: professional.id,
-    maxSobreturnosPerDay: 2,
-    blocks: [],
-    exceptions: [],
-    bookingNotes: null,
-  };
-}
-
-function availabilityFixture(): AvailabilityResponse {
-  return {
-    professionalId: professional.id,
-    date: todayLocalString(),
-    windows: [{ start: '08:00:00', end: '12:00:00' }],
-    maxSobreturnosPerDay: 2,
-    bookingNotes: null,
-  };
-}
-
 function mockGetForBoard(
   overrides: {
     patients?: PatientDto[];
@@ -113,12 +87,6 @@ function mockGetForBoard(
         return Promise.resolve({ data: matched });
       }
       return Promise.resolve({ data: patients });
-    }
-    if (url === `/professionals/${professional.id}/agenda`) {
-      return Promise.resolve({ data: agendaFixture() });
-    }
-    if (url === `/professionals/${professional.id}/availability`) {
-      return Promise.resolve({ data: availabilityFixture() });
     }
     if (url === '/appointments') {
       return Promise.resolve({ data: appointments });

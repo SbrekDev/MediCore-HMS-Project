@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using FluentAssertions;
 using MediCore.Api.IntegrationTests.Infrastructure;
+using MediCore.Domain.Entities;
 using MediCore.Infrastructure.Identity;
 using MediCore.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
@@ -144,6 +145,19 @@ public class DemoDataSeederGuardTests : IntegrationTestBase
         heldSpecialtyIds.Should().NotBeEmpty();
         heldSpecialtyIds.Should().NotContain(DentistrySpecialtyId);
 
+        var agendaId = Guid.NewGuid();
+        context.Agendas.Add(new Agenda(agendaId)
+        {
+            Name = "Guard probe",
+            IsActive = true,
+            MaxSobreturnosPerDay = 0,
+            CreatedAt = DateTimeOffset.UtcNow,
+            CreatedBy = Guid.Empty,
+            ModifiedAt = DateTimeOffset.UtcNow,
+            ModifiedBy = Guid.Empty
+        });
+        await context.SaveChangesAsync();
+
         using var client = Factory.CreateClient();
         var login = await client.PostAsJsonAsync(
             "/api/auth/login",
@@ -182,6 +196,7 @@ public class DemoDataSeederGuardTests : IntegrationTestBase
         var rejected = await client.PostAsJsonAsync("/api/appointments", new
         {
             patientId,
+            agendaId,
             professionalId,
             specialtyId = DentistrySpecialtyId,
             start,
@@ -194,6 +209,7 @@ public class DemoDataSeederGuardTests : IntegrationTestBase
         var accepted = await client.PostAsJsonAsync("/api/appointments", new
         {
             patientId,
+            agendaId,
             professionalId,
             specialtyId = heldSpecialtyIds[0],
             start,

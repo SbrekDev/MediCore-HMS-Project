@@ -11,7 +11,7 @@ type Role = 'Admin' | 'Receptionist' | 'Professional';
 
 /** Everything each account is allowed to open, guards included. */
 const OPENABLE: Record<Role, string[]> = {
-  Admin: ['/', '/today', '/patients', '/booking', '/agenda', '/professionals', '/my-appointments'],
+  Admin: ['/', '/today', '/patients', '/booking', '/agenda-catalog', '/technicians', '/professionals', '/my-appointments'],
   Receptionist: ['/', '/today', '/patients', '/booking', '/my-appointments'],
   Professional: ['/', '/today', '/my-appointments'],
 };
@@ -76,13 +76,13 @@ describe('role landing matrix', () => {
     async (_label, role, claim) => {
       const user = userEvent.setup();
       signIn(role, claim);
-      renderAt('/agenda');
+      renderAt('/agenda-catalog');
       const hrefs = [...new Set(navHrefs())];
       cleanup();
 
       for (const href of hrefs) {
         signIn(role, claim);
-        const router = renderAt('/agenda');
+        const router = renderAt('/agenda-catalog');
         const link = within(nav())
           .queryAllByRole('link')
           .find((a) => (a.getAttribute('href') ?? '') === href);
@@ -102,7 +102,7 @@ describe('role landing matrix', () => {
       'Admin',
       'Admin',
       undefined,
-      ['Today', 'Patients', 'Scheduling', 'Agenda', 'Professionals'],
+      ['Today', 'Patients', 'Scheduling', 'Agenda catalog', 'Technicians', 'Professionals'],
     ],
     ['Receptionist', 'Receptionist', undefined, ['Today', 'Patients', 'Scheduling']],
     [
@@ -116,7 +116,7 @@ describe('role landing matrix', () => {
     '%s sees exactly its own items and no navigation group heading',
     (_label, role, claim, expected) => {
       signIn(role, claim);
-      renderAt('/agenda');
+      renderAt('/agenda-catalog');
 
       const labels = within(nav())
         .queryAllByRole('link')

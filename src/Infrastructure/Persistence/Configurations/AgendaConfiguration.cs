@@ -12,11 +12,16 @@ public class AgendaConfiguration : IEntityTypeConfiguration<Agenda>
 
         builder.HasKey(a => a.Id);
 
-        builder.Property(a => a.ProfessionalId)
-            .IsRequired();
+        builder.Property(a => a.Name)
+            .IsRequired()
+            .HasMaxLength(120);
 
-        builder.HasIndex(a => a.ProfessionalId)
-            .IsUnique();
+        builder.Property(a => a.Description)
+            .HasMaxLength(500);
+
+        builder.Property(a => a.IsActive)
+            .IsRequired()
+            .HasDefaultValue(true);
 
         builder.Property(a => a.MaxSobreturnosPerDay)
             .IsRequired()
@@ -24,11 +29,6 @@ public class AgendaConfiguration : IEntityTypeConfiguration<Agenda>
 
         builder.Property(a => a.BookingNotes)
             .HasMaxLength(1000);
-
-        builder.HasMany(a => a.Blocks)
-            .WithOne()
-            .HasForeignKey(b => b.AgendaId)
-            .OnDelete(DeleteBehavior.Cascade);
 
         builder.HasMany(a => a.Rules)
             .WithOne()

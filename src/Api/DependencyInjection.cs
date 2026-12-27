@@ -8,6 +8,7 @@ using MediCore.Application.Insurers;
 using MediCore.Application.Patients;
 using MediCore.Application.Professionals;
 using MediCore.Application.Specialties;
+using MediCore.Application.Technicians;
 
 namespace MediCore.Api;
 
@@ -28,20 +29,39 @@ public static class DependencyInjection
         services.AddScoped<ListProfessionals.Handler>();
         services.AddScoped<GetProfessional.Handler>();
         services.AddScoped<UpdateProfessional.Handler>();
+        services.AddScoped<CreateTechnician.Handler>();
+        services.AddScoped<ListTechnicians.Handler>();
+        services.AddScoped<UpdateTechnician.Handler>();
         services.AddScoped<ListSpecialties.Handler>();
         services.AddScoped<ToggleSpecialtyActive.Handler>();
         services.AddScoped<ListInsurers.Handler>();
-        services.AddScoped<UpdateAgenda.Handler>();
-        services.AddScoped<CreateAgendaException.Handler>();
-        services.AddScoped<DeleteAgendaException.Handler>();
-        services.AddScoped<GetAvailability.Handler>();
-        services.AddScoped<GetAgenda.Handler>();
+        services.AddScoped<CreateAgenda.Handler>();
+        services.AddScoped<ListAgendas.Handler>();
+        services.AddScoped<GetCatalogAgenda.Handler>();
+        services.AddScoped<GetAgendaAvailability.Handler>();
+        services.AddScoped<ListAgendaPerformers.Handler>();
+        services.AddScoped<UpdateCatalogAgenda.Handler>();
+        services.AddScoped<DeleteAgenda.Handler>();
+        services.AddScoped<CreateService.Handler>();
+        services.AddScoped<ListServices.Handler>();
+        services.AddScoped<UpdateService.Handler>();
+        services.AddScoped<DeleteService.Handler>();
+        services.AddScoped<AssignAgendaProfessional.Handler>();
+        services.AddScoped<AssignAgendaTechnician.Handler>();
+        services.AddScoped<RemoveAgendaProfessional.Handler>();
+        services.AddScoped<RemoveAgendaTechnician.Handler>();
+        services.AddScoped<UpdateCatalogAgendaAvailability.Handler>();
+        services.AddScoped<UpdateAgendaProfessionalBlocks.Handler>();
+        services.AddScoped<UpdateAgendaTechnicianBlocks.Handler>();
+        services.AddScoped<CreateCatalogAgendaException.Handler>();
+        services.AddScoped<DeleteCatalogAgendaException.Handler>();
         services.AddScoped<BookAppointment.Handler>();
         services.AddScoped<RescheduleAppointment.Handler>();
         services.AddScoped<ListAppointments.Handler>();
         services.AddScoped<CancelAppointment.Handler>();
         services.AddScoped<CompleteAppointment.Handler>();
         services.AddScoped<MarkNoShow.Handler>();
+        services.AddScoped<SetAppointmentStatus.Handler>();
         services.AddScoped<GetDashboardSummary.Handler>();
         return services;
     }
@@ -56,13 +76,14 @@ public static class DependencyInjection
     public static IEndpointRouteBuilder MapApiEndpoints(this IEndpointRouteBuilder app)
     {
         app.MapAuthEndpoints();
-        app.MapAgendaEndpoints();
+        app.MapAgendaCatalogEndpoints();
         app.MapAppointmentEndpoints();
         app.MapDashboardEndpoints();
         app.MapInsurerEndpoints();
         app.MapPatientEndpoints();
         app.MapProfessionalEndpoints();
         app.MapSpecialtyEndpoints();
+        app.MapTechnicianEndpoints();
         return app;
     }
 }

@@ -42,11 +42,11 @@ public static class CancelAppointment
                     $"Appointment '{command.AppointmentId}' was not found."));
             }
 
-            if (appointment.Status != AppointmentStatus.Confirmed)
+            if (appointment.Status.IsTerminal())
             {
                 return Result<CancelResult>.Failure(DomainError.Conflict(
                     "Appointment.InvalidState",
-                    $"Only a Confirmed appointment can be cancelled (current status: {appointment.Status})."));
+                    $"A {appointment.Status} appointment can no longer be cancelled."));
             }
 
             var now = _timeProvider.GetUtcNow();

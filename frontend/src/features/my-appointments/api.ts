@@ -1,4 +1,4 @@
-import { listAppointments, completeAppointment, noShowAppointment } from '../booking/api';
+import { listAppointments, completeAppointment, noShowAppointment, setAppointmentStatus } from '../booking/api';
 import type { MyAppointmentListItemDto } from './types';
 
 export async function listMyAppointments(params: {
@@ -8,4 +8,4 @@ export async function listMyAppointments(params: {
   return listAppointments(params);
 }
 
-export { completeAppointment, noShowAppointment };
+export { completeAppointment, noShowAppointment, setAppointmentStatus };

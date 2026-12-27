@@ -56,11 +56,11 @@ public static class MarkNoShow
                         "Only the professional who owns the appointment can mark it as no-show."));
                 }
 
-                if (appointment.Status != AppointmentStatus.Confirmed)
+                if (appointment.Status.IsTerminal())
                 {
                     return Result<Guid>.Failure(DomainError.Conflict(
                         "Appointment.InvalidState",
-                        $"Only a Confirmed appointment can be marked as no-show (current status: {appointment.Status})."));
+                        $"A {appointment.Status} appointment can no longer be marked as no-show."));
                 }
 
                 var patientExists = await _context.Patients

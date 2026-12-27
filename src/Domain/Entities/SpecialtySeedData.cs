@@ -13,6 +13,8 @@ public static class SpecialtySeedData
         new Specialty(Guid.Parse("77777777-7777-7777-7777-777777777777")) { Code = "NEUROLOGY", Name = "Neurología", DefaultDurationMinutes = 30, IsActive = true },
         new Specialty(Guid.Parse("88888888-8888-8888-8888-888888888888")) { Code = "OPHTHALMOLOGY", Name = "Oftalmología", DefaultDurationMinutes = 30, IsActive = true },
         new Specialty(Guid.Parse("99999999-9999-9999-9999-999999999999")) { Code = "PSYCHOLOGY", Name = "Psicología", DefaultDurationMinutes = 30, IsActive = true },
-        new Specialty(Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")) { Code = "DENTISTRY", Name = "Odontología", DefaultDurationMinutes = 30, IsActive = true }
+        new Specialty(Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")) { Code = "DENTISTRY", Name = "Odontología", DefaultDurationMinutes = 30, IsActive = true },
+        new Specialty(Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb")) { Code = "RADIOLOGY", Name = "Radiología", DefaultDurationMinutes = 30, IsActive = true },
+        new Specialty(Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc")) { Code = "ULTRASOUND", Name = "Ecografía", DefaultDurationMinutes = 30, IsActive = true }
     ];
 }

@@ -36,7 +36,7 @@ public static class RescheduleAppointment
             var identity = await _context.Appointments
                 .AsNoTracking()
                 .Where(a => a.Id == command.AppointmentId)
-                .Select(a => new { a.ProfessionalId, a.PatientId })
+                .Select(a => new { a.ProfessionalId, a.TechnicianId, a.PatientId })
                 .FirstOrDefaultAsync(cancellationToken);
 
             if (identity is null)
@@ -50,7 +50,15 @@ public static class RescheduleAppointment
 
             try
             {
-                await _context.LockAnchorRowsAsync(identity.ProfessionalId, identity.PatientId, cancellationToken);
+                var isDoctor = identity.ProfessionalId.HasValue;
+                if (isDoctor)
+                {
+                    await _context.LockAnchorRowsAsync(identity.ProfessionalId!.Value, identity.PatientId, cancellationToken);
+                }
+                else
+                {
+                    await _context.LockTechnicianAnchorRowsAsync(identity.TechnicianId!.Value, identity.PatientId, cancellationToken);
+                }
 
                 var appointment = await _context.Appointments
                     .FirstOrDefaultAsync(a => a.Id == command.AppointmentId, cancellationToken);
@@ -62,17 +70,19 @@ public static class RescheduleAppointment
                         $"Appointment '{command.AppointmentId}' was not found."));
                 }
 
-                if (appointment.Status != AppointmentStatus.Confirmed)
+                if (appointment.Status.IsTerminal())
                 {
                     return Result<Guid>.Failure(DomainError.Conflict(
                         "Appointment.InvalidState",
-                        $"Only a Confirmed appointment can be rescheduled (current status: {appointment.Status})."));
+                        $"A {appointment.Status} appointment can no longer be rescheduled."));
                 }
 
-                var professionalSpecialtyIds = await _context.ProfessionalSpecialties
-                    .Where(ps => ps.ProfessionalId == appointment.ProfessionalId)
-                    .Select(ps => ps.SpecialtyId)
-                    .ToListAsync(cancellationToken);
+                var professionalSpecialtyIds = appointment.ProfessionalId.HasValue
+                    ? await _context.ProfessionalSpecialties
+                        .Where(ps => ps.ProfessionalId == appointment.ProfessionalId)
+                        .Select(ps => ps.SpecialtyId)
+                        .ToListAsync(cancellationToken)
+                    : new List<Guid>();
 
                 var dayStart = new DateTimeOffset(requestDate, TimeSpan.Zero);
                 var dayEnd = dayStart.AddDays(1);
@@ -84,12 +94,19 @@ public static class RescheduleAppointment
                 var existingAppointments = await _context.Appointments
                     .Where(a =>
                         a.Id != appointment.Id &&
-                        (a.ProfessionalId == appointment.ProfessionalId || a.PatientId == appointment.PatientId) &&
+                        (a.ProfessionalId == appointment.ProfessionalId ||
+                         a.TechnicianId == appointment.TechnicianId ||
+                         a.ServiceId == appointment.ServiceId ||
+                         a.PatientId == appointment.PatientId) &&
                         a.StartDateTime >= scanStart &&
                         a.StartDateTime < dayEnd &&
-                        a.Status == AppointmentStatus.Confirmed)
+                        a.Status != AppointmentStatus.Cancelled &&
+                        a.Status != AppointmentStatus.Completed &&
+                        a.Status != AppointmentStatus.NoShow)
                     .Select(a => new ExistingAppointment(
                         a.ProfessionalId,
+                        a.TechnicianId,
+                        a.ServiceId,
                         a.PatientId,
                         a.StartDateTime,
                         a.StartDateTime.AddMinutes(a.DurationMinutes),
@@ -99,7 +116,9 @@ public static class RescheduleAppointment
                 var schedulingRequest = new SchedulingRequest(
                     appointment.PatientId,
                     appointment.ProfessionalId,
+                    appointment.TechnicianId,
                     appointment.SpecialtyId,
+                    appointment.ServiceId,
                     start,
                     appointment.DurationMinutes,
                     IsSobreturno: false,

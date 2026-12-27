@@ -168,20 +168,19 @@ public class DashboardEndpointTests : IntegrationTestBase
 
         var agenda = new Agenda(Guid.NewGuid())
         {
-            ProfessionalId = professionalWithTemplate.Id,
-            MaxSobreturnosPerDay = 2,
-            Blocks = new List<AvailabilityBlock>
-            {
-                new AvailabilityBlock
-                {
-                    Id = Guid.NewGuid(),
-                    DayOfWeek = DayOfWeek.Monday,
-                    Start = new TimeOnly(8, 0),
-                    End = new TimeOnly(12, 0)
-                }
-            }
+            MaxSobreturnosPerDay = 2
         };
         dbContext.Agendas.Add(agenda);
+        dbContext.AgendaProfessionals.Add(new AgendaProfessional(Guid.NewGuid())
+        {
+            AgendaId = agenda.Id,
+            ProfessionalId = professionalWithTemplate.Id,
+            ServiceId = null,
+            CreatedAt = from,
+            CreatedBy = Guid.Empty,
+            ModifiedAt = from,
+            ModifiedBy = Guid.Empty
+        });
 
         var patientInRange = new Patient(Guid.NewGuid())
         {
@@ -225,6 +224,7 @@ public class DashboardEndpointTests : IntegrationTestBase
             new Appointment(Guid.NewGuid())
             {
                 PatientId = patientInRange.Id,
+                AgendaId = agenda.Id,
                 ProfessionalId = professionalWithTemplate.Id,
                 SpecialtyId = specialtyId,
                 StartDateTime = from.AddHours(8),
@@ -239,6 +239,7 @@ public class DashboardEndpointTests : IntegrationTestBase
             new Appointment(Guid.NewGuid())
             {
                 PatientId = patientAlsoInRange.Id,
+                AgendaId = agenda.Id,
                 ProfessionalId = professionalWithTemplate.Id,
                 SpecialtyId = specialtyId,
                 StartDateTime = from.AddHours(9),
@@ -253,6 +254,7 @@ public class DashboardEndpointTests : IntegrationTestBase
             new Appointment(Guid.NewGuid())
             {
                 PatientId = patientOutsideRange.Id,
+                AgendaId = agenda.Id,
                 ProfessionalId = professionalWithTemplate.Id,
                 SpecialtyId = specialtyId,
                 StartDateTime = from.AddHours(10),
@@ -267,6 +269,7 @@ public class DashboardEndpointTests : IntegrationTestBase
             new Appointment(Guid.NewGuid())
             {
                 PatientId = patientInRange.Id,
+                AgendaId = agenda.Id,
                 ProfessionalId = professionalWithoutTemplate.Id,
                 SpecialtyId = specialtyId,
                 StartDateTime = from.AddHours(11),

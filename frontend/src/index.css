@@ -30,6 +30,10 @@
   --color-danger-wash: #fdeceb;
   --color-neutral: #5a6b68;
   --color-neutral-wash: #eceff0;
+  --color-holiday: #7c3aed;
+  --color-holiday-wash: #f5f3ff;
+  --color-past: #60a5fa;
+  --color-past-wash: #eff6ff;
 
   --radius-card: 14px;
   --radius-control: 9px;
