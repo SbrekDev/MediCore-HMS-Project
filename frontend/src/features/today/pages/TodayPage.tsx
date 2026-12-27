@@ -98,7 +98,7 @@ export function TodayPage() {
           type="date"
           value={date}
           onChange={(event) => setDate(event.target.value)}
-          className="rounded-control border border-line bg-white px-3 py-2 text-sm text-text focus:outline-none focus:ring-2 focus:ring-brand/45"
+          className="rounded-control border border-line bg-card px-3 py-2 text-sm text-text focus:outline-none focus:ring-2 focus:ring-brand/45"
         />
       </div>
 

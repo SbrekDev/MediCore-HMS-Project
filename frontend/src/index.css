@@ -75,6 +75,7 @@ input:focus-visible {
 /* Dark theme: override the semantic tokens. Utilities (bg-canvas, text-text, …) read
    var(--color-*) at use time, so toggling `html.dark` re-themes the whole app. */
 html.dark {
+  color-scheme: dark;
   --color-ink: #d3e2de;
   --color-sidebar: #141a18;
   --color-sidebar-hover: #1f2825;

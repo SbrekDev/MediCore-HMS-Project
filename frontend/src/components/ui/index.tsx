@@ -17,9 +17,9 @@ import {
 
 const BUTTON_VARIANTS = {
   primary: 'bg-brand text-white hover:bg-brand-ink border border-brand',
-  secondary: 'bg-white text-text border border-line-strong hover:bg-canvas',
+  secondary: 'bg-card text-text border border-line-strong hover:bg-canvas',
   ghost: 'bg-transparent text-muted border border-transparent hover:bg-canvas',
-  danger: 'bg-white text-danger border border-danger/40 hover:bg-danger-wash',
+  danger: 'bg-card text-danger border border-danger/40 hover:bg-danger-wash',
 } as const;
 
 const BUTTON_SIZES = {
@@ -49,7 +49,7 @@ export function Button({
 }
 
 const FIELD_BASE =
-  'w-full rounded-control border border-line-strong bg-white px-3 py-2 text-sm text-text placeholder:text-muted-2 focus:outline-none focus:ring-2 focus:ring-brand/45 disabled:bg-canvas';
+  'w-full rounded-control border border-line-strong bg-card px-3 py-2 text-sm text-text placeholder:text-muted-2 focus:outline-none focus:ring-2 focus:ring-brand/45 disabled:bg-canvas';
 
 export function Input({ className = '', ...rest }: InputHTMLAttributes<HTMLInputElement>) {
   return <input className={`${FIELD_BASE} ${className}`} {...rest} />;
