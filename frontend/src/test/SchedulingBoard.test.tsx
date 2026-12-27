@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { apiClient } from '../api/axios';
 import { SchedulingPage } from '../features/scheduling/pages/SchedulingPage';
@@ -422,6 +422,38 @@ describe('SchedulingBoard', () => {
     await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
     const [, body] = post.mock.calls[0];
     expect(body).toMatchObject({ observations: 'patient mentioned a wheelchair' });
+  });
+
+  it('shows Particular in the insurer column when a booking has no insurer', async () => {
+    mockGetApis({ appointments: [appointmentFixture()] });
+    renderWithProviders(<SchedulingPage />);
+    const user = userEvent.setup();
+
+    await selectAgenda(user);
+    await selectProfessional(user);
+
+    expect(await screen.findByText('Particular')).toBeInTheDocument();
+  });
+
+  it('frees the slot of a cancelled appointment so it can be re-booked', async () => {
+    mockGetApis({
+      appointments: [
+        appointmentFixture({
+          id: 'appt-cancelled',
+          patientName: 'Paciente Cancelado',
+          status: 'Cancelled',
+        }),
+      ],
+    });
+    renderWithProviders(<SchedulingPage />);
+    const user = userEvent.setup();
+
+    await selectAgenda(user);
+    await selectProfessional(user);
+
+    expect(screen.queryByText('Paciente Cancelado')).not.toBeInTheDocument();
+    // 08:00–12:00 at 30 minutes is 8 free slots; the cancelled turn must not block any.
+    expect(screen.getAllByRole('button', { name: 'Schedule' }).length).toBe(8);
   });
 
   it('books a technician study under the selected agenda and service without a specialty', async () => {
@@ -880,7 +912,7 @@ describe('SchedulingBoard', () => {
     expect(post).toHaveBeenCalledTimes(2);
   });
 
-  it('offers neither cancel nor reschedule on a cancelled row', async () => {
+  it('hides a cancelled appointment instead of leaving a blocked row', async () => {
     mockGetApis({
       appointments: [
         appointmentFixture({ status: 'Confirmed' }),
@@ -895,15 +927,9 @@ describe('SchedulingBoard', () => {
     const user = userEvent.setup();
 
     await selectAgenda(user);
-
     await selectProfessional(user);
-    const cancelledRow = screen.getByText('Maria Garcia').closest('tr');
-    expect(cancelledRow).toBeInTheDocument();
-    expect(
-      within(cancelledRow!).queryByRole('button', { name: 'Cancel' })
-    ).not.toBeInTheDocument();
-    expect(
-      within(cancelledRow!).queryByRole('button', { name: 'Reschedule' })
-    ).not.toBeInTheDocument();
+
+    // A cancelled turn frees its slot instead of rendering a blocked row.
+    expect(screen.queryByText('Maria Garcia')).not.toBeInTheDocument();
   });
 });

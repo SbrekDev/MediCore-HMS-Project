@@ -93,6 +93,11 @@ export function DayAgenda({
   const rows = useMemo(() => {
     if (!availability) return [];
 
+    // A cancelled turn no longer occupies its slot: it is freed for a new booking.
+    const activeAppointments = appointments.filter(
+      (appt) => appt.status !== 'Cancelled'
+    );
+
     const slots: Slot[] = [];
 
     for (const window of availability.windows) {
@@ -113,7 +118,7 @@ export function DayAgenda({
     const matchedAppointments = new Set<string>();
 
     for (const slot of slots) {
-      const appointment = appointments.find((appt) => {
+      const appointment = activeAppointments.find((appt) => {
         const apptStart = new Date(appt.start);
         return sameDay(apptStart, dayStart) && apptStart >= slot.start && apptStart < slot.end;
       });
@@ -123,7 +128,7 @@ export function DayAgenda({
       }
     }
 
-    const outside = appointments
+    const outside = activeAppointments
       .filter((appt) => {
         const apptStart = new Date(appt.start);
         return sameDay(apptStart, dayStart) && !matchedAppointments.has(appt.id);
@@ -246,9 +251,9 @@ export function DayAgenda({
                       )}
                     </td>
                     <td className="px-4 py-2">
-                      {row.appointment?.insurerName ? (
+                      {row.appointment ? (
                         <span className="text-[13px] text-text">
-                          {row.appointment.insurerName}
+                          {row.appointment.insurerName ?? 'Particular'}
                         </span>
                       ) : (
                         <span className="text-muted">—</span>
