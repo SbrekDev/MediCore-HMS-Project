@@ -50,7 +50,7 @@ export function Layout(): ReactElement {
   }
 
   return (
-    <div className="grid h-svh grid-cols-[72px_1fr] overflow-hidden bg-canvas text-text">
+    <div className="grid h-full grid-cols-[72px_1fr] overflow-hidden bg-canvas text-text">
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-control focus:bg-card focus:px-3 focus:py-2 focus:text-text"
