@@ -603,7 +603,7 @@ export function SchedulingPage(): ReactElement {
     filteredProfessionals.length === 0 && filteredTechnicians.length === 0;
 
   return (
-    <div data-testid="scheduling-page" className="flex h-full flex-col gap-4">
+    <div data-testid="scheduling-page" className="flex min-h-0 flex-1 flex-col gap-4">
       {serverError && <Alert>{serverError}</Alert>}
       {bookingWarning && (
         <Alert>

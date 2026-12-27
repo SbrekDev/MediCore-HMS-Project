@@ -131,7 +131,7 @@ export function Layout(): ReactElement {
         </div>
       </aside>
 
-      <div className="flex min-w-0 flex-col">
+      <div className="flex h-full min-w-0 flex-col">
         <header className="flex h-16 items-center gap-4 border-b border-line bg-card px-7">
           <div className="min-w-0">
             <p className="text-xs text-muted-2">MediCore HMS</p>
@@ -162,7 +162,7 @@ export function Layout(): ReactElement {
           </div>
         </header>
 
-        <main id="main" className="flex-1 min-h-0 overflow-y-auto p-7">
+        <main id="main" className="flex min-h-0 flex-1 flex-col overflow-y-auto p-7">
           <Outlet />
         </main>
       </div>
