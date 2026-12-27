@@ -201,7 +201,9 @@ export function DayAgenda({
                 <th className="w-16 px-4 py-2">Time</th>
                 <th className="w-14 px-4 py-2">Dur.</th>
                 <th className="px-4 py-2">Patient</th>
+                <th className="w-40 px-4 py-2">Obra social</th>
                 <th className="w-36 px-4 py-2">Status</th>
+                <th className="px-4 py-2">Observations</th>
                 <th className="w-28 px-4 py-2">Action</th>
               </tr>
             </thead>
@@ -244,6 +246,15 @@ export function DayAgenda({
                       )}
                     </td>
                     <td className="px-4 py-2">
+                      {row.appointment?.insurerName ? (
+                        <span className="text-[13px] text-text">
+                          {row.appointment.insurerName}
+                        </span>
+                      ) : (
+                        <span className="text-muted">—</span>
+                      )}
+                    </td>
+                    <td className="px-4 py-2">
                       {row.appointment ? (
                         <div className="flex flex-wrap items-center gap-1.5">
                           <Badge tone={statusTone(row.appointment.status)}>
@@ -255,6 +266,15 @@ export function DayAgenda({
                         </div>
                       ) : (
                         <Badge tone="ok">Free</Badge>
+                      )}
+                    </td>
+                    <td className="px-4 py-2">
+                      {row.appointment?.observations ? (
+                        <span className="text-[13px] text-text">
+                          {row.appointment.observations}
+                        </span>
+                      ) : (
+                        <span className="text-muted">—</span>
                       )}
                     </td>
                     <td className="w-28 px-4 py-2">

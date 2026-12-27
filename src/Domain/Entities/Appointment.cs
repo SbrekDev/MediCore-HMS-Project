@@ -32,6 +32,12 @@ public class Appointment : AuditableEntity<Guid>
     /// <summary>The insurer this appointment was booked under, or null for Particular.</summary>
     public Guid? InsurerId { get; set; }
 
+    /// <summary>
+    /// A short note the receptionist recorded when booking, for the performer to review
+    /// (e.g. something the patient mentioned on the phone). Optional, up to 100 characters.
+    /// </summary>
+    public string? Observations { get; set; }
+
     public byte[] RowVersion { get; set; } = null!;
 
     /// <summary>

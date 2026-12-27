@@ -1,0 +1,31 @@
+# Booking board details: today-selectable fix, per-appointment observations, insurer column
+
+Follow-up on the `agenda-catalog` booking board (`/booking`). Three asks from the user while
+reviewing the running stack: fix that the current day cannot be selected/viewed/booked, add a
+small per-appointment "Observaciones" note captured at booking time and shown on the day agenda,
+and show each booked patient's insurer (obra social) in the day agenda table.
+
+## Specs
+
+- **S1** (bug, verbatim): "En scheduling, no se puede serleccionar, ni ver, ni agendar los turnos que son en el día actual."
+- **S2** (feature, verbatim): "faltaria agregar al momento de agendar un paciente, un campo de observaciones (puede ser un campo similar al de buscar paciente, que esté debajo de ese, pero que sea para que quede registrado en la agenda un campo mas de observacion pequeño, por ejemplo 100 caracteres o algo asi, que luego aparezca al lado de status y action, en los pacientes que ya esten agendados. esto sirve mas que nada para que cuando el medico vea su agenda, pueda revisar si tiene que tener algun detalle en cuenta que el paciente le haya mencionado a los recepcionistas"
+- **S3** (feature, verbatim): "tambien porfavor, que aparezca la obra social de las personas agendadas en la agenda, al aldo de time/dur/patient"
+
+## Tasks
+
+| ID | Task | Specs | Route | Notes |
+| --- | --- | --- | --- | --- |
+| T1 | Fix the calendar so the current day is always selectable (viewable), booking still gated by slot availability | S1 | parent | `MonthCalendar.tsx` `isSelectable` off-by-one |
+| T2 | Backend: `Appointment.Observations` (max 100, nullable) + migration + `BookAppointment` accepts it + `ListAppointments` returns `Observations` and `InsurerName` | S2, S3 | parent | entity, config, migration, handler, DTO |
+| T3 | Frontend: observations input under the patient search + Observations and Obra social columns in `DayAgenda` | S2, S3 | parent | types, SchedulingPage, DayAgenda |
+| T4 | Tests (frontend dayStatus/SchedulingBoard + backend integration) and verification | S1-S3 | parent | green suites |
+
+## Log
+
+- **L1** (verbatim): "Bien, estoy detectando algunos errores. En scheduling, no se puede serleccionar, ni ver, ni agendar los turnos que son en el día actual. Por otro lado, faltaria agregar al momento de agendar un paciente, un campo de observaciones (puede ser un campo similar al de buscar paciente, que esté debajo de ese, pero que sea para que quede registrado en la agenda un campo mas de observacion pequeño, por ejemplo 100 caracteres o algo asi, que luego aparezca al lado de status y action, en los pacientes que ya esten agendados. esto sirve mas que nada para que cuando el medico vea su agenda, pueda revisar si tiene que tener algun detalle en cuenta que el paciente le haya mencionado a los recepcionistas) tambien porfavor, que aparezca la obra social de las personas agendadas en la agenda, al aldo de time/dur/patient"
+- **L2** (root cause S1): `MonthCalendar.tsx` `isSelectable = item.currentMonth && ((status === 'available' && inWindow) || item.date < today)`. The current day is neither `< today` nor (on Sundays/`full` days) `available`, so it renders as a non-clickable `<span>`. Demo performers only have Mon-Fri blocks (confirmed live via `/api/agendas/{id}/performers`), so today (Sunday) has status `none`.
+- **L3** (T1): extracted `isDaySelectable` into `dayStatus.ts` (today and past days always clickable-to-view, future days clickable only when available+in-window) and wired `MonthCalendar` to it. 7 new unit tests; frontend `tsc -b` clean, 124/124.
+- **L4** (T2): `Appointment.Observations` (nullable, max 100) + `AppointmentConfiguration` + migration `AddAppointmentObservations` (nvarchar(100) NULL). `BookAppointment.Command` accepts `Observations` (trimmed; >100 → `Appointment.ObservationsTooLong`); `ListAppointments` returns `Observations` and `InsurerName` (resolved via a distinct insurer-name lookup). Endpoint `CreateAppointmentRequest` + POST pass it through. Backend build clean; Domain 46/46, Application 35/35, Architecture 3/3.
+- **L5** (T3): `AppointmentListItemDto`/`CreateAppointmentRequest` gain `insurerName`/`observations`. `SchedulingPage` adds an optional "Observations" input (maxLength 100) under Coverage, cleared on successful booking, and sends it in the booking request. `DayAgenda` gains "Obra social" and "Observations" columns.
+- **L6** (T4): 2 integration tests (`AppointmentEndpointTests`): observations+insurer round-trip (asserts `Observations` and `InsurerName`) and >100-char rejection; 2 frontend tests (insurer/observations render + observations posted). Frontend 126/126; observations integration tests 2/2 against SQL Server.
+- **L7** (close): full integration suite **168/168** green; no regressions from the `ListAppointments`/`BookAppointment` changes. Branch `feat/agenda-catalog` (not pushed).

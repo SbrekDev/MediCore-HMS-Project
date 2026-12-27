@@ -31,6 +31,8 @@ export interface AppointmentListItemDto {
   status: string;
   isSobreturno: boolean;
   isLateCancellation: boolean;
+  insurerName?: string | null;
+  observations?: string | null;
 }
 
 /**
@@ -49,6 +51,7 @@ export interface CreateAppointmentRequest {
   isSobreturno: boolean;
   insurerId?: string | null;
   overrideBookingRules?: boolean;
+  observations?: string | null;
 }
 
 export interface RescheduleAppointmentRequest {

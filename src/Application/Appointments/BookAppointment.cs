@@ -20,7 +20,8 @@ public static class BookAppointment
         DateTimeOffset Start,
         bool IsSobreturno = false,
         Guid? InsurerId = null,
-        bool OverrideBookingRules = false);
+        bool OverrideBookingRules = false,
+        string? Observations = null);
 
     public sealed class Handler
     {
@@ -89,6 +90,17 @@ public static class BookAppointment
                             "Insurer.NotFound",
                             $"Insurer '{command.InsurerId}' was not found."));
                     }
+                }
+
+                var observations = string.IsNullOrWhiteSpace(command.Observations)
+                    ? null
+                    : command.Observations.Trim();
+
+                if (observations is { Length: > 100 })
+                {
+                    return Result<Guid>.Failure(DomainError.Validation(
+                        "Appointment.ObservationsTooLong",
+                        "Observations must be at most 100 characters."));
                 }
 
                 var agenda = await _context.Agendas
@@ -207,6 +219,7 @@ public static class BookAppointment
                     IsSobreturno = command.IsSobreturno,
                     IsLateCancellation = false,
                     InsurerId = command.InsurerId,
+                    Observations = observations,
                     CreatedAt = now,
                     CreatedBy = userId,
                     ModifiedAt = now,

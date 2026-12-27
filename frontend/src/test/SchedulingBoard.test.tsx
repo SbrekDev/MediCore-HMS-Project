@@ -380,6 +380,50 @@ describe('SchedulingBoard', () => {
     expect(screen.getAllByRole('button', { name: 'Schedule' }).length).toBeGreaterThan(0);
   });
 
+  it('shows the insurer and observations of a booked appointment in the day agenda', async () => {
+    mockGetApis({
+      appointments: [
+        appointmentFixture({
+          insurerName: 'OSDE',
+          observations: 'patient mentioned a wheelchair',
+        }),
+      ],
+    });
+    renderWithProviders(<SchedulingPage />);
+    const user = userEvent.setup();
+
+    await selectAgenda(user);
+    await selectProfessional(user);
+
+    expect(await screen.findByText('OSDE')).toBeInTheDocument();
+    expect(screen.getByText('patient mentioned a wheelchair')).toBeInTheDocument();
+  });
+
+  it('posts the observations note with the booking request', async () => {
+    const post = vi.spyOn(apiClient, 'post').mockResolvedValue({ data: { id: 'appt-new' } });
+    mockGetApis();
+    renderWithProviders(<SchedulingPage />);
+    const user = userEvent.setup();
+
+    await selectAgenda(user);
+    await selectProfessional(user);
+    await selectSpecialty(user);
+    await searchAndSelectPatient(user);
+
+    await user.type(
+      screen.getByLabelText('Observations'),
+      'patient mentioned a wheelchair'
+    );
+
+    const slotButton = screen.getAllByRole('button', { name: 'Schedule' })[0];
+    await user.click(slotButton);
+    await user.click(screen.getByRole('button', { name: /save appointment/i }));
+
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
+    const [, body] = post.mock.calls[0];
+    expect(body).toMatchObject({ observations: 'patient mentioned a wheelchair' });
+  });
+
   it('books a technician study under the selected agenda and service without a specialty', async () => {
     const imagingAgenda: CatalogAgendaDto = {
       id: 'ag-img',

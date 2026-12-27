@@ -51,6 +51,10 @@ public class AppointmentConfiguration : IEntityTypeConfiguration<Appointment>
         builder.Property(a => a.InsurerId)
             .IsRequired(false);
 
+        builder.Property(a => a.Observations)
+            .HasMaxLength(100)
+            .IsRequired(false);
+
         builder.HasIndex(a => new { a.AgendaId, a.StartDateTime });
 
         builder.HasIndex(a => new { a.ProfessionalId, a.StartDateTime });

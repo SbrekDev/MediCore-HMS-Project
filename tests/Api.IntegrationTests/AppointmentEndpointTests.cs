@@ -77,6 +77,57 @@ public class AppointmentEndpointTests : IntegrationTestBase
     }
 
     [Fact]
+    public async Task Post_appointment_with_observations_and_insurer_round_trips_both()
+    {
+        Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
+
+        var (client, _, professionalId, patientId, agendaId) = await SeedScenarioAsync();
+
+        using var scope = Factory.Services.CreateScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var insurer = await dbContext.Insurers.Select(i => new { i.Id, i.Name }).FirstAsync();
+
+        var start = BuildStart();
+        var response = await BookAsync(
+            client,
+            patientId,
+            agendaId,
+            professionalId,
+            start,
+            insurer.Id,
+            observations: "patient mentioned a wheelchair");
+
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+
+        var appointments = await GetAppointmentsAsync(client, professionalId, start);
+        var appointment = appointments.Should().ContainSingle(a => a.Start == start).Subject;
+        appointment.Observations.Should().Be("patient mentioned a wheelchair");
+        appointment.InsurerName.Should().Be(insurer.Name);
+    }
+
+    [Fact]
+    public async Task Post_appointment_with_observations_over_100_characters_rejects()
+    {
+        Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
+
+        var (client, _, professionalId, patientId, agendaId) = await SeedScenarioAsync();
+
+        var start = BuildStart();
+        var response = await BookAsync(
+            client,
+            patientId,
+            agendaId,
+            professionalId,
+            start,
+            insurerId: null,
+            observations: new string('x', 101));
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        var error = await response.Content.ReadFromJsonAsync<ErrorResponse>();
+        error!.Code.Should().Be("Appointment.ObservationsTooLong");
+    }
+
+    [Fact]
     public async Task Post_appointment_with_unknown_insurer_returns_bad_request()
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
@@ -939,7 +990,8 @@ public class AppointmentEndpointTests : IntegrationTestBase
         Guid professionalId,
         DateTimeOffset start,
         Guid? insurerId,
-        bool overrideBookingRules = false)
+        bool overrideBookingRules = false,
+        string? observations = null)
     {
         return client.PostAsJsonAsync("/api/appointments", new
         {
@@ -950,7 +1002,8 @@ public class AppointmentEndpointTests : IntegrationTestBase
             start,
             isSobreturno = false,
             insurerId,
-            overrideBookingRules
+            overrideBookingRules,
+            observations
         });
     }
 
@@ -2424,7 +2477,9 @@ public class AppointmentEndpointTests : IntegrationTestBase
         int DurationMinutes,
         string Status,
         bool IsSobreturno,
-        bool IsLateCancellation);
+        bool IsLateCancellation,
+        string? InsurerName = null,
+        string? Observations = null);
 
     private sealed record InsurerListItem(Guid Id, string Name, string Type);
 

@@ -28,7 +28,8 @@ public static class AppointmentEndpoints
                     request.Start,
                     request.IsSobreturno,
                     request.InsurerId,
-                    request.OverrideBookingRules),
+                    request.OverrideBookingRules,
+                    request.Observations),
                 cancellationToken);
 
             return result.IsSuccess
@@ -228,6 +229,7 @@ public sealed record CreateAppointmentRequest(
     DateTimeOffset Start,
     bool IsSobreturno = false,
     Guid? InsurerId = null,
-    bool OverrideBookingRules = false);
+    bool OverrideBookingRules = false,
+    string? Observations = null);
 
 public sealed record RescheduleAppointmentRequest(DateTimeOffset Start);

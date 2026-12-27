@@ -23,7 +23,9 @@ public static class ListAppointments
         int DurationMinutes,
         string Status,
         bool IsSobreturno,
-        bool IsLateCancellation);
+        bool IsLateCancellation,
+        string? InsurerName = null,
+        string? Observations = null);
 
     public sealed record Response(IReadOnlyList<AppointmentListItem> Appointments);
 
@@ -117,7 +119,9 @@ public static class ListAppointments
                     x.a.DurationMinutes,
                     Status = x.a.Status.ToString(),
                     x.a.IsSobreturno,
-                    x.a.IsLateCancellation
+                    x.a.IsLateCancellation,
+                    x.a.InsurerId,
+                    x.a.Observations
                 })
                 .ToListAsync(cancellationToken);
 
@@ -147,6 +151,19 @@ public static class ListAppointments
                     .Select(t => new { t.Id, Name = t.FirstName + " " + t.LastName })
                     .ToDictionaryAsync(t => t.Id, t => t.Name, cancellationToken);
 
+            var insurerIds = appointments
+                .Where(a => a.InsurerId.HasValue)
+                .Select(a => a.InsurerId!.Value)
+                .Distinct()
+                .ToList();
+
+            var insurerNames = insurerIds.Count == 0
+                ? new Dictionary<Guid, string>()
+                : await _context.Insurers
+                    .Where(i => insurerIds.Contains(i.Id))
+                    .Select(i => new { i.Id, i.Name })
+                    .ToDictionaryAsync(i => i.Id, i => i.Name, cancellationToken);
+
             var items = appointments
                 .Select(a => new AppointmentListItem(
                     a.Id,
@@ -167,7 +184,11 @@ public static class ListAppointments
                     a.DurationMinutes,
                     a.Status,
                     a.IsSobreturno,
-                    a.IsLateCancellation))
+                    a.IsLateCancellation,
+                    a.InsurerId.HasValue && insurerNames.TryGetValue(a.InsurerId.Value, out var insurerName)
+                        ? insurerName
+                        : null,
+                    a.Observations))
                 .ToList();
 
             return Result<Response>.Success(new Response(items));

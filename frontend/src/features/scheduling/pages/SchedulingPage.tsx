@@ -120,6 +120,7 @@ export function SchedulingPage(): ReactElement {
   const deferredPatientQuery = useDeferredValue(patientQuery);
   const [selectedPatient, setSelectedPatient] = useState<PatientDto | null>(null);
   const [selectedInsurerId, setSelectedInsurerId] = useState('');
+  const [observations, setObservations] = useState('');
   const [selectedSlot, setSelectedSlot] = useState<Slot | null>(null);
   const [isSobreturno, setIsSobreturno] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
@@ -352,6 +353,7 @@ export function SchedulingPage(): ReactElement {
       setBookingWarning(null);
       setSuccessMessage(null);
       setSelectedSlot(null);
+      setObservations('');
       queryClient.invalidateQueries({
         queryKey: ['month-appointments', monthKey, selectedAgendaId],
       });
@@ -553,6 +555,7 @@ export function SchedulingPage(): ReactElement {
       isSobreturno,
       insurerId: selectedInsurerId === '' ? null : selectedInsurerId,
       overrideBookingRules,
+      observations: observations.trim() === '' ? null : observations.trim(),
     };
   }
 
@@ -977,6 +980,24 @@ export function SchedulingPage(): ReactElement {
                       </option>
                     ))}
                   </Select>
+                </Field>
+              </div>
+            )}
+
+            {selectedPatient && (
+              <div className="mt-3">
+                <Field
+                  label="Observations"
+                  htmlFor="scheduling-observations"
+                  hint="Optional note for the performer, e.g. something the patient mentioned."
+                >
+                  <Input
+                    id="scheduling-observations"
+                    value={observations}
+                    maxLength={100}
+                    onChange={(event) => setObservations(event.target.value)}
+                    placeholder="e.g. needs a wheelchair"
+                  />
                 </Field>
               </div>
             )}
