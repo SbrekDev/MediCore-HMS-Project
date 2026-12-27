@@ -95,24 +95,46 @@ public static class DemoClinicSeeder
     ];
 
     /// <summary>
-    /// Slots are placed relative to the day the host starts, so the board always has a today.
-    /// They stay inside the seeded availability blocks: 10:00–12:00 and 14:00–16:00 on weekdays.
+    /// Slots are placed relative to the day the host starts, so the board always has a today,
+    /// a last week and a next week. Sunday blocks are seeded too, so today has availability
+    /// when the host starts on a Sunday.
     /// </summary>
     private static readonly AppointmentSeed[] Appointments =
     [
+        // Today — a mix of waiting-room states to exercise the status indicator.
+        new("MN 21455", "34671208", 0, 9, 0, 30, AppointmentStatus.BeingAttended),
+        new("MN 21455", "29384517", 0, 9, 30, 30, AppointmentStatus.DoctorLate),
         new("MN 21455", "37120544", 0, 10, 0, 30, AppointmentStatus.Confirmed),
-        new("MN 21455", "34671208", 0, 10, 30, 30, AppointmentStatus.Confirmed),
-        new("MN 21455", "32450871", 0, 11, 0, 30, AppointmentStatus.Confirmed, IsSobreturno: true),
-        new("MN 21455", "50871234", 0, 14, 0, 30, AppointmentStatus.Confirmed),
-        new("MN 28710", "29384517", 1, 9, 0, 30, AppointmentStatus.Confirmed),
-        new("MN 21455", "41230987", -1, 15, 0, 30, AppointmentStatus.Completed),
-        new("MN 21455", "33988512", -1, 16, 0, 30, AppointmentStatus.NoShow)
+        new("MN 28710", "32450871", 0, 10, 0, 30, AppointmentStatus.PatientLate),
+        new("MN 28710", "25147903", 0, 10, 30, 30, AppointmentStatus.Confirmed),
+        new("MN 24402", "41230987", 0, 11, 0, 30, AppointmentStatus.Confirmed),
+        new("MN 19873", "33988512", 0, 11, 0, 30, AppointmentStatus.Confirmed, IsSobreturno: true),
+        new("MN 30115", "50871234", 0, 11, 30, 30, AppointmentStatus.Confirmed),
+        new("MN 26744", "34671208", 0, 14, 0, 30, AppointmentStatus.Completed),
+        new("MN 26744", "29384517", 0, 14, 30, 30, AppointmentStatus.NoShow),
+        new("MN 21455", "37120544", 0, 15, 0, 30, AppointmentStatus.Confirmed),
+        // Last week — completed / no-show history.
+        new("MN 21455", "34671208", -1, 15, 0, 30, AppointmentStatus.Completed),
+        new("MN 28710", "29384517", -2, 9, 0, 30, AppointmentStatus.Completed),
+        new("MN 24402", "32450871", -3, 10, 0, 30, AppointmentStatus.NoShow),
+        new("MN 19873", "25147903", -4, 11, 0, 30, AppointmentStatus.Completed),
+        new("MN 30115", "41230987", -5, 9, 0, 30, AppointmentStatus.Completed),
+        new("MN 26744", "33988512", -6, 14, 0, 30, AppointmentStatus.Completed),
+        new("MN 21455", "50871234", -7, 10, 0, 30, AppointmentStatus.Completed),
+        // Next week — upcoming confirmed.
+        new("MN 21455", "34671208", 1, 10, 0, 30, AppointmentStatus.Confirmed),
+        new("MN 28710", "29384517", 2, 10, 0, 30, AppointmentStatus.Confirmed),
+        new("MN 24402", "32450871", 3, 10, 0, 30, AppointmentStatus.Confirmed),
+        new("MN 19873", "25147903", 4, 10, 0, 30, AppointmentStatus.Confirmed),
+        new("MN 30115", "41230987", 5, 10, 0, 30, AppointmentStatus.Confirmed),
+        new("MN 26744", "33988512", 6, 10, 0, 30, AppointmentStatus.Confirmed),
+        new("MN 21455", "50871234", 7, 10, 0, 30, AppointmentStatus.Confirmed)
     ];
 
     private const int MaxSobreturnosPerDay = 2;
 
     private static readonly DayOfWeek[] Weekdays =
-        [DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday];
+        [DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Sunday];
 
     public static async Task SeedAsync(IServiceProvider serviceProvider)
     {
