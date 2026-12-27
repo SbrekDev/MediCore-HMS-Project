@@ -97,3 +97,21 @@ export function computeMonthDayStatuses(params: {
 
   return statuses;
 }
+
+/**
+ * A day is clickable in the calendar to view it when it is the current day or a
+ * past day (so the agenda can still be inspected), or a future day inside the
+ * booking window that has availability. Future days that are full or have no
+ * availability, and days outside the window, stay non-clickable.
+ */
+export function isDaySelectable(params: {
+  date: Date;
+  today: Date;
+  windowEnd: Date;
+  status: DayStatus;
+  isCurrentMonth: boolean;
+}): boolean {
+  const { date, today, windowEnd, status, isCurrentMonth } = params;
+  const inWindow = date >= today && date <= windowEnd;
+  return isCurrentMonth && ((status === 'available' && inWindow) || date <= today);
+}

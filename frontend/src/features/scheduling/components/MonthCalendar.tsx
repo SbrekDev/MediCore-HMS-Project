@@ -1,5 +1,5 @@
 import { useMemo, type ReactElement } from 'react';
-import type { DayStatus } from './dayStatus';
+import { isDaySelectable, type DayStatus } from './dayStatus';
 
 interface MonthCalendarProps {
   selectedDate: Date;
@@ -124,9 +124,13 @@ export function MonthCalendar({
           const selected = isSameDay(item.date, selectedDate);
           const isToday = isSameDay(item.date, today);
           const status = dayStatuses[item.dateString];
-          const inWindow = item.date >= today && item.date <= windowEnd;
-          const isSelectable =
-            item.currentMonth && ((status === 'available' && inWindow) || item.date < today);
+          const isSelectable = isDaySelectable({
+            date: item.date,
+            today,
+            windowEnd,
+            status,
+            isCurrentMonth: item.currentMonth,
+          });
           const label = item.date.toLocaleDateString('en-GB', {
             day: 'numeric',
             month: 'long',
