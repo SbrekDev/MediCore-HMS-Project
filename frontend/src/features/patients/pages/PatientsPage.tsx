@@ -15,9 +15,11 @@ import { PatientForm } from '../components/PatientForm';
 import { PatientList } from '../components/PatientList';
 import { PatientFileDialog } from '../components/PatientFileDialog';
 import { getProfessionals } from '../../professionals/api';
+import { useLanguage } from '../../../i18n/LanguageContext';
 
 export function PatientsPage() {
   const queryClient = useQueryClient();
+  const { t } = useLanguage();
   const [search, setSearch] = useState('');
   const [inputValue, setInputValue] = useState('');
   const [showForm, setShowForm] = useState(false);
@@ -70,8 +72,8 @@ export function PatientsPage() {
   return (
     <div data-testid="patients-page" className="flex flex-col gap-5">
       <PageHeader
-        title="Patients"
-        description="Search and register patients."
+        title={t('patients.title')}
+        description={t('patients.description')}
         actions={
           !showForm && (
             <Button
@@ -79,7 +81,7 @@ export function PatientsPage() {
               variant="primary"
               onClick={() => setShowForm(true)}
             >
-              New patient
+              {t('patients.new')}
             </Button>
           )
         }
@@ -88,28 +90,28 @@ export function PatientsPage() {
       {!showForm ? (
         <Card>
           <CardHeader
-            title="Patient directory"
+            title={t('patients.directory')}
             actions={
               <form onSubmit={handleSearch} className="flex items-end gap-2">
                 <div className="min-w-[200px] sm:min-w-[260px]">
-                  <Field label="Search" htmlFor="patient-search">
+                  <Field label={t('common.search')} htmlFor="patient-search">
                     <Input
                       id="patient-search"
                       value={inputValue}
                       onChange={(event) => setInputValue(event.target.value)}
-                      placeholder="Document or name"
+                      placeholder={t('patients.searchPlaceholder')}
                     />
                   </Field>
                 </div>
                 <Button type="submit" variant="primary">
-                  Search
+                  {t('common.search')}
                 </Button>
               </form>
             }
           />
           {isError ? (
             <div className="p-5">
-              <Alert>Unable to load patients. Please try again.</Alert>
+              <Alert>{t('patients.loadError')}</Alert>
             </div>
           ) : (
             <PatientList
@@ -125,7 +127,7 @@ export function PatientsPage() {
       ) : (
         <Card>
           <CardHeader
-            title="New patient"
+            title={t('patients.new')}
             actions={
               <Button
                 type="button"
@@ -135,7 +137,7 @@ export function PatientsPage() {
                   setServerError(null);
                 }}
               >
-                Cancel
+                {t('common.cancel')}
               </Button>
             }
           />

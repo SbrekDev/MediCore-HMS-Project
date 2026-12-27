@@ -89,4 +89,61 @@ export const MESSAGES: MessageTable = {
   'status.PatientLate': { en: 'Patient late', es: 'Paciente atrasado' },
   'status.DoctorLate': { en: 'Doctor late', es: 'Médico atrasado' },
   'status.BeingAttended': { en: 'Being attended', es: 'Siendo atendido' },
+
+  // My appointments
+  'my.title': { en: 'My appointments', es: 'Mis turnos' },
+  'my.description': { en: 'Your appointments for the selected day.', es: 'Tus turnos para el día seleccionado.' },
+  'my.notLinked': { en: 'This account is not linked to a professional.', es: 'Esta cuenta no está vinculada a un profesional.' },
+  'my.selectDate': { en: 'Select date', es: 'Elegí la fecha' },
+  'my.date': { en: 'Date', es: 'Fecha' },
+  'my.appointments': { en: 'Appointments', es: 'Turnos' },
+  'my.loading': { en: 'Loading appointments…', es: 'Cargando turnos…' },
+  'my.noAppointments': { en: 'No appointments for this day.', es: 'No hay turnos para este día.' },
+  'my.actions': { en: 'Actions', es: 'Acciones' },
+  'my.start': { en: 'Start', es: 'Atender' },
+  'my.complete': { en: 'Complete', es: 'Completar' },
+  'my.markNoShow': { en: 'Mark no-show', es: 'Marcar no se presentó' },
+  'common.yes': { en: 'Yes', es: 'Sí' },
+  'common.no': { en: 'No', es: 'No' },
+
+  // Today
+  'today.overview': { en: "Today's overview", es: 'Resumen de hoy' },
+  'today.notLinked': { en: 'This account is not linked to a professional, so there are no personal appointments to show. The totals above cover the whole institution.', es: 'Esta cuenta no está vinculada a un profesional, así que no hay turnos personales para mostrar. Los totales de arriba cubren toda la institución.' },
+  'today.overviewAria': { en: 'Overview', es: 'Resumen' },
+  'today.appointmentsToday': { en: 'Appointments today', es: 'Turnos de hoy' },
+  'today.patientsRegistered': { en: 'Patients registered', es: 'Pacientes registrados' },
+  'today.professionals': { en: 'Professionals', es: 'Profesionales' },
+  'today.sobreturnosToday': { en: 'Sobreturnos today', es: 'Sobreturnos de hoy' },
+  'today.appointments': { en: 'Appointments', es: 'Turnos' },
+  'today.noAppointments': { en: 'No appointments for this day.', es: 'No hay turnos para este día.' },
+  'today.usedToday': { en: 'Used today', es: 'Usados hoy' },
+
+  // Patients
+  'patients.title': { en: 'Patients', es: 'Pacientes' },
+  'patients.description': { en: 'Search and register patients.', es: 'Buscá y registrá pacientes.' },
+  'patients.new': { en: 'New patient', es: 'Nuevo paciente' },
+  'patients.directory': { en: 'Patient directory', es: 'Directorio de pacientes' },
+  'patients.searchPlaceholder': { en: 'Document or name', es: 'Documento o nombre' },
+  'patients.loadError': { en: 'Unable to load patients. Please try again.', es: 'No se pudieron cargar los pacientes. Intentá de nuevo.' },
+
+  // Professionals
+  'professionals.title': { en: 'Professionals', es: 'Profesionales' },
+  'professionals.description': { en: 'Manage medical staff and assign specialties.', es: 'Gestioná el personal médico y asigná especialidades.' },
+  'professionals.new': { en: 'New professional', es: 'Nuevo profesional' },
+  'professionals.directory': { en: 'Professional directory', es: 'Directorio de profesionales' },
+
+  // Agenda catalog
+  'agenda.title': { en: 'Agenda catalog', es: 'Catálogo de agendas' },
+  'agenda.new': { en: 'New agenda', es: 'Nueva agenda' },
+  'agenda.list': { en: 'Agendas', es: 'Agendas' },
+  'agenda.studyServices': { en: 'Study services', es: 'Servicios de estudio' },
+  'agenda.availabilityPolicy': { en: 'Availability policy', es: 'Política de disponibilidad' },
+  'agenda.exceptions': { en: 'Exceptions', es: 'Excepciones' },
+  'agenda.staff': { en: 'Staff', es: 'Personal' },
+
+  // Technicians
+  'technicians.title': { en: 'Technicians', es: 'Técnicos' },
+  'technicians.description': { en: 'Non-medical staff who perform studies (imaging, ultrasound, etc.).', es: 'Personal no médico que realiza estudios (imágenes, ecografías, etc.).' },
+  'technicians.new': { en: 'New technician', es: 'Nuevo técnico' },
+  'technicians.directory': { en: 'Technician directory', es: 'Directorio de técnicos' },
 };

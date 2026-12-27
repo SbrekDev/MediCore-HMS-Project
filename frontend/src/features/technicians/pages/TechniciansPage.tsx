@@ -14,6 +14,7 @@ import {
   Td,
   Th,
 } from '../../../components/ui';
+import { useLanguage } from '../../../i18n/LanguageContext';
 import { createTechnician, listTechnicians, updateTechnician } from '../api';
 import { useToast } from '../../../components/ui/toast';
 import type {
@@ -113,6 +114,7 @@ function TechnicianForm({
 export function TechniciansPage() {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
+  const { t } = useLanguage();
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<TechnicianDto | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
@@ -161,12 +163,12 @@ export function TechniciansPage() {
   return (
     <div data-testid="technicians-page" className="flex flex-col gap-5">
       <PageHeader
-        title="Technicians"
-        description="Non-medical staff who perform studies (imaging, ultrasound, etc.)."
+        title={t('technicians.title')}
+        description={t('technicians.description')}
         actions={
           !showForm && !editing ? (
             <Button type="button" variant="primary" onClick={() => setShowForm(true)}>
-              New technician
+              {t('technicians.new')}
             </Button>
           ) : undefined
         }
@@ -174,7 +176,7 @@ export function TechniciansPage() {
 
       {showForm && (
         <Card>
-          <CardHeader title="New technician" />
+          <CardHeader title={t('technicians.new')} />
           <TechnicianForm
             initial={null}
             isSaving={create.isPending}
@@ -209,7 +211,7 @@ export function TechniciansPage() {
       )}
 
       <Card>
-        <CardHeader title="Technician directory" />
+        <CardHeader title={t('technicians.directory')} />
         {isError ? (
           <div className="p-5">
             <Alert>Unable to load technicians. Please try again.</Alert>

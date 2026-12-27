@@ -7,6 +7,7 @@ import {
   CardHeader,
   PageHeader,
 } from '../../../components/ui';
+import { useLanguage } from '../../../i18n/LanguageContext';
 import {
   assignSpecialty,
   createProfessional,
@@ -20,6 +21,7 @@ import type { AssignSpecialtyRequest, ProfessionalDto } from '../types';
 
 export function ProfessionalsPage() {
   const queryClient = useQueryClient();
+  const { t } = useLanguage();
   const [showForm, setShowForm] = useState(false);
   const [selectedProfessional, setSelectedProfessional] =
     useState<ProfessionalDto | null>(null);
@@ -88,13 +90,13 @@ export function ProfessionalsPage() {
   return (
     <div data-testid="professionals-page" className="flex flex-col gap-5">
       <PageHeader
-        title="Professionals"
-        description="Manage medical staff and assign specialties."
+        title={t('professionals.title')}
+        description={t('professionals.description')}
         actions={
           !showForm &&
           !selectedProfessional && (
             <Button type="button" variant="primary" onClick={() => setShowForm(true)}>
-              New professional
+              {t('professionals.new')}
             </Button>
           )
         }
@@ -103,7 +105,7 @@ export function ProfessionalsPage() {
       {showForm && (
         <Card>
           <CardHeader
-            title="New professional"
+            title={t('professionals.new')}
             actions={
               <Button
                 type="button"
@@ -172,7 +174,7 @@ export function ProfessionalsPage() {
 
       {!showForm && !selectedProfessional && (
         <Card>
-          <CardHeader title="Professional directory" />
+          <CardHeader title={t('professionals.directory')} />
           {isProfessionalsError ? (
             <div className="p-5">
               <Alert>Unable to load professionals. Please try again.</Alert>

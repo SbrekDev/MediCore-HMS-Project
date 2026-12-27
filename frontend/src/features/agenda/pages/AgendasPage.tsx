@@ -16,6 +16,7 @@ import {
   Textarea,
   Th,
 } from '../../../components/ui';
+import { useLanguage } from '../../../i18n/LanguageContext';
 import { getProfessionals } from '../../professionals/api';
 import { listTechnicians } from '../../technicians/api';
 import {
@@ -50,6 +51,7 @@ function errorMessage(error: unknown, fallback: string): string {
 
 export function AgendasPage() {
   const queryClient = useQueryClient();
+  const { t } = useLanguage();
   const { showToast } = useToast();
 
   const [showCreate, setShowCreate] = useState(false);
@@ -327,12 +329,12 @@ export function AgendasPage() {
   return (
     <div data-testid="agendas-page" className="flex flex-col gap-5">
       <PageHeader
-        title="Agenda catalog"
+        title={t('agenda.title')}
         description="Named agendas (turneras) with their study services, staff and availability."
         actions={
           !showCreate ? (
             <Button type="button" variant="primary" onClick={() => setShowCreate(true)}>
-              New agenda
+              {t('agenda.new')}
             </Button>
           ) : undefined
         }
@@ -343,7 +345,7 @@ export function AgendasPage() {
       {showCreate && (
         <Card>
           <CardHeader
-            title="New agenda"
+            title={t('agenda.new')}
             actions={
               <Button type="button" variant="ghost" onClick={() => setShowCreate(false)}>
                 Cancel
@@ -389,7 +391,7 @@ export function AgendasPage() {
       )}
 
       <Card>
-        <CardHeader title="Agendas" />
+        <CardHeader title={t('agenda.list')} />
         {isLoadingAgendas ? (
           <div className="p-5 text-[13px] text-muted-2">Loading agendas…</div>
         ) : agendas.length === 0 ? (
@@ -499,7 +501,7 @@ export function AgendasPage() {
           </Card>
 
           <Card>
-            <CardHeader title="Study services" />
+            <CardHeader title={t('agenda.studyServices')} />
             <div className="p-5">
               <div className="mb-4 flex flex-wrap items-end gap-3">
                 <div className="w-full sm:w-64">
@@ -566,7 +568,7 @@ export function AgendasPage() {
           </Card>
 
           <Card>
-            <CardHeader title="Availability policy" />
+            <CardHeader title={t('agenda.availabilityPolicy')} />
             <div className="p-5">
               <div className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="max-w-[200px]">
@@ -615,7 +617,7 @@ export function AgendasPage() {
           </Card>
 
           <Card>
-            <CardHeader title="Exceptions" />
+            <CardHeader title={t('agenda.exceptions')} />
             <div className="p-5">
               <div className="mb-4 flex flex-wrap items-end gap-3">
                 <div className="w-full sm:w-40">
@@ -706,7 +708,7 @@ export function AgendasPage() {
           </Card>
 
           <Card>
-            <CardHeader title="Staff" />
+            <CardHeader title={t('agenda.staff')} />
             <div className="p-5">
               <div className="mb-5">
                 <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">

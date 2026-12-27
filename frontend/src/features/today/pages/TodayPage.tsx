@@ -4,6 +4,8 @@ import { toDayRangeStrings, pad } from '../../booking/components/bookingSchema';
 import { listAppointments } from '../../booking/api';
 import { getDashboardSummary } from '../api';
 import type { AppointmentListItemDto, DashboardSummaryDto } from '../types';
+import { statusMessageKey } from '../../../components/appointmentStatus';
+import { useLanguage } from '../../../i18n/LanguageContext';
 
 function todayLocalString(): string {
   const now = new Date();
@@ -30,10 +32,6 @@ function statusClass(status: string): string {
   }
 }
 
-function statusLabel(status: string): string {
-  return status === 'NoShow' ? 'No-show' : status;
-}
-
 function initials(name: string): string {
   const parts = name.trim().split(/\s+/);
   const first = parts[0]?.[0] ?? '';
@@ -42,6 +40,7 @@ function initials(name: string): string {
 }
 
 export function TodayPage() {
+  const { t } = useLanguage();
   const [date, setDate] = useState<string>(todayLocalString());
 
   const range = useMemo(() => toDayRangeStrings(date), [date]);
@@ -91,7 +90,7 @@ export function TodayPage() {
     <div data-testid="today-page" className="flex flex-col gap-5">
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-medium tracking-tight text-text">
-          Today&apos;s overview
+          {t('today.overview')}
         </h2>
         <input
           id="today-date"
@@ -104,8 +103,7 @@ export function TodayPage() {
 
       {isNotLinked && (
         <p className="rounded-card border border-line bg-card p-4 text-sm text-muted">
-          This account is not linked to a professional, so there are no personal
-          appointments to show. The totals above cover the whole institution.
+          {t('today.notLinked')}
         </p>
       )}
 
@@ -117,10 +115,10 @@ export function TodayPage() {
 
       <section
         className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
-        aria-label="Overview"
+        aria-label={t('today.overviewAria')}
       >
         <KpiTile
-          label="Appointments today"
+          label={t('today.appointmentsToday')}
           value={summary?.appointments.total}
           subline={
             summary &&
@@ -128,41 +126,41 @@ export function TodayPage() {
           }
         />
         <KpiTile
-          label="Patients registered"
+          label={t('today.patientsRegistered')}
           value={summary?.patients.total}
           subline={summary && `${summary.patients.addedInRange} added in range`}
         />
         <KpiTile
-          label="Professionals"
+          label={t('today.professionals')}
           value={summary?.professionals.total}
           subline={summary && `${summary.professionals.withTemplate} with a template`}
         />
         <KpiTile
-          label="Sobreturnos today"
+          label={t('today.sobreturnosToday')}
           value={summary?.appointments.sobreturnos}
-          subline={summary ? 'Used today' : undefined}
+          subline={summary ? t('today.usedToday') : undefined}
         />
       </section>
 
       <section className="rounded-card border border-line bg-card shadow-card">
         <div className="flex items-center gap-3 border-b border-line px-5 py-4">
-          <h3 className="text-sm font-semibold text-text">Appointments</h3>
+          <h3 className="text-sm font-semibold text-text">{t('today.appointments')}</h3>
           <span className="ml-auto text-xs text-muted">
-            {appointmentsLoading && 'Loading…'}
+            {appointmentsLoading && t('common.loading')}
           </span>
         </div>
 
         {appointments.length === 0 && !appointmentsLoading ? (
-          <p className="px-5 py-6 text-sm text-muted">No appointments for this day.</p>
+          <p className="px-5 py-6 text-sm text-muted">{t('today.noAppointments')}</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-line bg-canvas text-left text-[11px] font-semibold uppercase tracking-wide text-muted-2">
-                  <th className="px-5 py-3">Time</th>
-                  <th className="px-5 py-3">Patient</th>
-                  <th className="px-5 py-3">Status</th>
-                  <th className="px-5 py-3">Sobreturno</th>
+                  <th className="px-5 py-3">{t('scheduling.time')}</th>
+                  <th className="px-5 py-3">{t('scheduling.patient')}</th>
+                  <th className="px-5 py-3">{t('scheduling.status')}</th>
+                  <th className="px-5 py-3">{t('scheduling.sobreturno')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -189,11 +187,11 @@ export function TodayPage() {
                         className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ${statusClass(appointment.status)}`}
                       >
                         <span className="h-1.5 w-1.5 rounded-full bg-current" />
-                        {statusLabel(appointment.status)}
+                        {t(statusMessageKey(appointment.status))}
                       </span>
                     </td>
                     <td className="px-5 py-3 text-muted">
-                      {appointment.isSobreturno ? 'Yes' : 'No'}
+                      {appointment.isSobreturno ? t('common.yes') : t('common.no')}
                     </td>
                   </tr>
                 ))}

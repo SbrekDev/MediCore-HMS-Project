@@ -16,7 +16,8 @@ import {
   Th,
 } from '../../../components/ui';
 import { toDayRangeStrings, pad } from '../../booking/components/bookingSchema';
-import { isTerminalStatus, statusLabel, statusTone } from '../../../components/appointmentStatus';
+import { isTerminalStatus, statusMessageKey, statusTone } from '../../../components/appointmentStatus';
+import { useLanguage } from '../../../i18n/LanguageContext';
 import { describeBookingError } from '../../booking/errors';
 import {
   completeAppointment,
@@ -39,6 +40,7 @@ function formatTime(start: string): string {
 export function MyAppointmentsPage() {
   const session = useSession();
   const queryClient = useQueryClient();
+  const { t } = useLanguage();
   const [serverError, setServerError] = useState<string | null>(null);
   const [date, setDate] = useState<string>(todayLocalString());
 
@@ -127,8 +129,8 @@ export function MyAppointmentsPage() {
   if (professionalId === null) {
     return (
       <div data-testid="my-appointments-page" className="flex flex-col gap-5">
-        <PageHeader title="My appointments" />
-        <Alert>This account is not linked to a professional.</Alert>
+        <PageHeader title={t('my.title')} />
+        <Alert>{t('my.notLinked')}</Alert>
       </div>
     );
   }
@@ -136,8 +138,8 @@ export function MyAppointmentsPage() {
   return (
     <div data-testid="my-appointments-page" className="flex flex-col gap-5">
       <PageHeader
-        title="My appointments"
-        description="Your appointments for the selected day."
+        title={t('my.title')}
+        description={t('my.description')}
       />
 
       {(serverError ?? listErrorMessage) && (
@@ -145,9 +147,9 @@ export function MyAppointmentsPage() {
       )}
 
       <Card>
-        <CardHeader title="Select date" />
+        <CardHeader title={t('my.selectDate')} />
         <div className="p-5">
-          <Field label="Date" htmlFor="my-appointments-date">
+          <Field label={t('my.date')} htmlFor="my-appointments-date">
             <Input
               id="my-appointments-date"
               type="date"
@@ -162,26 +164,26 @@ export function MyAppointmentsPage() {
       </Card>
 
       <Card>
-        <CardHeader title="Appointments" />
+        <CardHeader title={t('my.appointments')} />
         {isLoading && (
           <p className="px-5 py-8 text-center text-[13px] text-muted-2">
-            Loading appointments…
+            {t('my.loading')}
           </p>
         )}
 
         {!isLoading && appointments.length === 0 && (
-          <EmptyState>No appointments for this day.</EmptyState>
+          <EmptyState>{t('my.noAppointments')}</EmptyState>
         )}
 
         {!isLoading && appointments.length > 0 && (
           <Table>
             <thead>
               <tr>
-                <Th>Time</Th>
-                <Th>Patient</Th>
-                <Th>Status</Th>
-                <Th>Sobreturno</Th>
-                <Th className="text-right">Actions</Th>
+                <Th>{t('scheduling.time')}</Th>
+                <Th>{t('scheduling.patient')}</Th>
+                <Th>{t('scheduling.status')}</Th>
+                <Th>{t('scheduling.sobreturno')}</Th>
+                <Th className="text-right">{t('my.actions')}</Th>
               </tr>
             </thead>
             <tbody>
@@ -193,12 +195,12 @@ export function MyAppointmentsPage() {
                   <Td>{appointment.patientName}</Td>
                   <Td>
                     <Badge tone={statusTone(appointment.status)}>
-                      {statusLabel(appointment.status)}
+                      {t(statusMessageKey(appointment.status))}
                     </Badge>
                   </Td>
                   <Td>
                     {appointment.isSobreturno && (
-                      <Badge tone="warn">Sobreturno</Badge>
+                      <Badge tone="warn">{t('scheduling.sobreturno')}</Badge>
                     )}
                   </Td>
                   <Td className="text-right">
@@ -212,7 +214,7 @@ export function MyAppointmentsPage() {
                             aria-label={`Start attending ${appointment.id}`}
                             onClick={() => start.mutate(appointment.id)}
                           >
-                            Start
+                            {t('my.start')}
                           </Button>
                         )}
                       <Button
@@ -221,7 +223,7 @@ export function MyAppointmentsPage() {
                         aria-label={`Complete appointment ${appointment.id}`}
                         onClick={() => complete.mutate(appointment.id)}
                       >
-                        Complete
+                        {t('my.complete')}
                       </Button>
                       <Button
                         type="button"
@@ -230,7 +232,7 @@ export function MyAppointmentsPage() {
                         aria-label={`Mark appointment ${appointment.id} as no-show`}
                         onClick={() => noShow.mutate(appointment.id)}
                       >
-                        Mark no-show
+                        {t('my.markNoShow')}
                       </Button>
                     </div>
                   </Td>
