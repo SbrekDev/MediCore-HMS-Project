@@ -155,7 +155,7 @@ export function ProfessionalsPage() {
             )}
             {isSpecialtiesError && (
               <div className="mb-5">
-                <Alert>Unable to load specialties. Please try again.</Alert>
+                <Alert>{t('professionals.loadSpecialtiesError')}</Alert>
               </div>
             )}
             <SpecialtyAssignment
@@ -177,7 +177,7 @@ export function ProfessionalsPage() {
           <CardHeader title={t('professionals.directory')} />
           {isProfessionalsError ? (
             <div className="p-5">
-              <Alert>Unable to load professionals. Please try again.</Alert>
+              <Alert>{t('professionals.loadError')}</Alert>
             </div>
           ) : (
             <ProfessionalList

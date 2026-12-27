@@ -348,7 +348,7 @@ export function AgendasPage() {
             title={t('agenda.new')}
             actions={
               <Button type="button" variant="ghost" onClick={() => setShowCreate(false)}>
-                Cancel
+                {t('common.cancel')}
               </Button>
             }
           />
@@ -365,7 +365,7 @@ export function AgendasPage() {
             }}
           >
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Field label="Name" htmlFor="catalog-create-name">
+              <Field label={t('agenda.name')} htmlFor="catalog-create-name">
                 <Input
                   id="catalog-create-name"
                   value={createName}
@@ -373,7 +373,7 @@ export function AgendasPage() {
                   required
                 />
               </Field>
-              <Field label="Description" htmlFor="catalog-create-description">
+              <Field label={t('agenda.description')} htmlFor="catalog-create-description">
                 <Input
                   id="catalog-create-description"
                   value={createDescription}
@@ -393,18 +393,18 @@ export function AgendasPage() {
       <Card>
         <CardHeader title={t('agenda.list')} />
         {isLoadingAgendas ? (
-          <div className="p-5 text-[13px] text-muted-2">Loading agendas…</div>
+          <div className="p-5 text-[13px] text-muted-2">{t('agenda.loading')}</div>
         ) : agendas.length === 0 ? (
-          <EmptyState>No agendas yet. Create one to start booking.</EmptyState>
+          <EmptyState>{t('agenda.empty')}</EmptyState>
         ) : (
           <Table>
             <thead>
               <tr>
-                <Th>Name</Th>
-                <Th>Description</Th>
-                <Th>Studies</Th>
-                <Th>Status</Th>
-                <Th>Action</Th>
+                <Th>{t('agenda.name')}</Th>
+                <Th>{t('agenda.description')}</Th>
+                <Th>{t('agenda.studies')}</Th>
+                <Th>{t('scheduling.status')}</Th>
+                <Th>{t('agenda.action')}</Th>
               </tr>
             </thead>
             <tbody>
@@ -423,7 +423,7 @@ export function AgendasPage() {
                   <Td>{agenda.serviceCount}</Td>
                   <Td>
                     <Badge tone={agenda.isActive ? 'ok' : 'neutral'}>
-                      {agenda.isActive ? 'Active' : 'Inactive'}
+                      {agenda.isActive ? t('agenda.active') : t('agenda.inactive')}
                     </Badge>
                   </Td>
                   <Td>
@@ -433,7 +433,7 @@ export function AgendasPage() {
                       variant="secondary"
                       onClick={() => setSelectedAgendaId(agenda.id)}
                     >
-                      Edit
+                      {t('common.edit')}
                     </Button>
                   </Td>
                 </tr>
@@ -446,7 +446,7 @@ export function AgendasPage() {
       {selectedAgendaId !== '' && detail && (
         <>
           <Card>
-            <CardHeader title={`Edit ${detail.name}`} />
+            <CardHeader title={`${t('common.edit')} ${detail.name}`} />
             <form
               className="flex flex-col gap-5 p-5"
               noValidate
@@ -457,7 +457,7 @@ export function AgendasPage() {
               }}
             >
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <Field label="Name" htmlFor="catalog-edit-name">
+                <Field label={t('agenda.name')} htmlFor="catalog-edit-name">
                   <Input
                     id="catalog-edit-name"
                     value={editName}
@@ -465,7 +465,7 @@ export function AgendasPage() {
                     required
                   />
                 </Field>
-                <Field label="Description" htmlFor="catalog-edit-description">
+                <Field label={t('agenda.description')} htmlFor="catalog-edit-description">
                   <Input
                     id="catalog-edit-description"
                     value={editDescription}
@@ -505,17 +505,17 @@ export function AgendasPage() {
             <div className="p-5">
               <div className="mb-4 flex flex-wrap items-end gap-3">
                 <div className="w-full sm:w-64">
-                  <Field label="Service name" htmlFor="catalog-service-name">
+                  <Field label={t('agenda.serviceName')} htmlFor="catalog-service-name">
                     <Input
                       id="catalog-service-name"
                       value={serviceName}
                       onChange={(event) => setServiceName(event.target.value)}
-                      placeholder="e.g. Ecografía"
+                      placeholder={t('agenda.servicePlaceholder')}
                     />
                   </Field>
                 </div>
                 <div className="w-full sm:w-32">
-                  <Field label="Duration (min)" htmlFor="catalog-service-duration">
+                  <Field label={t('agenda.serviceDuration')} htmlFor="catalog-service-duration">
                     <Input
                       id="catalog-service-duration"
                       type="number"
@@ -537,7 +537,7 @@ export function AgendasPage() {
               </div>
 
               {services.length === 0 ? (
-                <EmptyState>No study services in this agenda.</EmptyState>
+                <EmptyState>{t('agenda.noServices')}</EmptyState>
               ) : (
                 <div className="flex flex-col gap-2">
                   {services.map((service) => (
@@ -573,7 +573,7 @@ export function AgendasPage() {
               <div className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="max-w-[200px]">
                   <Field
-                    label="Max sobreturnos per day"
+                    label={t('agenda.maxSobreturnos')}
                     htmlFor="catalog-sobreturnos"
                   >
                     <Input
@@ -589,7 +589,7 @@ export function AgendasPage() {
 
               <div className="mb-5">
                 <Field
-                  label="Observaciones"
+                  label={t('scheduling.observations')}
                   htmlFor="catalog-notes"
                   hint="Shown to whoever books in this agenda."
                 >
@@ -621,7 +621,7 @@ export function AgendasPage() {
             <div className="p-5">
               <div className="mb-4 flex flex-wrap items-end gap-3">
                 <div className="w-full sm:w-40">
-                  <Field label="Date" htmlFor="catalog-exception-date">
+                  <Field label={t('agenda.date')} htmlFor="catalog-exception-date">
                     <Input
                       id="catalog-exception-date"
                       type="date"
@@ -631,17 +631,17 @@ export function AgendasPage() {
                   </Field>
                 </div>
                 <div className="w-full sm:w-40">
-                  <Field label="Reason" htmlFor="catalog-exception-reason">
+                  <Field label={t('agenda.reason')} htmlFor="catalog-exception-reason">
                     <Input
                       id="catalog-exception-reason"
                       value={exceptionReason}
                       onChange={(event) => setExceptionReason(event.target.value)}
-                      placeholder="e.g. Feriado"
+                      placeholder={t('agenda.reasonPlaceholder')}
                     />
                   </Field>
                 </div>
                 <div className="w-full sm:w-32">
-                  <Field label="Start (optional)" htmlFor="catalog-exception-start">
+                  <Field label={t('agenda.startOptional')} htmlFor="catalog-exception-start">
                     <Input
                       id="catalog-exception-start"
                       type="time"
@@ -651,7 +651,7 @@ export function AgendasPage() {
                   </Field>
                 </div>
                 <div className="w-full sm:w-32">
-                  <Field label="End (optional)" htmlFor="catalog-exception-end">
+                  <Field label={t('agenda.endOptional')} htmlFor="catalog-exception-end">
                     <Input
                       id="catalog-exception-end"
                       type="time"
@@ -671,7 +671,7 @@ export function AgendasPage() {
               </div>
 
               {detail.exceptions.length === 0 ? (
-                <EmptyState>No exceptions in this agenda.</EmptyState>
+                <EmptyState>{t('agenda.noExceptions')}</EmptyState>
               ) : (
                 <div className="flex flex-col gap-2">
                   {detail.exceptions.map((exception) => {
@@ -715,7 +715,7 @@ export function AgendasPage() {
                   Assign
                 </div>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_1fr_1fr_auto]">
-                  <Field label="Doctor" htmlFor="catalog-assign-doctor">
+                  <Field label={t('agenda.doctor')} htmlFor="catalog-assign-doctor">
                     <Select
                       id="catalog-assign-doctor"
                       value={assignDoctorId}
@@ -724,7 +724,7 @@ export function AgendasPage() {
                         setAssignTechnicianId('');
                       }}
                     >
-                      <option value="">Select a doctor</option>
+                      <option value="">{t('agenda.selectDoctor')}</option>
                       {professionals.map((professional) => (
                         <option key={professional.id} value={professional.id}>
                           {professional.firstName} {professional.lastName}
@@ -732,7 +732,7 @@ export function AgendasPage() {
                       ))}
                     </Select>
                   </Field>
-                  <Field label="Technician" htmlFor="catalog-assign-technician">
+                  <Field label={t('agenda.technician')} htmlFor="catalog-assign-technician">
                     <Select
                       id="catalog-assign-technician"
                       value={assignTechnicianId}
@@ -741,7 +741,7 @@ export function AgendasPage() {
                         setAssignDoctorId('');
                       }}
                     >
-                      <option value="">Select a technician</option>
+                      <option value="">{t('agenda.selectTechnician')}</option>
                       {technicians.map((technician) => (
                         <option key={technician.id} value={technician.id}>
                           {technician.firstName} {technician.lastName}
@@ -749,13 +749,13 @@ export function AgendasPage() {
                       ))}
                     </Select>
                   </Field>
-                  <Field label="Study (optional)" htmlFor="catalog-assign-service">
+                  <Field label={t('agenda.studyOptional')} htmlFor="catalog-assign-service">
                     <Select
                       id="catalog-assign-service"
                       value={assignServiceId}
                       onChange={(event) => setAssignServiceId(event.target.value)}
                     >
-                      <option value="">All studies</option>
+                      <option value="">{t('agenda.allStudies')}</option>
                       {services.map((service) => (
                         <option key={service.id} value={service.id}>
                           {service.name}
@@ -791,7 +791,7 @@ export function AgendasPage() {
                 Doctors
               </div>
               {(performers?.professionals.length ?? 0) === 0 ? (
-                <p className="mb-4 text-[13px] text-muted-2">No doctors assigned.</p>
+                <p className="mb-4 text-[13px] text-muted-2">{t('agenda.noDoctors')}</p>
               ) : (
                 <div className="mb-4 flex flex-col gap-2">
                   {performers?.professionals.map((professional) => (
@@ -845,7 +845,7 @@ export function AgendasPage() {
                 Technicians
               </div>
               {(performers?.technicians.length ?? 0) === 0 ? (
-                <p className="text-[13px] text-muted-2">No technicians assigned.</p>
+                <p className="text-[13px] text-muted-2">{t('agenda.noTechnicians')}</p>
               ) : (
                 <div className="flex flex-col gap-2">
                   {performers?.technicians.map((technician) => (

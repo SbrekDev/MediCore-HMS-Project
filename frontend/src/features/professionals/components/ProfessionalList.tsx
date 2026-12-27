@@ -6,6 +6,7 @@ import {
   Th,
 } from '../../../components/ui';
 import type { ProfessionalDto } from '../types';
+import { useLanguage } from '../../../i18n/LanguageContext';
 
 interface ProfessionalListProps {
   professionals: ProfessionalDto[];
@@ -18,26 +19,27 @@ export function ProfessionalList({
   isLoading,
   onAssign,
 }: ProfessionalListProps) {
+  const { t } = useLanguage();
   if (isLoading) {
     return (
       <p className="px-5 py-8 text-center text-[13px] text-muted-2">
-        Loading professionals…
+        {t('professionalList.loading')}
       </p>
     );
   }
 
   if (professionals.length === 0) {
-    return <EmptyState>No professionals found.</EmptyState>;
+    return <EmptyState>{t('professionalList.empty')}</EmptyState>;
   }
 
   return (
     <Table>
       <thead>
         <tr>
-          <Th>Name</Th>
-          <Th>MN</Th>
-          <Th>MPs</Th>
-          <Th>Actions</Th>
+          <Th>{t('patientList.name')}</Th>
+          <Th>{t('professionalList.mn')}</Th>
+          <Th>{t('professionalList.mps')}</Th>
+          <Th>{t('my.actions')}</Th>
         </tr>
       </thead>
       <tbody>
@@ -45,7 +47,7 @@ export function ProfessionalList({
           <tr key={professional.id}>
             <Td>{`${professional.firstName} ${professional.lastName}`}</Td>
             <Td>{professional.nationalLicenseMN}</Td>
-            <Td>{`${professional.provincialLicenses.length} MPs`}</Td>
+            <Td>{`${professional.provincialLicenses.length} ${t('professionalList.mps')}`}</Td>
             <Td>
               <Button
                 type="button"

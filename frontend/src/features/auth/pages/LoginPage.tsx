@@ -2,12 +2,14 @@ import { useState, type FormEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { Alert, Button, Card, Field, Input } from '../../../components/ui';
 import { login } from '../api';
+import { useLanguage } from '../../../i18n/LanguageContext';
 
 interface LocationState {
   from?: string;
 }
 
 export function LoginPage() {
+  const { t } = useLanguage();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -58,7 +60,7 @@ export function LoginPage() {
           </div>
 
           <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
-            <Field label="Email" htmlFor="email">
+            <Field label={t('login.email')} htmlFor="email">
               <Input
                 id="email"
                 name="email"
@@ -70,7 +72,7 @@ export function LoginPage() {
               />
             </Field>
 
-            <Field label="Password" htmlFor="password">
+            <Field label={t('login.password')} htmlFor="password">
               <Input
                 id="password"
                 name="password"
@@ -85,7 +87,7 @@ export function LoginPage() {
             {error && <Alert>{error}</Alert>}
 
             <Button type="submit" variant="primary" className="w-full" disabled={submitting}>
-              {submitting ? 'Signing in…' : 'Sign in'}
+              {submitting ? t('login.signingIn') : t('login.signIn')}
             </Button>
           </form>
         </div>

@@ -8,6 +8,7 @@ import {
   Input,
 } from '../../../components/ui';
 import type { CreateProfessionalRequest } from '../types';
+import { useLanguage } from '../../../i18n/LanguageContext';
 
 const professionalSchema = z.object({
   firstName: z.string().min(1, 'Required'),
@@ -34,6 +35,7 @@ export function ProfessionalForm({
   onSubmit,
   onCancel,
 }: ProfessionalFormProps) {
+  const { t } = useLanguage();
   const {
     register,
     control,
@@ -68,7 +70,7 @@ export function ProfessionalForm({
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <Field
-          label="First name"
+          label={t('patientForm.firstName')}
           htmlFor="firstName"
           error={errors.firstName?.message}
         >
@@ -76,7 +78,7 @@ export function ProfessionalForm({
         </Field>
 
         <Field
-          label="Last name"
+          label={t('patientForm.lastName')}
           htmlFor="lastName"
           error={errors.lastName?.message}
         >
@@ -85,7 +87,7 @@ export function ProfessionalForm({
 
         <div className="md:col-span-2">
           <Field
-            label="National license MN"
+            label={t('professionalForm.nationalLicense')}
             htmlFor="nationalLicenseMN"
             error={errors.nationalLicenseMN?.message}
           >
@@ -96,7 +98,7 @@ export function ProfessionalForm({
 
       <fieldset className="mt-5">
         <legend className="mb-3 text-sm font-semibold text-text">
-          Provincial licenses
+          {t('professionalForm.provincialLicenses')}
         </legend>
         {fields.map((field, index) => (
           <div
@@ -105,7 +107,7 @@ export function ProfessionalForm({
           >
             <div className="mb-3 flex items-center justify-between">
               <span className="text-xs font-semibold uppercase tracking-wide text-muted-2">
-                License {index + 1}
+                {t('professionalForm.license')} {index + 1}
               </span>
               <Button
                 type="button"
@@ -113,12 +115,12 @@ export function ProfessionalForm({
                 size="sm"
                 onClick={() => remove(index)}
               >
-                Remove
+                {t('professionalForm.remove')}
               </Button>
             </div>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <Field
-                label={`License number ${index + 1}`}
+                label={`${t('professionalForm.licenseNumber')} ${index + 1}`}
                 htmlFor={`license-number-${index}`}
                 error={errors.provincialLicenses?.[index]?.number?.message}
               >
@@ -129,7 +131,7 @@ export function ProfessionalForm({
               </Field>
 
               <Field
-                label={`License province ${index + 1}`}
+                label={`${t('professionalForm.licenseProvince')} ${index + 1}`}
                 htmlFor={`license-province-${index}`}
                 error={errors.provincialLicenses?.[index]?.province?.message}
               >
@@ -146,16 +148,16 @@ export function ProfessionalForm({
           variant="secondary"
           onClick={() => append({ number: '', province: '' })}
         >
-          Add provincial license
+          {t('professionalForm.addLicense')}
         </Button>
       </fieldset>
 
       <div className="mt-5 flex items-center gap-2">
         <Button type="submit" variant="primary">
-          Register professional
+          {t('professionalForm.register')}
         </Button>
         <Button type="button" variant="secondary" onClick={onCancel}>
-          Cancel
+          {t('common.cancel')}
         </Button>
       </div>
     </form>

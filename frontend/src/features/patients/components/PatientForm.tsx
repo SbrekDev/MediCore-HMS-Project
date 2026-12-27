@@ -13,6 +13,7 @@ import {
   patientSchema,
   type PatientFormData,
 } from './patientFormSchema';
+import { useLanguage } from '../../../i18n/LanguageContext';
 
 function emptyToNull(value: string): string | null {
   return value.trim().length > 0 ? value : null;
@@ -29,6 +30,7 @@ export function PatientForm({
   onSubmit,
   onCancel,
 }: PatientFormProps) {
+  const { t } = useLanguage();
   const {
     register,
     handleSubmit,
@@ -81,7 +83,7 @@ export function PatientForm({
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <Field
-          label="Document type"
+          label={t('patientForm.documentType')}
           htmlFor="documentType"
           error={errors.documentType?.message}
         >
@@ -95,7 +97,7 @@ export function PatientForm({
         </Field>
 
         <Field
-          label="Document number"
+          label={t('patientForm.documentNumber')}
           htmlFor="documentNumber"
           error={errors.documentNumber?.message}
         >
@@ -103,7 +105,7 @@ export function PatientForm({
         </Field>
 
         <Field
-          label="First name"
+          label={t('patientForm.firstName')}
           htmlFor="firstName"
           error={errors.firstName?.message}
         >
@@ -111,7 +113,7 @@ export function PatientForm({
         </Field>
 
         <Field
-          label="Last name"
+          label={t('patientForm.lastName')}
           htmlFor="lastName"
           error={errors.lastName?.message}
         >
@@ -119,7 +121,7 @@ export function PatientForm({
         </Field>
 
         <Field
-          label="Birth date"
+          label={t('patientForm.birthDate')}
           htmlFor="birthDate"
           error={errors.birthDate?.message}
         >
@@ -127,18 +129,18 @@ export function PatientForm({
         </Field>
 
         <Field
-          label="Mobile phone"
+          label={t('patientForm.mobilePhone')}
           htmlFor="mobilePhone"
           error={errors.contact?.mobilePhone?.message}
         >
           <Input id="mobilePhone" {...register('contact.mobilePhone')} />
         </Field>
 
-        <Field label="Landline phone" htmlFor="landlinePhone">
+        <Field label={t('patientForm.landlinePhone')} htmlFor="landlinePhone">
           <Input id="landlinePhone" {...register('contact.landlinePhone')} />
         </Field>
 
-        <Field label="Email" htmlFor="email">
+        <Field label={t('patientForm.email')} htmlFor="email">
           <Input
             id="email"
             type="email"
@@ -148,10 +150,10 @@ export function PatientForm({
       </div>
 
       <fieldset className="mt-5">
-        <legend className="mb-3 text-sm font-semibold text-text">Address</legend>
+        <legend className="mb-3 text-sm font-semibold text-text">{t('patientForm.address')}</legend>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <Field
-            label="Street name"
+            label={t('patientForm.street')}
             htmlFor="street"
             error={errors.address?.street?.message}
           >
@@ -159,7 +161,7 @@ export function PatientForm({
           </Field>
 
           <Field
-            label="Street number"
+            label={t('patientForm.streetNumber')}
             htmlFor="number"
             error={errors.address?.number?.message}
           >
@@ -167,7 +169,7 @@ export function PatientForm({
           </Field>
 
           <Field
-            label="City"
+            label={t('patientForm.city')}
             htmlFor="city"
             error={errors.address?.city?.message}
           >
@@ -175,7 +177,7 @@ export function PatientForm({
           </Field>
 
           <Field
-            label="Province"
+            label={t('patientForm.province')}
             htmlFor="province"
             error={errors.address?.province?.message}
           >
@@ -183,7 +185,7 @@ export function PatientForm({
           </Field>
 
           <Field
-            label="Postal code"
+            label={t('patientForm.postalCode')}
             htmlFor="postalCode"
             error={errors.address?.postalCode?.message}
           >
@@ -194,14 +196,14 @@ export function PatientForm({
 
       <div className="mt-5 md:max-w-[50%]">
         <Field
-          label="Responsible patient ID"
+          label={t('patientForm.responsibleId')}
           htmlFor="responsiblePatientId"
           error={errors.responsiblePatientId?.message}
-          hint="Patient id (UUID), required for minors"
+          hint={t('patientForm.responsibleHint')}
         >
           <Input
             id="responsiblePatientId"
-            placeholder="Patient id (UUID), required for minors"
+            placeholder={t('patientForm.responsibleHint')}
             {...register('responsiblePatientId')}
           />
         </Field>
@@ -209,10 +211,10 @@ export function PatientForm({
 
       <div className="mt-5 flex items-center gap-2">
         <Button type="submit" variant="primary">
-          Register patient
+          {t('patientForm.register')}
         </Button>
         <Button type="button" variant="secondary" onClick={onCancel}>
-          Cancel
+          {t('common.cancel')}
         </Button>
       </div>
     </form>

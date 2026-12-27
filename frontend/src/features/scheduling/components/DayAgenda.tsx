@@ -316,7 +316,7 @@ export function DayAgenda({
                                 onSelectStatus?.(row.appointment!.id, event.target.value)
                               }
                               className="w-full rounded-control border border-line bg-card px-2 py-1 text-[12px] text-text"
-                              aria-label="Change appointment status"
+                              aria-label={t('scheduling.changeStatusAria')}
                             >
                               {STATUS_TRANSITIONS.map((option) => (
                                 <option key={option.value} value={option.value}>
@@ -330,7 +330,7 @@ export function DayAgenda({
                             </Badge>
                           )}
                           {row.appointment.isSobreturno && (
-                            <Badge tone="warn">Sobreturno</Badge>
+                            <Badge tone="warn">{t('scheduling.sobreturno')}</Badge>
                           )}
                         </div>
                       ) : (

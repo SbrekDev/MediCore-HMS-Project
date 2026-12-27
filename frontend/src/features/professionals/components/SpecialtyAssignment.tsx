@@ -12,6 +12,7 @@ import type {
   ProfessionalDto,
   SpecialtyDto,
 } from '../types';
+import { useLanguage } from '../../../i18n/LanguageContext';
 
 interface SpecialtyAssignmentProps {
   professional: ProfessionalDto;
@@ -28,6 +29,7 @@ export function SpecialtyAssignment({
   onAssign,
   onCancel,
 }: SpecialtyAssignmentProps) {
+  const { t } = useLanguage();
   const [specialtyId, setSpecialtyId] = useState('');
   const [isPrimary, setIsPrimary] = useState(false);
   const [durationOverride, setDurationOverride] = useState('');
@@ -44,14 +46,14 @@ export function SpecialtyAssignment({
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-      <Field label="Specialty" htmlFor="specialty">
+      <Field label={t('specialtyAssignment.specialty')} htmlFor="specialty">
         <Select
           id="specialty"
           value={specialtyId}
           onChange={(event) => setSpecialtyId(event.target.value)}
           required
         >
-          <option value="">Select a specialty</option>
+          <option value="">{t('specialtyAssignment.selectSpecialty')}</option>
           {specialties.map((specialty) => (
             <option key={specialty.id} value={specialty.id}>
               {specialty.name}
@@ -65,12 +67,12 @@ export function SpecialtyAssignment({
           id="isPrimary"
           checked={isPrimary}
           onChange={(event: ChangeEvent<HTMLInputElement>) => setIsPrimary(event.target.checked)}
-          label={`Mark this as ${professional.firstName} ${professional.lastName}'s primary`}
+          label={`${t('specialtyAssignment.primary')} ${professional.firstName} ${professional.lastName}${t('specialtyAssignment.primarySuffix')}`}
         />
       </div>
 
       <Field
-        label="Duration override (minutes)"
+        label={t('specialtyAssignment.durationOverride')}
         htmlFor="durationOverride"
       >
         <Input
@@ -78,7 +80,7 @@ export function SpecialtyAssignment({
           type="number"
           value={durationOverride}
           onChange={(event) => setDurationOverride(event.target.value)}
-          placeholder="Use specialty default"
+          placeholder={t('specialtyAssignment.durationPlaceholder')}
         />
       </Field>
 
@@ -88,10 +90,10 @@ export function SpecialtyAssignment({
           variant="primary"
           disabled={isLoading || specialtyId === ''}
         >
-          Save assignment
+          {t('specialtyAssignment.saveAssignment')}
         </Button>
         <Button type="button" variant="secondary" onClick={onCancel}>
-          Cancel
+          {t('common.cancel')}
         </Button>
       </div>
     </form>

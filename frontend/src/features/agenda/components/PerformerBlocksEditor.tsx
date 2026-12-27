@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Button, EmptyState, Field, Input, Select } from '../../../components/ui';
 import { DAYS_OF_WEEK, type AvailabilityBlockDto } from '../types';
+import { useLanguage } from '../../../i18n/LanguageContext';
 
 const NEW_BLOCK: AvailabilityBlockDto = { dayOfWeek: 'Monday', start: '08:00', end: '12:00' };
 
@@ -19,6 +20,7 @@ export function PerformerBlocksEditor({
   isSaving,
   onSave,
 }: PerformerBlocksEditorProps) {
+  const { t } = useLanguage();
   const [draft, setDraft] = useState<AvailabilityBlockDto[]>(
     blocks.length > 0 ? blocks.map((b) => ({ ...b })) : [{ ...NEW_BLOCK }]
   );
@@ -29,7 +31,7 @@ export function PerformerBlocksEditor({
         Weekly hours
       </div>
 
-      {draft.length === 0 && <EmptyState>No hours configured.</EmptyState>}
+      {draft.length === 0 && <EmptyState>{t('blocks.noHours')}</EmptyState>}
 
       {draft.map((block, index) => (
         <div
@@ -57,7 +59,7 @@ export function PerformerBlocksEditor({
               ))}
             </Select>
           </Field>
-          <Field label="Start" htmlFor={`performer-block-start-${index}`}>
+          <Field label={t('blocks.start')} htmlFor={`performer-block-start-${index}`}>
             <Input
               id={`performer-block-start-${index}`}
               type="time"
@@ -69,7 +71,7 @@ export function PerformerBlocksEditor({
               }
             />
           </Field>
-          <Field label="End" htmlFor={`performer-block-end-${index}`}>
+          <Field label={t('blocks.end')} htmlFor={`performer-block-end-${index}`}>
             <Input
               id={`performer-block-end-${index}`}
               type="time"
@@ -87,7 +89,7 @@ export function PerformerBlocksEditor({
             size="sm"
             onClick={() => setDraft((current) => current.filter((_, i) => i !== index))}
           >
-            Remove
+            {t('blocks.remove')}
           </Button>
         </div>
       ))}
@@ -99,7 +101,7 @@ export function PerformerBlocksEditor({
           size="sm"
           onClick={() => setDraft((current) => [...current, { ...NEW_BLOCK }])}
         >
-          Add block
+          {t('blocks.addBlock')}
         </Button>
         <Button
           type="button"
@@ -108,7 +110,7 @@ export function PerformerBlocksEditor({
           disabled={isSaving}
           onClick={() => onSave(draft)}
         >
-          Save hours
+          {t('blocks.saveHours')}
         </Button>
       </div>
     </div>

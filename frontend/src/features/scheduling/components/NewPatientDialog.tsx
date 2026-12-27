@@ -21,6 +21,7 @@ import {
   newPatientSchema,
   type NewPatientFormData,
 } from './newPatientSchema';
+import { useLanguage } from '../../../i18n/LanguageContext';
 
 interface NewPatientDialogProps {
   open: boolean;
@@ -50,6 +51,7 @@ export function NewPatientDialog({
   onSuccess,
 }: NewPatientDialogProps): ReactElement | null {
   const queryClient = useQueryClient();
+  const { t } = useLanguage();
   const [serverError, setServerError] = useState<string | null>(null);
 
   const {
@@ -137,9 +139,9 @@ export function NewPatientDialog({
     <Dialog
       open={open}
       onClose={resetAndClose}
-      title="New patient"
+      title={t('newPatient.title')}
       titleId="new-patient-title"
-      description="Fields marked with * are required. Minors require a responsible adult on file first."
+      description={t('newPatient.description')}
       descriptionId="new-patient-description"
       footer={
         <>
@@ -149,7 +151,7 @@ export function NewPatientDialog({
             form="new-patient-form"
             disabled={create.isPending}
           >
-            {create.isPending ? 'Creating…' : 'Create patient'}
+            {create.isPending ? t('newPatient.creating') : t('newPatient.create')}
           </Button>
           <Button
             type="button"
@@ -157,10 +159,10 @@ export function NewPatientDialog({
             onClick={onClose}
             disabled={create.isPending}
           >
-            Cancel
+            {t('common.cancel')}
           </Button>
           <span className="ml-auto text-[12px] text-muted-2">
-            After creating, the patient is loaded into the board.
+            {t('newPatient.afterCreate')}
           </span>
         </>
       }
@@ -179,11 +181,11 @@ export function NewPatientDialog({
 
         <fieldset className="mb-5">
           <legend className="mb-3 text-[11px] font-semibold uppercase tracking-wide text-muted">
-            Identity
+            {t('newPatient.identity')}
           </legend>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field
-              label="Document type"
+              label={t('patientForm.documentType')}
               htmlFor="new-patient-document-type"
               error={errors.documentType?.message}
             >
@@ -200,10 +202,10 @@ export function NewPatientDialog({
             </Field>
 
             <Field
-              label="Document number"
+              label={t('patientForm.documentNumber')}
               htmlFor="new-patient-document-number"
               error={errors.documentNumber?.message}
-              hint="Used to detect duplicates."
+              hint={t('newPatient.documentHint')}
             >
               <Input
                 id="new-patient-document-number"
@@ -212,7 +214,7 @@ export function NewPatientDialog({
             </Field>
 
             <Field
-              label="First name"
+              label={t('patientForm.firstName')}
               htmlFor="new-patient-first-name"
               error={errors.firstName?.message}
             >
@@ -220,7 +222,7 @@ export function NewPatientDialog({
             </Field>
 
             <Field
-              label="Last name"
+              label={t('patientForm.lastName')}
               htmlFor="new-patient-last-name"
               error={errors.lastName?.message}
             >
@@ -228,10 +230,10 @@ export function NewPatientDialog({
             </Field>
 
             <Field
-              label="Birth date"
+              label={t('patientForm.birthDate')}
               htmlFor="new-patient-birth-date"
               error={errors.birthDate?.message}
-              hint="Patients under 18 require a responsible adult on file first."
+              hint={t('newPatient.birthDateHint')}
             >
               <Input
                 id="new-patient-birth-date"
@@ -241,14 +243,14 @@ export function NewPatientDialog({
             </Field>
 
             <Field
-              label="Responsible adult"
+              label={t('newPatient.responsibleAdult')}
               htmlFor="new-patient-responsible-note"
             >
               <div
                 id="new-patient-responsible-note"
                 className="rounded-control border border-line bg-canvas px-3 py-2 text-[13px] text-muted"
               >
-                Only required for minors
+                {t('newPatient.responsibleHint')}
               </div>
             </Field>
           </div>
@@ -256,11 +258,11 @@ export function NewPatientDialog({
 
         <fieldset className="mb-5">
           <legend className="mb-3 text-[11px] font-semibold uppercase tracking-wide text-muted">
-            Contact
+            {t('newPatient.contact')}
           </legend>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field
-              label="Mobile phone"
+              label={t('patientForm.mobilePhone')}
               htmlFor="new-patient-mobile-phone"
               error={errors.contact?.mobilePhone?.message}
             >
@@ -271,7 +273,7 @@ export function NewPatientDialog({
             </Field>
 
             <Field
-              label="Landline phone"
+              label={t('patientForm.landlinePhone')}
               htmlFor="new-patient-landline-phone"
             >
               <Input
@@ -282,7 +284,7 @@ export function NewPatientDialog({
 
             <div className="sm:col-span-2">
               <Field
-                label="Email"
+                label={t('patientForm.email')}
                 htmlFor="new-patient-email"
                 error={errors.contact?.email?.message}
               >
@@ -298,11 +300,11 @@ export function NewPatientDialog({
 
         <fieldset>
           <legend className="mb-3 text-[11px] font-semibold uppercase tracking-wide text-muted">
-            Address
+            {t('patientForm.address')}
           </legend>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field
-              label="Street"
+              label={t('newPatient.street')}
               htmlFor="new-patient-street"
               error={errors.address?.street?.message}
             >
@@ -310,7 +312,7 @@ export function NewPatientDialog({
             </Field>
 
             <Field
-              label="Number"
+              label={t('newPatient.number')}
               htmlFor="new-patient-number"
               error={errors.address?.number?.message}
             >
@@ -318,7 +320,7 @@ export function NewPatientDialog({
             </Field>
 
             <Field
-              label="City"
+              label={t('patientForm.city')}
               htmlFor="new-patient-city"
               error={errors.address?.city?.message}
             >
@@ -326,7 +328,7 @@ export function NewPatientDialog({
             </Field>
 
             <Field
-              label="Province"
+              label={t('patientForm.province')}
               htmlFor="new-patient-province"
               error={errors.address?.province?.message}
             >
@@ -337,7 +339,7 @@ export function NewPatientDialog({
             </Field>
 
             <Field
-              label="Postal code"
+              label={t('patientForm.postalCode')}
               htmlFor="new-patient-postal-code"
               error={errors.address?.postalCode?.message}
             >
@@ -347,12 +349,12 @@ export function NewPatientDialog({
               />
             </Field>
 
-            <Field label="Medical record" htmlFor="new-patient-record-note">
+            <Field label={t('newPatient.medicalRecord')} htmlFor="new-patient-record-note">
               <div
                 id="new-patient-record-note"
                 className="rounded-control border border-line bg-canvas px-3 py-2 text-[13px] text-muted"
               >
-                Assigned automatically on creation
+                {t('newPatient.medicalRecordNote')}
               </div>
             </Field>
           </div>

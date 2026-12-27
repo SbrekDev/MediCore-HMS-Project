@@ -44,6 +44,7 @@ function TechnicianForm({
   onCancel,
   onSubmit,
 }: TechnicianFormProps) {
+  const { t } = useLanguage();
   const [firstName, setFirstName] = useState(initial?.firstName ?? '');
   const [lastName, setLastName] = useState(initial?.lastName ?? '');
   const [registrationNumber, setRegistrationNumber] = useState(
@@ -66,7 +67,7 @@ function TechnicianForm({
       {serverError && <Alert>{serverError}</Alert>}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Field label="First name" htmlFor="technician-first-name">
+        <Field label={t('patientForm.firstName')} htmlFor="technician-first-name">
           <Input
             id="technician-first-name"
             value={firstName}
@@ -74,7 +75,7 @@ function TechnicianForm({
             required
           />
         </Field>
-        <Field label="Last name" htmlFor="technician-last-name">
+        <Field label={t('patientForm.lastName')} htmlFor="technician-last-name">
           <Input
             id="technician-last-name"
             value={lastName}
@@ -86,25 +87,25 @@ function TechnicianForm({
 
       <div className="max-w-xs">
         <Field
-          label="Registration number"
+          label={t('technicians.registrationNumber')}
           htmlFor="technician-registration"
-          hint="Optional. Identifies the technician in their professional body."
+          hint={t('technicians.registrationHint')}
         >
           <Input
             id="technician-registration"
             value={registrationNumber}
             onChange={(event) => setRegistrationNumber(event.target.value)}
-            placeholder="e.g. TEC-1001"
+            placeholder={t('technicians.registrationPlaceholder')}
           />
         </Field>
       </div>
 
       <div className="flex justify-end gap-2">
         <Button type="button" variant="ghost" onClick={onCancel}>
-          Cancel
+          {t('common.cancel')}
         </Button>
         <Button type="submit" variant="primary" disabled={isSaving || firstName.trim() === '' || lastName.trim() === ''}>
-          Save technician
+          {t('technicians.save')}
         </Button>
       </div>
     </form>
@@ -214,21 +215,21 @@ export function TechniciansPage() {
         <CardHeader title={t('technicians.directory')} />
         {isError ? (
           <div className="p-5">
-            <Alert>Unable to load technicians. Please try again.</Alert>
+            <Alert>{t('technicians.loadError')}</Alert>
           </div>
         ) : isLoading ? (
-          <div className="p-5 text-[13px] text-muted-2">Loading technicians…</div>
+          <div className="p-5 text-[13px] text-muted-2">{t('technicians.loading')}</div>
         ) : technicians.length === 0 ? (
-          <EmptyState>No technicians registered.</EmptyState>
+          <EmptyState>{t('technicians.empty')}</EmptyState>
         ) : (
           <Table>
             <thead>
               <tr>
-                <Th>Name</Th>
-                <Th>Registration</Th>
-                <Th>Services</Th>
-                <Th>Status</Th>
-                <Th>Action</Th>
+                <Th>{t('patientList.name')}</Th>
+                <Th>{t('technicians.registration')}</Th>
+                <Th>{t('technicians.services')}</Th>
+                <Th>{t('scheduling.status')}</Th>
+                <Th>{t('agenda.action')}</Th>
               </tr>
             </thead>
             <tbody>
@@ -255,7 +256,7 @@ export function TechniciansPage() {
                   </Td>
                   <Td>
                     <Badge tone={technician.isActive ? 'ok' : 'neutral'}>
-                      {technician.isActive ? 'Active' : 'Inactive'}
+                      {technician.isActive ? t('agenda.active') : t('agenda.inactive')}
                     </Badge>
                   </Td>
                   <Td>
@@ -269,7 +270,7 @@ export function TechniciansPage() {
                         setFormError(null);
                       }}
                     >
-                      Edit
+                      {t('common.edit')}
                     </Button>
                   </Td>
                 </tr>

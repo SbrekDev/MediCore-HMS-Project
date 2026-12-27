@@ -10,6 +10,7 @@ import {
   Input,
 } from '../../../components/ui';
 import { useToast } from '../../../components/ui/toast';
+import { useLanguage } from '../../../i18n/LanguageContext';
 import { updatePatient } from '../api';
 import type { PatientDto, UpdatePatientRequest } from '../types';
 import {
@@ -69,6 +70,7 @@ export function EditPatientDialog({
   open,
   onClose,
 }: EditPatientDialogProps): ReactElement | null {
+  const { t } = useLanguage();
   const queryClient = useQueryClient();
   const { showToast } = useToast();
   const [serverError, setServerError] = useState<string | null>(null);
@@ -133,9 +135,9 @@ export function EditPatientDialog({
     <Dialog
       open={open}
       onClose={onClose}
-      title={`Edit ${patient.lastName.toUpperCase()}, ${patient.firstName}`}
+      title={`${t('editPatient.editPrefix')} ${patient.lastName.toUpperCase()}, ${patient.firstName}`}
       titleId="edit-patient-title"
-      description={`${patient.documentType} ${patient.documentNumber} · identity fields are read-only`}
+      description={`${patient.documentType} ${patient.documentNumber} · ${t('editPatient.readOnlyFields')}`}
       descriptionId="edit-patient-description"
       footer={
         <>
@@ -145,7 +147,7 @@ export function EditPatientDialog({
             form="edit-patient-form"
             disabled={save.isPending}
           >
-            {save.isPending ? 'Saving…' : 'Save patient'}
+            {save.isPending ? t('editPatient.saving') : t('editPatient.savePatient')}
           </Button>
           <Button
             type="button"
@@ -153,7 +155,7 @@ export function EditPatientDialog({
             onClick={onClose}
             disabled={save.isPending}
           >
-            Cancel
+            {t('common.cancel')}
           </Button>
         </>
       }
@@ -172,10 +174,10 @@ export function EditPatientDialog({
 
         <fieldset className="mb-5">
           <legend className="mb-3 text-[11px] font-semibold uppercase tracking-wide text-muted">
-            Identity
+            {t('newPatient.identity')}
           </legend>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Field label="Document type" htmlFor="edit-patient-document-type">
+            <Field label={t('patientForm.documentType')} htmlFor="edit-patient-document-type">
               <Input
                 id="edit-patient-document-type"
                 value={patient.documentType}
@@ -183,7 +185,7 @@ export function EditPatientDialog({
               />
             </Field>
 
-            <Field label="Document number" htmlFor="edit-patient-document-number">
+            <Field label={t('patientForm.documentNumber')} htmlFor="edit-patient-document-number">
               <Input
                 id="edit-patient-document-number"
                 value={patient.documentNumber}
@@ -192,7 +194,7 @@ export function EditPatientDialog({
             </Field>
 
             <Field
-              label="First name"
+              label={t('patientForm.firstName')}
               htmlFor="edit-patient-first-name"
               error={errors.firstName?.message}
             >
@@ -200,7 +202,7 @@ export function EditPatientDialog({
             </Field>
 
             <Field
-              label="Last name"
+              label={t('patientForm.lastName')}
               htmlFor="edit-patient-last-name"
               error={errors.lastName?.message}
             >
@@ -208,7 +210,7 @@ export function EditPatientDialog({
             </Field>
 
             <Field
-              label="Birth date"
+              label={t('patientForm.birthDate')}
               htmlFor="edit-patient-birth-date"
               error={errors.birthDate?.message}
             >
@@ -220,14 +222,14 @@ export function EditPatientDialog({
             </Field>
 
             <Field
-              label="Responsible patient ID"
+              label={t('patientForm.responsibleId')}
               htmlFor="edit-patient-responsible"
               error={errors.responsiblePatientId?.message}
-              hint="Patient id (UUID), required for minors"
+              hint={t('patientForm.responsibleHint')}
             >
               <Input
                 id="edit-patient-responsible"
-                placeholder="Patient id (UUID), required for minors"
+                placeholder={t('patientForm.responsibleHint')}
                 {...register('responsiblePatientId')}
               />
             </Field>
@@ -236,11 +238,11 @@ export function EditPatientDialog({
 
         <fieldset className="mb-5">
           <legend className="mb-3 text-[11px] font-semibold uppercase tracking-wide text-muted">
-            Contact
+            {t('newPatient.contact')}
           </legend>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field
-              label="Mobile phone"
+              label={t('patientForm.mobilePhone')}
               htmlFor="edit-patient-mobile-phone"
               error={errors.contact?.mobilePhone?.message}
             >
@@ -251,7 +253,7 @@ export function EditPatientDialog({
             </Field>
 
             <Field
-              label="Landline phone"
+              label={t('patientForm.landlinePhone')}
               htmlFor="edit-patient-landline-phone"
             >
               <Input
@@ -262,7 +264,7 @@ export function EditPatientDialog({
 
             <div className="sm:col-span-2">
               <Field
-                label="Email"
+                label={t('patientForm.email')}
                 htmlFor="edit-patient-email"
                 error={errors.contact?.email?.message}
               >
@@ -278,11 +280,11 @@ export function EditPatientDialog({
 
         <fieldset>
           <legend className="mb-3 text-[11px] font-semibold uppercase tracking-wide text-muted">
-            Address
+            {t('patientForm.address')}
           </legend>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field
-              label="Street"
+              label={t('newPatient.street')}
               htmlFor="edit-patient-street"
               error={errors.address?.street?.message}
             >
@@ -290,7 +292,7 @@ export function EditPatientDialog({
             </Field>
 
             <Field
-              label="Number"
+              label={t('newPatient.number')}
               htmlFor="edit-patient-number"
               error={errors.address?.number?.message}
             >
@@ -298,7 +300,7 @@ export function EditPatientDialog({
             </Field>
 
             <Field
-              label="City"
+              label={t('patientForm.city')}
               htmlFor="edit-patient-city"
               error={errors.address?.city?.message}
             >
@@ -306,7 +308,7 @@ export function EditPatientDialog({
             </Field>
 
             <Field
-              label="Province"
+              label={t('patientForm.province')}
               htmlFor="edit-patient-province"
               error={errors.address?.province?.message}
             >
@@ -314,7 +316,7 @@ export function EditPatientDialog({
             </Field>
 
             <Field
-              label="Postal code"
+              label={t('patientForm.postalCode')}
               htmlFor="edit-patient-postal-code"
               error={errors.address?.postalCode?.message}
             >

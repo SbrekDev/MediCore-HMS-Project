@@ -6,6 +6,8 @@ import { LoginPage } from './LoginPage';
 import { apiClient } from '../../../api/axios';
 import { sessionStore } from '../../../auth/session';
 import { buildJwt } from '../../../test/jwt';
+import { ThemeProvider } from '../../../theme/ThemeContext';
+import { LanguageProvider } from '../../../i18n/LanguageContext';
 
 function renderLogin(initialEntries: InitialEntry[] = ['/login']) {
   const routes = [
@@ -14,7 +16,13 @@ function renderLogin(initialEntries: InitialEntry[] = ['/login']) {
     { path: '/professionals', element: <div data-testid="professionals-page">Professionals</div> },
   ];
   const router = createMemoryRouter(routes, { initialEntries });
-  render(<RouterProvider router={router} />);
+  render(
+    <ThemeProvider>
+      <LanguageProvider>
+        <RouterProvider router={router} />
+      </LanguageProvider>
+    </ThemeProvider>
+  );
   return router;
 }
 

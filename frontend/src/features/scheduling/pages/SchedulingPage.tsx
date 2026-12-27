@@ -902,7 +902,7 @@ export function SchedulingPage(): ReactElement {
                   type="search"
                   value={patientQuery}
                   onChange={(event) => setPatientQuery(event.target.value)}
-                  placeholder="Name or document number"
+                  placeholder={t('scheduling.patientPlaceholder')}
                   className="pl-9"
                 />
               </div>
@@ -967,7 +967,7 @@ export function SchedulingPage(): ReactElement {
                   </span>
                 </div>
                 {selectedPatient.consentPending && (
-                  <Badge tone="warn">Consent pending</Badge>
+                  <Badge tone="warn">{t('patientList.consentPending')}</Badge>
                 )}
                 <div className="flex flex-shrink-0 gap-2">
                   <Button

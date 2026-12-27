@@ -1,4 +1,5 @@
 import { Badge, Button, EmptyState, Table, Td, Th } from '../../../components/ui';
+import { useLanguage } from '../../../i18n/LanguageContext';
 import type { PatientDto } from '../types';
 
 interface PatientListProps {
@@ -8,26 +9,27 @@ interface PatientListProps {
 }
 
 export function PatientList({ patients, isLoading, onViewPatient }: PatientListProps) {
+  const { t } = useLanguage();
   if (isLoading) {
     return (
       <p className="px-5 py-8 text-center text-[13px] text-muted-2">
-        Loading patients…
+        {t('patients.loadingList')}
       </p>
     );
   }
 
   if (patients.length === 0) {
-    return <EmptyState>No patients found.</EmptyState>;
+    return <EmptyState>{t('patients.empty')}</EmptyState>;
   }
 
   return (
     <Table>
       <thead>
         <tr>
-          <Th>Document</Th>
-          <Th>Name</Th>
-          <Th>Status</Th>
-          <Th className="w-24">Actions</Th>
+          <Th>{t('patientList.document')}</Th>
+          <Th>{t('patientList.name')}</Th>
+          <Th>{t('patientList.status')}</Th>
+          <Th className="w-24">{t('my.actions')}</Th>
         </tr>
       </thead>
       <tbody>
@@ -37,7 +39,7 @@ export function PatientList({ patients, isLoading, onViewPatient }: PatientListP
             <Td>{`${patient.firstName} ${patient.lastName}`}</Td>
             <Td>
               {patient.consentPending && (
-                <Badge tone="warn">Consent pending</Badge>
+                <Badge tone="warn">{t('patientList.consentPending')}</Badge>
               )}
             </Td>
             <Td>
@@ -47,7 +49,7 @@ export function PatientList({ patients, isLoading, onViewPatient }: PatientListP
                 size="sm"
                 onClick={() => onViewPatient(patient.id)}
               >
-                Patient file
+                {t('patientList.patientFile')}
               </Button>
             </Td>
           </tr>

@@ -1,7 +1,8 @@
 import { useMemo, useState, type ReactElement, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Badge, Dialog, Alert, Button } from '../../../components/ui';
-import { statusLabel, statusTone } from '../../../components/appointmentStatus';
+import { statusMessageKey, statusTone } from '../../../components/appointmentStatus';
+import { useLanguage } from '../../../i18n/LanguageContext';
 import { getPatient } from '../api';
 import { listAppointments } from '../../booking/api';
 import { toLocalInstantString } from '../../booking/components/bookingSchema';
@@ -121,19 +122,20 @@ function AppointmentsTable({
   professionals: ProfessionalDto[];
   mode: 'datetime' | 'date';
 }): ReactElement {
+  const { t } = useLanguage();
   return (
     <div className="overflow-x-auto">
       <table className="w-full border-collapse text-[13px]">
         <thead>
           <tr className="border-b border-line text-left text-[11px] font-semibold uppercase tracking-wide text-muted">
             <th scope="col" className="pb-2 pr-3">
-              {mode === 'datetime' ? 'Date and time' : 'Date'}
+              {mode === 'datetime' ? t('table.dateTime') : t('table.date')}
             </th>
             <th scope="col" className="pb-2 pr-3">
-              Professional
+              {t('table.professional')}
             </th>
             <th scope="col" className="pb-2">
-              Status
+              {t('scheduling.status')}
             </th>
           </tr>
         </thead>
@@ -156,7 +158,7 @@ function AppointmentsTable({
               </td>
               <td className="py-2">
                 <Badge tone={statusTone(appointment.status)}>
-                  {statusLabel(appointment.status)}
+                  {t(statusMessageKey(appointment.status))}
                 </Badge>
               </td>
             </tr>
@@ -173,6 +175,7 @@ export function PatientFileDialog({
   open,
   onClose,
 }: PatientFileDialogProps): ReactElement | null {
+  const { t } = useLanguage();
   const ranges = useAppointmentRanges();
 
   const {
@@ -246,7 +249,7 @@ export function PatientFileDialog({
     // Reads through an optional chain: a cache entry with an unexpected shape must degrade to the
     // plain title instead of taking the whole screen down.
     if (!patient?.lastName) {
-      return <>Patient file</>;
+      return <>{t('patientFile.title')}</>;
     }
     return (
       <span className="inline-flex items-center gap-3">
@@ -254,9 +257,9 @@ export function PatientFileDialog({
           {patient.lastName.toUpperCase()}, {patient.firstName}
         </span>
         {patient.consentPending ? (
-          <Badge tone="warn">Consent pending</Badge>
+          <Badge tone="warn">{t('patientList.consentPending')}</Badge>
         ) : (
-          <Badge tone="ok">Consent registered</Badge>
+          <Badge tone="ok">{t('patientFile.consentRegistered')}</Badge>
         )}
       </span>
     );
@@ -275,8 +278,8 @@ export function PatientFileDialog({
         patient
           ? `${patient.documentType} ${patient.documentNumber} · ${calculateAge(
               patient.birthDate
-            )} years`
-          : 'Read-only patient information and appointment history'
+            )} ${t('patientFile.years')}`
+          : t('patientFile.readOnly')
       }
       descriptionId="patient-file-description"
       footer={
@@ -287,14 +290,14 @@ export function PatientFileDialog({
               variant="primary"
               onClick={() => setEditOpen(true)}
             >
-              Edit
+              {t('common.edit')}
             </Button>
           )}
           <Button type="button" variant="secondary" onClick={onClose}>
-            Close
+            {t('patientFile.close')}
           </Button>
           <span className="ml-auto text-[12px] text-muted-2">
-            The patient file does not replace the medical record.
+            {t('patientFile.disclaimer')}
           </span>
         </>
       }
@@ -302,7 +305,7 @@ export function PatientFileDialog({
       <div className="grid grid-cols-1 gap-0 lg:grid-cols-[320px_1fr]">
         <div className="border-b border-line bg-canvas px-5 py-4 lg:border-b-0 lg:border-r">
           {isLoadingPatient ? (
-            <p className="text-[13px] text-muted-2">Loading patient details…</p>
+            <p className="text-[13px] text-muted-2">{t('patientFile.loadingDetails')}</p>
           ) : isPatientError ? (
             <Alert>
               {(
@@ -311,20 +314,20 @@ export function PatientFileDialog({
                     | { response?: { data?: { message?: string } } }
                     | undefined
                 )?.response?.data?.message ??
-                'Unable to load patient details. Please try again.'
+                t('patientFile.loadDetailsError')
               )}
             </Alert>
           ) : patient ? (
             <>
               <section className="mb-5">
                 <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted">
-                  Personal data
+                  {t('patientFile.personalData')}
                 </h3>
                 <DefinitionList
                   items={[
-                    { term: 'Document type', definition: patient.documentType },
+                    { term: t('patientForm.documentType'), definition: patient.documentType },
                     {
-                      term: 'Document number',
+                      term: t('patientForm.documentNumber'),
                       definition: (
                         <span className="font-mono">
                           {patient.documentNumber}
@@ -332,7 +335,7 @@ export function PatientFileDialog({
                       ),
                     },
                     {
-                      term: 'Birth date',
+                      term: t('patientForm.birthDate'),
                       definition: (
                         <span className="font-mono">
                           {new Date(patient.birthDate).toLocaleDateString(
@@ -347,11 +350,11 @@ export function PatientFileDialog({
                       ),
                     },
                     {
-                      term: 'Age',
-                      definition: `${calculateAge(patient.birthDate)} years`,
+                      term: t('patientFile.age'),
+                      definition: `${calculateAge(patient.birthDate)} ${t('patientFile.years')}`,
                     },
                     {
-                      term: 'Mobile',
+                      term: t('patientFile.mobile'),
                       definition: (
                         <span className="font-mono">
                           {patient.contact.mobilePhone}
@@ -361,7 +364,7 @@ export function PatientFileDialog({
                     ...(patient.contact.landlinePhone
                       ? [
                           {
-                            term: 'Landline',
+                            term: t('patientFile.landline'),
                             definition: (
                               <span className="font-mono">
                                 {patient.contact.landlinePhone}
@@ -373,7 +376,7 @@ export function PatientFileDialog({
                     ...(patient.contact.email
                       ? [
                           {
-                            term: 'Email',
+                            term: t('patientForm.email'),
                             definition: patient.contact.email as ReactNode,
                           },
                         ]
@@ -384,23 +387,23 @@ export function PatientFileDialog({
 
               <section>
                 <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted">
-                  Address
+                  {t('patientForm.address')}
                 </h3>
                 <DefinitionList
                   items={[
-                    { term: 'Street', definition: patient.address.street },
+                    { term: t('newPatient.street'), definition: patient.address.street },
                     {
-                      term: 'Number',
+                      term: t('newPatient.number'),
                       definition: (
                         <span className="font-mono">
                           {patient.address.number}
                         </span>
                       ),
                     },
-                    { term: 'City', definition: patient.address.city },
-                    { term: 'Province', definition: patient.address.province },
+                    { term: t('patientForm.city'), definition: patient.address.city },
+                    { term: t('patientForm.province'), definition: patient.address.province },
                     {
-                      term: 'Postal code',
+                      term: t('patientForm.postalCode'),
                       definition: (
                         <span className="font-mono">
                           {patient.address.postalCode}
@@ -417,7 +420,7 @@ export function PatientFileDialog({
         <div className="px-5 py-4">
           <section className="mb-6">
             <h3 className="mb-3 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-muted">
-              Upcoming appointments
+              {t('patientFile.upcoming')}
               {sortedUpcoming.length > 0 && (
                 <Badge tone="brand">{sortedUpcoming.length}</Badge>
               )}
@@ -430,14 +433,14 @@ export function PatientFileDialog({
                       | { response?: { data?: { message?: string } } }
                       | undefined
                   )?.response?.data?.message ??
-                  'Unable to load upcoming appointments. Please try again.'
+                  t('patientFile.upcomingError')
                 )}
               </Alert>
             )}
             {isLoadingUpcoming ? (
-              <p className="text-[13px] text-muted-2">Loading appointments…</p>
+              <p className="text-[13px] text-muted-2">{t('patientFile.loadingAppointments')}</p>
             ) : sortedUpcoming.length === 0 && !isUpcomingError ? (
-              <p className="text-[13px] text-muted-2">No upcoming appointments</p>
+              <p className="text-[13px] text-muted-2">{t('patientFile.noUpcoming')}</p>
             ) : (
               <AppointmentsTable
                 appointments={sortedUpcoming}
@@ -449,7 +452,7 @@ export function PatientFileDialog({
 
           <section>
             <h3 className="mb-3 text-[11px] font-semibold uppercase tracking-wide text-muted">
-              Previous attendances
+              {t('patientFile.previous')}
             </h3>
             {isPastError && (
               <Alert>
@@ -459,15 +462,15 @@ export function PatientFileDialog({
                       | { response?: { data?: { message?: string } } }
                       | undefined
                   )?.response?.data?.message ??
-                  'Unable to load previous attendances. Please try again.'
+                  t('patientFile.previousError')
                 )}
               </Alert>
             )}
             {isLoadingPast ? (
-              <p className="text-[13px] text-muted-2">Loading attendances…</p>
+              <p className="text-[13px] text-muted-2">{t('patientFile.loadingAttendances')}</p>
             ) : sortedPast.length === 0 && !isPastError ? (
               <p className="text-[13px] text-muted-2">
-                No previous attendances
+                {t('patientFile.noPrevious')}
               </p>
             ) : (
               <AppointmentsTable

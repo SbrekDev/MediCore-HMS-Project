@@ -98,7 +98,7 @@ export function MonthCalendar({
         <span className="flex gap-1">
           <button
             type="button"
-            aria-label="Previous month"
+            aria-label={t('month.prev')}
             onClick={() => changeMonth(-1)}
             className="grid h-6 w-6 place-items-center rounded-[7px] border border-line-strong bg-card text-muted hover:bg-canvas"
           >
@@ -106,7 +106,7 @@ export function MonthCalendar({
           </button>
           <button
             type="button"
-            aria-label="Next month"
+            aria-label={t('month.next')}
             onClick={() => changeMonth(1)}
             className="grid h-6 w-6 place-items-center rounded-[7px] border border-line-strong bg-card text-muted hover:bg-canvas"
           >
@@ -115,7 +115,7 @@ export function MonthCalendar({
         </span>
       </div>
 
-      <div className="grid grid-cols-7 gap-1" role="grid" aria-label="Month calendar">
+      <div className="grid grid-cols-7 gap-1" role="grid" aria-label={t('month.calendar')}>
         {weekdayLabels.map((day) => (
           <span
             key={day}
