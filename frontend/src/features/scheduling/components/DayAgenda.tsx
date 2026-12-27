@@ -4,6 +4,7 @@ import {
   STATUS_LEGEND,
   STATUS_TRANSITIONS,
   isTerminalStatus,
+  statusCellTint,
   statusDotColor,
   statusLabel,
   statusTone,
@@ -250,7 +251,14 @@ export function DayAgenda({
                       isSelected ? 'bg-brand-wash' : ''
                     }`}
                   >
-                    <td className="px-4 py-2 font-mono text-xs text-text">
+                    <td
+                      className="px-4 py-2 font-mono text-xs text-text"
+                      style={
+                        row.appointment
+                          ? { backgroundColor: statusCellTint(row.appointment.status) }
+                          : undefined
+                      }
+                    >
                       <span className="flex items-center gap-2">
                         {row.appointment ? (
                           <span

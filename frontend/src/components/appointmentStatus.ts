@@ -39,7 +39,7 @@ export function statusLabel(status: string): string {
  */
 const STATUS_DOT_COLOR: Record<string, string> = {
   Confirmed: '#eab308', // yellow
-  PatientLate: '#fb923c', // light orange
+  PatientLate: '#f97316', // orange
   DoctorLate: '#8b5cf6', // violet
   BeingAttended: '#22c55e', // green
   Completed: '#0ea5e9', // celeste (sky blue)
@@ -49,6 +49,11 @@ const STATUS_DOT_COLOR: Record<string, string> = {
 
 export function statusDotColor(status: string): string {
   return STATUS_DOT_COLOR[status] ?? '#9ca3af';
+}
+
+/** A very subtle (~10% opacity) tint of the status color, for the cell background. */
+export function statusCellTint(status: string): string {
+  return `${statusDotColor(status)}1a`;
 }
 
 export function isTerminalStatus(status: string): boolean {
