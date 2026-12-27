@@ -56,12 +56,6 @@ body {
   margin: 0;
 }
 
-html,
-body,
-#root {
-  height: 100%;
-}
-
 a:focus-visible,
 button:focus-visible,
 input:focus-visible {
