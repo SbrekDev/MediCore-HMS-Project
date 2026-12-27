@@ -50,7 +50,7 @@ export function Layout(): ReactElement {
   }
 
   return (
-    <div className="grid min-h-svh grid-cols-[72px_1fr] bg-canvas text-text">
+    <div className="grid h-svh grid-cols-[72px_1fr] overflow-hidden bg-canvas text-text">
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-control focus:bg-card focus:px-3 focus:py-2 focus:text-text"
@@ -58,7 +58,7 @@ export function Layout(): ReactElement {
         Skip to content
       </a>
 
-      <aside className="flex flex-col gap-6 border-r border-line bg-sidebar px-4 py-5 text-sidebar-ink">
+      <aside className="flex flex-col gap-6 overflow-y-auto border-r border-line bg-sidebar px-4 py-5 text-sidebar-ink">
         <div className="flex items-center gap-2.5 px-2 pt-1">
           <div
             className="grid h-[34px] w-[34px] place-items-center rounded-[10px] bg-brand text-[15px] font-bold text-white"
@@ -162,7 +162,7 @@ export function Layout(): ReactElement {
           </div>
         </header>
 
-        <main id="main" className="flex-1 p-7">
+        <main id="main" className="flex-1 min-h-0 overflow-y-auto p-7">
           <Outlet />
         </main>
       </div>

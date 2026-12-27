@@ -12,6 +12,7 @@ and show each booked patient's insurer (obra social) in the day agenda table.
 - **S3** (feature, verbatim): "tambien porfavor, que aparezca la obra social de las personas agendadas en la agenda, al aldo de time/dur/patient"
 - **S4** (follow-up, verbatim): "Cuando se selecciona particular en coverage, tambien debe aparecer particular en el slot de obra social."
 - **S5** (follow-up, verbatim): "al cancelar un turno, no debe seguir figurando como cancelled y bloquear el horario, solo debe cancelarse el turno pero debe qiedar libre para poder agendar otro paciente"
+- **S6** (design, verbatim): "necesitamos que todo entre en la pantalla, es decir, en el vpheight, no tendriamos q scrollear para llegar al boton de save appointment... quizas podriamos hacer las secciones de profesionales y de la agenda un poco mas chicas en height y agregarles un scroll individual" + "poner tambien en el mismo espacio el coverage y observations... quiza podemos dejar un 40% para obra social y 60% observations"
 
 ## Tasks
 
@@ -33,3 +34,4 @@ and show each booked patient's insurer (obra social) in the day agenda table.
 - **L7** (close): full integration suite **168/168** green; no regressions from the `ListAppointments`/`BookAppointment` changes. Branch `feat/agenda-catalog` (not pushed).
 - **L8** (verbatim follow-up): "si, error mio disculpa. pero hay algo que debe acomodarse. Cuando se selecciona particular en coverage, tambien debe aparecer particular en el slot de obra social. Por otro lado, al cancelar un turno, no debe seguir figurando como cancelled y bloquear el horario, solo debe cancelarse el turno pero debe qiedar libre para poder agendar otro paciente"
 - **L9** (S4/S5): `DayAgenda` shows "Particular" for a booked appointment with no insurer (`insurerName ?? 'Particular'`) and filters `Cancelled` appointments out of the slot grid so a cancelled turn frees its slot (the "Schedule" action returns). Replaced the obsolete "offers neither cancel nor reschedule on a cancelled row" test with "hides a cancelled appointment…". Frontend `tsc -b` clean, 128/128.
+- **L10** (S6): fixed the app shell to viewport height (`Layout`: `h-svh` + `overflow-hidden` grid, `overflow-y-auto` aside and `min-h-0 overflow-y-auto` main) so `/booking` no longer page-scrolls; `SchedulingPage` puts Coverage (40%) and Observations (60%) side by side, and gives the agenda `bookingNotes` and the exceptions list individual scrolls (`max-h-* overflow-y-auto`). The performers list already scrolled. Frontend 128/128.

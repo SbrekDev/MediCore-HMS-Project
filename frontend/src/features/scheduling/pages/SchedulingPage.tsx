@@ -794,7 +794,7 @@ export function SchedulingPage(): ReactElement {
               <h3 className="mb-1.5 text-[12px] font-semibold uppercase tracking-wide text-muted">
                 Observaciones
               </h3>
-              <p className="whitespace-pre-wrap text-[13px] text-text">
+              <p className="max-h-24 overflow-y-auto whitespace-pre-wrap text-[13px] text-text">
                 {agendaDetail.bookingNotes}
               </p>
             </div>
@@ -819,7 +819,7 @@ export function SchedulingPage(): ReactElement {
                   <span className="text-[11px] text-muted-2">upcoming</span>
                 </div>
                 {upcomingExceptions.length > 0 ? (
-                  <div className="flex flex-col gap-2">
+                  <div className="flex max-h-32 flex-col gap-2 overflow-y-auto">
                     {upcomingExceptions.map((exc) => {
                       const date = new Date(exc.date);
                       const windowText =
@@ -962,7 +962,7 @@ export function SchedulingPage(): ReactElement {
             )}
 
             {selectedPatient && (
-              <div className="mt-3">
+              <div className="mt-3 grid grid-cols-[2fr_3fr] gap-3">
                 <Field
                   label="Coverage"
                   htmlFor="scheduling-coverage"
@@ -981,15 +981,10 @@ export function SchedulingPage(): ReactElement {
                     ))}
                   </Select>
                 </Field>
-              </div>
-            )}
-
-            {selectedPatient && (
-              <div className="mt-3">
                 <Field
                   label="Observations"
                   htmlFor="scheduling-observations"
-                  hint="Optional note for the performer, e.g. something the patient mentioned."
+                  hint="Optional note for the performer."
                 >
                   <Input
                     id="scheduling-observations"
