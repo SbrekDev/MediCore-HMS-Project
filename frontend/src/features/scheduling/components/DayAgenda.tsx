@@ -1,6 +1,13 @@
 import { useMemo, useState, type ReactElement } from 'react';
 import { Badge, Button, EmptyState } from '../../../components/ui';
-import { statusLabel, statusTone } from '../../../components/appointmentStatus';
+import {
+  STATUS_LEGEND,
+  STATUS_TRANSITIONS,
+  isTerminalStatus,
+  statusDotColor,
+  statusLabel,
+  statusTone,
+} from '../../../components/appointmentStatus';
 import { pad } from '../../booking/components/bookingSchema';
 import type { AppointmentListItemDto } from '../../booking/types';
 import type { AgendaAvailabilityResponse } from '../../agenda/types';
@@ -23,6 +30,7 @@ interface DayAgendaProps {
   movingAppointmentId?: string;
   onCancelAppointment: (id: string) => void;
   onRescheduleAppointment: (appointment: AppointmentListItemDto) => void;
+  onSelectStatus?: (id: string, status: string) => void;
   isCancelPending?: boolean;
   isReschedulePending?: boolean;
 }
@@ -69,6 +77,7 @@ export function DayAgenda({
   movingAppointmentId,
   onCancelAppointment,
   onRescheduleAppointment,
+  onSelectStatus,
   isCancelPending,
   isReschedulePending,
 }: DayAgendaProps): ReactElement {
@@ -182,6 +191,20 @@ export function DayAgenda({
             · {windowRange}
             {availability && ` · max ${availability.maxSobreturnosPerDay} sobreturnos`}
           </div>
+          <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5">
+            {STATUS_LEGEND.map(({ status, label }) => (
+              <span
+                key={status}
+                className="inline-flex items-center gap-1 text-[10px] text-muted"
+              >
+                <span
+                  className="inline-block h-2 w-2 rounded-full"
+                  style={{ backgroundColor: statusDotColor(status) }}
+                />
+                {label}
+              </span>
+            ))}
+          </div>
         </div>
         <div className="flex items-center gap-2">
           <Badge tone="ok">{freeCount} free</Badge>
@@ -203,7 +226,7 @@ export function DayAgenda({
             <caption className="sr-only">Day agenda for {agendaName}</caption>
             <thead>
               <tr className="border-b border-line bg-canvas text-left text-[11px] font-semibold uppercase tracking-wide text-muted-2">
-                <th className="w-16 px-4 py-2">Time</th>
+                <th className="w-24 px-4 py-2">Time</th>
                 <th className="w-14 px-4 py-2">Dur.</th>
                 <th className="px-4 py-2">Patient</th>
                 <th className="w-40 px-4 py-2">Obra social</th>
@@ -228,7 +251,21 @@ export function DayAgenda({
                     }`}
                   >
                     <td className="px-4 py-2 font-mono text-xs text-text">
-                      {formatTime(row.start)}
+                      <span className="flex items-center gap-2">
+                        {row.appointment ? (
+                          <span
+                            title={statusLabel(row.appointment.status)}
+                            aria-label={statusLabel(row.appointment.status)}
+                            className="inline-block h-2.5 w-2.5 shrink-0 rounded-full"
+                            style={{
+                              backgroundColor: statusDotColor(row.appointment.status),
+                            }}
+                          />
+                        ) : (
+                          <span className="inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-line" />
+                        )}
+                        {formatTime(row.start)}
+                      </span>
                     </td>
                     <td className="px-4 py-2 font-mono text-xs text-text">
                       {Math.round((row.end.getTime() - row.start.getTime()) / (60 * 1000))}
@@ -261,10 +298,27 @@ export function DayAgenda({
                     </td>
                     <td className="px-4 py-2">
                       {row.appointment ? (
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <Badge tone={statusTone(row.appointment.status)}>
-                            {statusLabel(row.appointment.status)}
-                          </Badge>
+                        <div className="flex flex-col gap-1">
+                          {!isTerminalStatus(row.appointment.status) ? (
+                            <select
+                              value={row.appointment.status}
+                              onChange={(event) =>
+                                onSelectStatus?.(row.appointment!.id, event.target.value)
+                              }
+                              className="w-full rounded-control border border-line bg-card px-2 py-1 text-[12px] text-text"
+                              aria-label="Change appointment status"
+                            >
+                              {STATUS_TRANSITIONS.map((option) => (
+                                <option key={option.value} value={option.value}>
+                                  {option.label}
+                                </option>
+                              ))}
+                            </select>
+                          ) : (
+                            <Badge tone={statusTone(row.appointment.status)}>
+                              {statusLabel(row.appointment.status)}
+                            </Badge>
+                          )}
                           {row.appointment.isSobreturno && (
                             <Badge tone="warn">Sobreturno</Badge>
                           )}

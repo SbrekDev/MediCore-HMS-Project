@@ -128,6 +128,92 @@ public class AppointmentEndpointTests : IntegrationTestBase
     }
 
     [Fact]
+    public async Task Post_appointment_status_marks_the_waiting_room_state()
+    {
+        Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
+
+        var (client, _, professionalId, patientId, agendaId) = await SeedScenarioAsync();
+
+        var start = BuildStart();
+        var created = await BookAsync(client, patientId, agendaId, professionalId, start, insurerId: null);
+        created.StatusCode.Should().Be(HttpStatusCode.Created);
+        var appointmentId = (await created.Content.ReadFromJsonAsync<CreateAppointmentResponse>())!.Id;
+
+        var response = await client.PostAsJsonAsync(
+            $"/api/appointments/{appointmentId}/status",
+            new { status = "BeingAttended" });
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        using var scope = Factory.Services.CreateScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var appointment = await dbContext.Appointments.SingleAsync(a => a.Id == appointmentId);
+        appointment.Status.Should().Be(AppointmentStatus.BeingAttended);
+    }
+
+    [Fact]
+    public async Task Post_appointment_late_status_before_start_rejects()
+    {
+        Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
+
+        var (client, _, professionalId, patientId, agendaId) = await SeedScenarioAsync();
+
+        var start = BuildStart(); // in the future
+        var created = await BookAsync(client, patientId, agendaId, professionalId, start, insurerId: null);
+        var appointmentId = (await created.Content.ReadFromJsonAsync<CreateAppointmentResponse>())!.Id;
+
+        var response = await client.PostAsJsonAsync(
+            $"/api/appointments/{appointmentId}/status",
+            new { status = "PatientLate" });
+
+        response.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        var error = await response.Content.ReadFromJsonAsync<ErrorResponse>();
+        error!.Code.Should().Be("Appointment.NotYetDue");
+    }
+
+    [Fact]
+    public async Task Post_appointment_status_on_terminal_appointment_rejects()
+    {
+        Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
+
+        var (client, _, professionalId, patientId, agendaId) = await SeedScenarioAsync();
+
+        var start = BuildStart();
+        var created = await BookAsync(client, patientId, agendaId, professionalId, start, insurerId: null);
+        var appointmentId = (await created.Content.ReadFromJsonAsync<CreateAppointmentResponse>())!.Id;
+
+        var complete = await client.PostAsJsonAsync(
+            $"/api/appointments/{appointmentId}/status",
+            new { status = "Completed" });
+        complete.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var response = await client.PostAsJsonAsync(
+            $"/api/appointments/{appointmentId}/status",
+            new { status = "BeingAttended" });
+        response.StatusCode.Should().Be(HttpStatusCode.Conflict);
+    }
+
+    [Fact]
+    public async Task Being_attended_appointment_still_blocks_a_new_booking_at_the_same_time()
+    {
+        Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");
+
+        var (client, _, professionalId, patientId, agendaId) = await SeedScenarioAsync();
+        var start = BuildStart();
+
+        var created = await BookAsync(client, patientId, agendaId, professionalId, start, insurerId: null);
+        var appointmentId = (await created.Content.ReadFromJsonAsync<CreateAppointmentResponse>())!.Id;
+
+        var status = await client.PostAsJsonAsync(
+            $"/api/appointments/{appointmentId}/status",
+            new { status = "BeingAttended" });
+        status.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var secondPatientId = await CreatePatientAsync(client, "DNI", "38111223");
+        var second = await BookAsync(client, secondPatientId, agendaId, professionalId, start, insurerId: null);
+        second.StatusCode.Should().Be(HttpStatusCode.Conflict);
+    }
+
+    [Fact]
     public async Task Post_appointment_with_unknown_insurer_returns_bad_request()
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for appointment endpoint tests");

@@ -61,6 +61,7 @@ public static class DependencyInjection
         services.AddScoped<CancelAppointment.Handler>();
         services.AddScoped<CompleteAppointment.Handler>();
         services.AddScoped<MarkNoShow.Handler>();
+        services.AddScoped<SetAppointmentStatus.Handler>();
         services.AddScoped<GetDashboardSummary.Handler>();
         return services;
     }

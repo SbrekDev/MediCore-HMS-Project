@@ -71,3 +71,14 @@ export async function noShowAppointment(id: string): Promise<{ id: string; statu
   );
   return response.data;
 }
+
+export async function setAppointmentStatus(
+  id: string,
+  status: string
+): Promise<{ id: string; status: string }> {
+  const response = await apiClient.post<{ id: string; status: string }>(
+    `/appointments/${id}/status`,
+    { status }
+  );
+  return response.data;
+}

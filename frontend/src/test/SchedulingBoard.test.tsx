@@ -305,7 +305,9 @@ describe('SchedulingBoard', () => {
     await selectProfessional(user);
     const patientName = `${patient.firstName} ${patient.lastName}`;
     expect(await screen.findByText(patientName)).toBeInTheDocument();
-    expect(screen.getByText('Confirmed')).toBeInTheDocument();
+    expect(
+      screen.getByRole('combobox', { name: 'Change appointment status' })
+    ).toHaveValue('Confirmed');
     expect(screen.getByText('Dr. Laura Gómez')).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: 'Schedule' }).length).toBeGreaterThan(0);
   });
@@ -454,6 +456,27 @@ describe('SchedulingBoard', () => {
     expect(screen.queryByText('Paciente Cancelado')).not.toBeInTheDocument();
     // 08:00–12:00 at 30 minutes is 8 free slots; the cancelled turn must not block any.
     expect(screen.getAllByRole('button', { name: 'Schedule' }).length).toBe(8);
+  });
+
+  it('changes the appointment status from the day agenda select', async () => {
+    const post = vi
+      .spyOn(apiClient, 'post')
+      .mockResolvedValue({ data: { id: 'appt-1', status: 'BeingAttended' } });
+    mockGetApis({ appointments: [appointmentFixture()] });
+    renderWithProviders(<SchedulingPage />);
+    const user = userEvent.setup();
+
+    await selectAgenda(user);
+    await selectProfessional(user);
+
+    const select = await screen.findByRole('combobox', {
+      name: 'Change appointment status',
+    });
+    await user.selectOptions(select, 'BeingAttended');
+
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
+    expect(post.mock.calls[0][0]).toBe('/appointments/appt-1/status');
+    expect(post.mock.calls[0][1]).toEqual({ status: 'BeingAttended' });
   });
 
   it('books a technician study under the selected agenda and service without a specialty', async () => {

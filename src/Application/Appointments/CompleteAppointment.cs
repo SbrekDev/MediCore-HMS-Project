@@ -46,11 +46,11 @@ public static class CompleteAppointment
                     "Only the professional who owns the appointment can mark it as completed."));
             }
 
-            if (appointment.Status != AppointmentStatus.Confirmed)
+            if (appointment.Status.IsTerminal())
             {
                 return Result<Guid>.Failure(DomainError.Conflict(
                     "Appointment.InvalidState",
-                    $"Only a Confirmed appointment can be completed (current status: {appointment.Status})."));
+                    $"A {appointment.Status} appointment can no longer be completed."));
             }
 
             appointment.Status = AppointmentStatus.Completed;

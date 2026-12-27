@@ -30,6 +30,7 @@ import {
   createAppointment,
   listAppointments,
   rescheduleAppointment,
+  setAppointmentStatus,
 } from '../../booking/api';
 import { describeBookingError } from '../../booking/errors';
 import {
@@ -440,6 +441,30 @@ export function SchedulingPage(): ReactElement {
             error,
             'Unable to reschedule the appointment. Please try again.'
           )
+        )
+      );
+    },
+  });
+
+  const setStatus = useMutation({
+    mutationFn: ({ id, status }: { id: string; status: string }) =>
+      setAppointmentStatus(id, status),
+    onSuccess: () => {
+      setServerError(null);
+      setSuccessMessage('Appointment status updated.');
+      queryClient.invalidateQueries({
+        queryKey: ['month-appointments', monthKey, selectedAgendaId],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ['agenda-availability', selectedAgendaId, dateString],
+      });
+    },
+    onError: (error) => {
+      setSuccessMessage(null);
+      setServerError(
+        describeBookingError(
+          error,
+          errorMessage(error, 'Unable to update the appointment status.')
         )
       );
     },
@@ -1030,6 +1055,7 @@ export function SchedulingPage(): ReactElement {
               movingAppointmentId={movingAppointment?.id}
               onCancelAppointment={handleCancelAppointment}
               onRescheduleAppointment={handleStartReschedule}
+              onSelectStatus={(id, status) => setStatus.mutate({ id, status })}
               isCancelPending={cancel.isPending}
               isReschedulePending={reschedule.isPending}
             />

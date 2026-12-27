@@ -70,11 +70,11 @@ public static class RescheduleAppointment
                         $"Appointment '{command.AppointmentId}' was not found."));
                 }
 
-                if (appointment.Status != AppointmentStatus.Confirmed)
+                if (appointment.Status.IsTerminal())
                 {
                     return Result<Guid>.Failure(DomainError.Conflict(
                         "Appointment.InvalidState",
-                        $"Only a Confirmed appointment can be rescheduled (current status: {appointment.Status})."));
+                        $"A {appointment.Status} appointment can no longer be rescheduled."));
                 }
 
                 var professionalSpecialtyIds = appointment.ProfessionalId.HasValue
@@ -100,7 +100,9 @@ public static class RescheduleAppointment
                          a.PatientId == appointment.PatientId) &&
                         a.StartDateTime >= scanStart &&
                         a.StartDateTime < dayEnd &&
-                        a.Status == AppointmentStatus.Confirmed)
+                        a.Status != AppointmentStatus.Cancelled &&
+                        a.Status != AppointmentStatus.Completed &&
+                        a.Status != AppointmentStatus.NoShow)
                     .Select(a => new ExistingAppointment(
                         a.ProfessionalId,
                         a.TechnicianId,

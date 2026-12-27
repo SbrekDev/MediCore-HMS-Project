@@ -16,12 +16,13 @@ import {
   Th,
 } from '../../../components/ui';
 import { toDayRangeStrings, pad } from '../../booking/components/bookingSchema';
-import { statusLabel, statusTone } from '../../../components/appointmentStatus';
+import { isTerminalStatus, statusLabel, statusTone } from '../../../components/appointmentStatus';
 import { describeBookingError } from '../../booking/errors';
 import {
   completeAppointment,
   listMyAppointments,
   noShowAppointment,
+  setAppointmentStatus,
 } from '../api';
 import type { MyAppointmentListItemDto } from '../types';
 
@@ -107,6 +108,22 @@ export function MyAppointmentsPage() {
     },
   });
 
+  const start = useMutation({
+    mutationFn: (id: string) => setAppointmentStatus(id, 'BeingAttended'),
+    onSuccess: () => {
+      setServerError(null);
+      invalidateDay();
+    },
+    onError: (error) => {
+      setServerError(
+        describeBookingError(
+          error,
+          'Unable to start the appointment. Please try again.'
+        )
+      );
+    },
+  });
+
   if (professionalId === null) {
     return (
       <div data-testid="my-appointments-page" className="flex flex-col gap-5">
@@ -186,6 +203,18 @@ export function MyAppointmentsPage() {
                   </Td>
                   <Td className="text-right">
                     <div className="flex items-center justify-end gap-2">
+                      {!isTerminalStatus(appointment.status) &&
+                        appointment.status !== 'BeingAttended' && (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="secondary"
+                            aria-label={`Start attending ${appointment.id}`}
+                            onClick={() => start.mutate(appointment.id)}
+                          >
+                            Start
+                          </Button>
+                        )}
                       <Button
                         type="button"
                         size="sm"

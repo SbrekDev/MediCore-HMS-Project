@@ -145,6 +145,30 @@ public static class AppointmentEndpoints
                 : MapErrorResult(result.Error.Code, result.Error.Message);
         });
 
+        group.MapPost("/{id:guid}/status", [Authorize(Policy = AuthorizationPolicies.ClinicalStaff)] async (
+            Guid id,
+            SetAppointmentStatusRequest request,
+            SetAppointmentStatus.Handler handler,
+            CancellationToken cancellationToken) =>
+        {
+            if (!Enum.TryParse<AppointmentStatus>(request.Status, true, out var parsedStatus))
+            {
+                return Results.BadRequest(new
+                {
+                    code = "Appointment.InvalidStatus",
+                    message = $"Status '{request.Status}' is not valid."
+                });
+            }
+
+            var result = await handler.HandleAsync(
+                new SetAppointmentStatus.Command(id, parsedStatus),
+                cancellationToken);
+
+            return result.IsSuccess
+                ? Results.Ok(new { id = result.Value, status = parsedStatus.ToString() })
+                : MapErrorResult(result.Error.Code, result.Error.Message);
+        });
+
         return app;
     }
 
@@ -201,6 +225,7 @@ public static class AppointmentEndpoints
             "Appointment.ProfessionalOverlap" => Results.Conflict(new { code, message }),
             "Appointment.PatientOverlap" => Results.Conflict(new { code, message }),
             "Appointment.InvalidState" => Results.Conflict(new { code, message }),
+            "Appointment.NotYetDue" => Results.Conflict(new { code, message }),
             "Appointment.InsurerDailyCapExceeded" => Results.Conflict(new { code, message }),
             "Appointment.FirstTimeDailyCapExceeded" => Results.Conflict(new { code, message }),
             "Appointment.FirstTimeTimeBlockNotAllowed" => Results.Conflict(new { code, message }),
@@ -233,3 +258,5 @@ public sealed record CreateAppointmentRequest(
     string? Observations = null);
 
 public sealed record RescheduleAppointmentRequest(DateTimeOffset Start);
+
+public sealed record SetAppointmentStatusRequest(string Status);

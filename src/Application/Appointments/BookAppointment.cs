@@ -158,7 +158,9 @@ public static class BookAppointment
                          a.PatientId == command.PatientId) &&
                         a.StartDateTime >= scanStart &&
                         a.StartDateTime < dayEnd &&
-                        a.Status == AppointmentStatus.Confirmed)
+                        a.Status != AppointmentStatus.Cancelled &&
+                        a.Status != AppointmentStatus.Completed &&
+                        a.Status != AppointmentStatus.NoShow)
                     .ToListAsync(cancellationToken);
 
                 var existingForScheduler = existingAppointments
