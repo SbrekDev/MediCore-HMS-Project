@@ -770,7 +770,8 @@ export function SchedulingPage(): ReactElement {
             </div>
           )}
 
-          {/* Calendar */}
+          {/* Calendar, agenda notes and exceptions — one scrollable region */}
+          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
           <div className="border-b border-line px-4 py-3.5">
             {selectedAgendaId === '' ? (
               <p className="text-[13px] text-muted">
@@ -794,7 +795,7 @@ export function SchedulingPage(): ReactElement {
               <h3 className="mb-1.5 text-[12px] font-semibold uppercase tracking-wide text-muted">
                 Observaciones
               </h3>
-              <p className="max-h-24 overflow-y-auto whitespace-pre-wrap text-[13px] text-text">
+              <p className="whitespace-pre-wrap text-[13px] text-text">
                 {agendaDetail.bookingNotes}
               </p>
             </div>
@@ -819,7 +820,7 @@ export function SchedulingPage(): ReactElement {
                   <span className="text-[11px] text-muted-2">upcoming</span>
                 </div>
                 {upcomingExceptions.length > 0 ? (
-                  <div className="flex max-h-32 flex-col gap-2 overflow-y-auto">
+                  <div className="flex flex-col gap-2">
                     {upcomingExceptions.map((exc) => {
                       const date = new Date(exc.date);
                       const windowText =
@@ -853,6 +854,7 @@ export function SchedulingPage(): ReactElement {
                 </p>
               </>
             )}
+          </div>
           </div>
         </Card>
 
