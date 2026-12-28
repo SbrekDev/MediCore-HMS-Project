@@ -61,3 +61,7 @@ appsettings.*.json
 
 # ---- SDD / Agent local index ----
 .atl/
+
+# ---- Study file storage (local) ----
+App_Data/
+**/App_Data/

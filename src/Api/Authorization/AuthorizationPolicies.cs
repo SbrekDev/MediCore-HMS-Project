@@ -5,6 +5,7 @@ public static class AuthorizationPolicies
     public const string AdminOnly = "AdminOnly";
     public const string ReceptionStaff = "ReceptionStaff";
     public const string ClinicalStaff = "ClinicalStaff";
+    public const string ClinicalRecords = "ClinicalRecords";
 
     public static IServiceCollection AddMediCoreAuthorizationPolicies(this IServiceCollection services)
     {
@@ -18,6 +19,9 @@ public static class AuthorizationPolicies
 
             options.AddPolicy(ClinicalStaff, policy =>
                 policy.RequireRole("Admin", "Receptionist", "Professional"));
+
+            options.AddPolicy(ClinicalRecords, policy =>
+                policy.RequireRole("Admin", "Professional", "Technician"));
         });
 
         return services;

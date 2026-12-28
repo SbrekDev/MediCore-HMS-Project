@@ -15,7 +15,8 @@ public class AuditInterceptor : SaveChangesInterceptor
     private static readonly HashSet<string> AuditedEntityTypes = new()
     {
         typeof(Patient).FullName!,
-        typeof(Professional).FullName!
+        typeof(Professional).FullName!,
+        typeof(Study).FullName!
     };
 
     public AuditInterceptor(ICurrentUserService currentUserService)

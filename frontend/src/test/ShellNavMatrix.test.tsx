@@ -6,7 +6,7 @@ import { sessionStore } from '../auth/session';
 import { buildJwt } from './jwt';
 import { renderWithProviders } from './renderWithProviders';
 
-type Role = 'Admin' | 'Receptionist' | 'Professional';
+type Role = 'Admin' | 'Receptionist' | 'Professional' | 'Technician';
 
 function signIn(role: Role, professionalId?: string): void {
   const payload: Record<string, unknown> = { sub: 'u-1', role };
@@ -52,8 +52,8 @@ describe('shell navigation matrix', () => {
       'Admin',
       'Admin',
       undefined,
-      ['/today', '/patients', '/booking', '/agenda-catalog', '/technicians', '/professionals'],
-      ['Today', 'Patients', 'Scheduling', 'Agenda catalog', 'Technicians', 'Professionals'],
+      ['/today', '/patients', '/studies', '/booking', '/agenda-catalog', '/technicians', '/professionals'],
+      ['Today', 'Patients', 'Studies', 'Scheduling', 'Agenda catalog', 'Technicians', 'Professionals'],
     ],
     [
       'Receptionist',
@@ -62,13 +62,20 @@ describe('shell navigation matrix', () => {
       ['/today', '/patients', '/booking'],
       ['Today', 'Patients', 'Scheduling'],
     ],
-    ['Professional without a claim', 'Professional', undefined, ['/today'], ['Today']],
+    ['Professional without a claim', 'Professional', undefined, ['/today', '/studies'], ['Today', 'Studies']],
     [
       'Professional with a claim',
       'Professional',
       'p-1',
-      ['/today', '/my-appointments'],
-      ['Today', 'My appointments'],
+      ['/today', '/studies', '/my-appointments'],
+      ['Today', 'Studies', 'My appointments'],
+    ],
+    [
+      'Technician',
+      'Technician',
+      undefined,
+      ['/studies'],
+      ['Studies'],
     ],
   ])(
     'offers %s exactly the links their routes allow',

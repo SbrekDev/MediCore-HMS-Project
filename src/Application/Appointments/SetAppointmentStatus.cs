@@ -1,5 +1,6 @@
 using MediCore.Application.Abstractions;
 using MediCore.Domain.Common;
+using MediCore.Application.Studies;
 using MediCore.Domain.Entities;
 using MediCore.Domain.Enums;
 using MediCore.Domain.Errors;
@@ -71,6 +72,12 @@ public static class SetAppointmentStatus
             appointment.Status = command.Status;
             appointment.ModifiedAt = _timeProvider.GetUtcNow();
             appointment.ModifiedBy = _currentUserService.UserId ?? Guid.Empty;
+
+            await StudyAutoRegistration.EnsureAsync(
+                _context,
+                appointment,
+                _currentUserService.UserId ?? Guid.Empty,
+                cancellationToken);
 
             try
             {

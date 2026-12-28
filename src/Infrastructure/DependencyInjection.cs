@@ -3,12 +3,14 @@ using MediCore.Infrastructure.Identity;
 using MediCore.Infrastructure.Persistence;
 using MediCore.Infrastructure.Persistence.Audit;
 using MediCore.Infrastructure.Security;
+using MediCore.Infrastructure.Storage;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
 
@@ -50,6 +52,15 @@ public static class DependencyInjection
         services.AddScoped<ICurrentUserService, CurrentUserService>();
         services.AddScoped<IAuditService, AuditService>();
         services.AddScoped<AuditInterceptor>();
+        services.AddSingleton<IStudyFileStorage>(sp =>
+        {
+            var environment = sp.GetRequiredService<IHostEnvironment>();
+            var configured = sp.GetRequiredService<IConfiguration>()["Storage:StudiesRootPath"];
+            var rootPath = string.IsNullOrWhiteSpace(configured)
+                ? Path.Combine(environment.ContentRootPath, "App_Data", "studies")
+                : configured;
+            return new LocalStudyFileStorage(rootPath);
+        });
 
         var jwtSettings = configuration.GetSection(JwtSettings.SectionName).Get<JwtSettings>()
             ?? throw new InvalidOperationException("Jwt settings are not configured.");

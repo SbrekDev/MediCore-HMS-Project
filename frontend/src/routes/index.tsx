@@ -2,7 +2,7 @@ import { createBrowserRouter } from 'react-router';
 import { Layout } from '../components/Layout';
 import { RequireRole } from '../auth/RequireRole';
 import { IndexRedirect } from './IndexRedirect';
-import { ADMIN_ONLY, CLINICAL_STAFF, RECEPTION_STAFF } from './rolePolicies';
+import { ADMIN_ONLY, ALL_STAFF, CLINICAL_STAFF, RECEPTION_STAFF, STUDIES_ACCESS } from './rolePolicies';
 import { LoginPage } from '../features/auth/pages/LoginPage';
 import { PatientsPage } from '../features/patients/pages/PatientsPage';
 import { ProfessionalsPage } from '../features/professionals/pages/ProfessionalsPage';
@@ -11,6 +11,8 @@ import { TechniciansPage } from '../features/technicians/pages/TechniciansPage';
 import { SchedulingPage } from '../features/scheduling/pages/SchedulingPage';
 import { MyAppointmentsPage } from '../features/my-appointments/pages/MyAppointmentsPage';
 import { TodayPage } from '../features/today/pages/TodayPage';
+import { StudiesPage } from '../features/studies/pages/StudiesPage';
+import { StudyDetailPage } from '../features/studies/pages/StudyDetailPage';
 
 export const routes = [
   {
@@ -20,7 +22,7 @@ export const routes = [
   {
     path: '/',
     element: (
-      <RequireRole allowed={CLINICAL_STAFF}>
+      <RequireRole allowed={ALL_STAFF}>
         <Layout />
       </RequireRole>
     ),
@@ -79,6 +81,22 @@ export const routes = [
         element: (
           <RequireRole allowed={CLINICAL_STAFF}>
             <MyAppointmentsPage />
+          </RequireRole>
+        ),
+      },
+      {
+        path: 'studies',
+        element: (
+          <RequireRole allowed={STUDIES_ACCESS}>
+            <StudiesPage />
+          </RequireRole>
+        ),
+      },
+      {
+        path: 'studies/:studyId',
+        element: (
+          <RequireRole allowed={STUDIES_ACCESS}>
+            <StudyDetailPage />
           </RequireRole>
         ),
       },

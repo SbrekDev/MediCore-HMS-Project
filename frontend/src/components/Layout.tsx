@@ -6,6 +6,8 @@ import { useTheme } from '../theme/ThemeContext';
 import { useLanguage } from '../i18n/LanguageContext';
 
 const RECEPTION_STAFF = ['Admin', 'Receptionist'];
+const STUDIES_ACCESS = ['Admin', 'Professional', 'Technician'];
+const CLINICAL_STAFF = ['Admin', 'Receptionist', 'Professional'];
 
 const PAGE_TITLE_KEYS: Record<string, string> = {
   '/': 'nav.today',
@@ -16,6 +18,7 @@ const PAGE_TITLE_KEYS: Record<string, string> = {
   '/technicians': 'nav.technicians',
   '/booking': 'nav.scheduling',
   '/my-appointments': 'nav.myAppointments',
+  '/studies': 'nav.studies',
 };
 
 function usePageTitle(): string {
@@ -49,6 +52,8 @@ export function Layout(): ReactElement {
   const canViewBooking = hasAnyRole(session.roles, RECEPTION_STAFF);
   const canViewAgenda = session.roles.includes('Admin');
   const canViewProfessionals = session.roles.includes('Admin');
+  const canViewStudies = hasAnyRole(session.roles, STUDIES_ACCESS);
+  const canViewToday = hasAnyRole(session.roles, CLINICAL_STAFF);
 
   async function handleSignOut(): Promise<void> {
     await logout();
@@ -83,13 +88,20 @@ export function Layout(): ReactElement {
         </div>
 
         <nav className="flex flex-col gap-0.5" aria-label="Main">
-          <NavItem to="/today" icon={<TodayIcon />} end>
-            {t('nav.today')}
-          </NavItem>
+          {canViewToday && (
+            <NavItem to="/today" icon={<TodayIcon />} end>
+              {t('nav.today')}
+            </NavItem>
+          )}
 
           {canViewPatients && (
             <NavItem to="/patients" icon={<PatientsIcon />}>
               {t('nav.patients')}
+            </NavItem>
+          )}
+          {canViewStudies && (
+            <NavItem to="/studies" icon={<StudiesIcon />}>
+              {t('nav.studies')}
             </NavItem>
           )}
           {canViewBooking && (
@@ -274,6 +286,25 @@ function PatientsIcon(): ReactElement {
     >
       <circle cx="12" cy="8" r="3.5" />
       <path d="M5 20c0-3.5 3.1-6 7-6s7 2.5 7 6" />
+    </svg>
+  );
+}
+
+function StudiesIcon(): ReactElement {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className="h-[19px] w-[19px]"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M7 3h7l4 4v14H7z" />
+      <path d="M14 3v4h4" />
+      <path d="M10 12h4M10 16h4" />
     </svg>
   );
 }

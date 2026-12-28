@@ -45,7 +45,7 @@ public class DemoDataSeederTests : IntegrationTestBase
     }
 
     [Fact]
-    public async Task Demo_seed_creates_the_three_roles_and_is_idempotent()
+    public async Task Demo_seed_creates_the_four_demo_accounts_and_is_idempotent()
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for the demo seed tests");
 
@@ -59,6 +59,7 @@ public class DemoDataSeederTests : IntegrationTestBase
         (await userManager.FindByEmailAsync(DemoDataSeeder.AdminEmail))!.Should().NotBeNull();
         (await userManager.FindByEmailAsync(DemoDataSeeder.ReceptionistEmail))!.Should().NotBeNull();
         (await userManager.FindByEmailAsync(DemoDataSeeder.ProfessionalEmail))!.Should().NotBeNull();
+        (await userManager.FindByEmailAsync(DemoDataSeeder.TechnicianEmail))!.Should().NotBeNull();
 
         var licenses = await context.Professionals
             .CountAsync(p => p.NationalLicenseMN == DemoDataSeeder.ProfessionalLicenseMN);
@@ -128,6 +129,21 @@ public class DemoDataSeederTests : IntegrationTestBase
                 .CountAsync(ps => ps.ProfessionalId == professionalId);
             links.Should().BeGreaterThan(0);
         }
+    }
+
+    [Fact]
+    public async Task Demo_seed_assigns_the_Technician_role_to_the_technician_account()
+    {
+        Skip.IfNot(ContainerAvailable, "SQL Server container is required for the demo seed tests");
+
+        await DemoDataSeeder.SeedAsync(Factory.Services);
+
+        using var scope = Factory.Services.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+
+        var technician = await userManager.FindByEmailAsync(DemoDataSeeder.TechnicianEmail);
+        technician.Should().NotBeNull();
+        (await userManager.IsInRoleAsync(technician!, "Technician")).Should().BeTrue();
     }
 
     private static string DecodePayload(string token)

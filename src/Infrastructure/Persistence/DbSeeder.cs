@@ -8,7 +8,7 @@ namespace MediCore.Infrastructure.Persistence;
 
 public static class DbSeeder
 {
-    private static readonly string[] Roles = ["Admin", "Receptionist", "Professional"];
+    private static readonly string[] Roles = ["Admin", "Receptionist", "Professional", "Technician"];
 
     public static async Task SeedRolesAsync(IServiceProvider serviceProvider)
     {

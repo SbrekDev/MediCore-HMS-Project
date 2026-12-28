@@ -8,6 +8,7 @@ using MediCore.Application.Insurers;
 using MediCore.Application.Patients;
 using MediCore.Application.Professionals;
 using MediCore.Application.Specialties;
+using MediCore.Application.Studies;
 using MediCore.Application.Technicians;
 
 namespace MediCore.Api;
@@ -63,6 +64,13 @@ public static class DependencyInjection
         services.AddScoped<MarkNoShow.Handler>();
         services.AddScoped<SetAppointmentStatus.Handler>();
         services.AddScoped<GetDashboardSummary.Handler>();
+        services.AddScoped<CreateStudy.Handler>();
+        services.AddScoped<AddStudyFiles.Handler>();
+        services.AddScoped<ListStudies.Handler>();
+        services.AddScoped<GetStudyFile.Handler>();
+        services.AddScoped<GetStudy.Handler>();
+        services.AddScoped<UpdateStudy.Handler>();
+        services.AddScoped<DeleteStudy.Handler>();
         return services;
     }
 
@@ -83,6 +91,7 @@ public static class DependencyInjection
         app.MapPatientEndpoints();
         app.MapProfessionalEndpoints();
         app.MapSpecialtyEndpoints();
+        app.MapStudyEndpoints();
         app.MapTechnicianEndpoints();
         return app;
     }

@@ -22,6 +22,8 @@ public interface IApplicationDbContext
     DbSet<AgendaProfessional> AgendaProfessionals { get; }
     DbSet<AgendaTechnician> AgendaTechnicians { get; }
     DbSet<Appointment> Appointments { get; }
+    DbSet<Study> Studies { get; }
+    DbSet<StudyFile> StudyFiles { get; }
 
     Task<IDbContextTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default);
 

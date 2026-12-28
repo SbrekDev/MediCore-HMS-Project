@@ -1,3 +1,4 @@
+using MediCore.Application.Studies;
 using MediCore.Application.Abstractions;
 using MediCore.Domain.Common;
 using MediCore.Domain.Enums;
@@ -56,6 +57,12 @@ public static class CompleteAppointment
             appointment.Status = AppointmentStatus.Completed;
             appointment.ModifiedAt = _timeProvider.GetUtcNow();
             appointment.ModifiedBy = _currentUserService.UserId ?? Guid.Empty;
+
+            await StudyAutoRegistration.EnsureAsync(
+                _context,
+                appointment,
+                _currentUserService.UserId ?? Guid.Empty,
+                cancellationToken);
 
             try
             {
