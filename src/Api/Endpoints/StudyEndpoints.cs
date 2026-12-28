@@ -89,6 +89,18 @@ public static class StudyEndpoints
             return Results.Stream(stream, result.Value.ContentType);
         });
 
+        group.MapGet("/{studyId:guid}", [Authorize(Policy = AuthorizationPolicies.ClinicalRecords)] async (
+            Guid studyId,
+            GetStudy.Handler handler,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await handler.HandleAsync(studyId, cancellationToken);
+
+            return result.IsSuccess
+                ? Results.Ok(result.Value)
+                : MapErrorResult(result.Error.Code, result.Error.Message);
+        });
+
         group.MapPut("/{studyId:guid}", [Authorize(Policy = AuthorizationPolicies.ClinicalRecords)] async (
             Guid studyId,
             StudyUpdateRequest request,

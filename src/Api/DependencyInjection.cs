@@ -68,6 +68,7 @@ public static class DependencyInjection
         services.AddScoped<AddStudyFiles.Handler>();
         services.AddScoped<ListStudies.Handler>();
         services.AddScoped<GetStudyFile.Handler>();
+        services.AddScoped<GetStudy.Handler>();
         services.AddScoped<UpdateStudy.Handler>();
         services.AddScoped<DeleteStudy.Handler>();
         return services;

@@ -69,6 +69,21 @@ public class StudyLifecycleTests
     }
 
     [Fact]
+    public async Task Get_study_returns_metadata_and_files()
+    {
+        var fixture = await CreateFixtureAsync();
+        var patientId = await fixture.AddPatientAsync();
+        var studyId = await fixture.CreateStudyAsync(patientId);
+
+        var result = await fixture.GetStudy.HandleAsync(studyId);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Id.Should().Be(studyId);
+        result.Value.Title.Should().Be("Estudio original");
+        result.Value.Files.Should().HaveCount(1);
+    }
+
+    [Fact]
     public async Task Auto_registration_creates_a_study_for_a_completed_service_appointment()
     {
         var fixture = await CreateFixtureAsync();
@@ -168,7 +183,8 @@ public class StudyLifecycleTests
             storage,
             new CreateStudy.Handler(context, storage, currentUser),
             new UpdateStudy.Handler(context, currentUser),
-            new DeleteStudy.Handler(context, storage));
+            new DeleteStudy.Handler(context, storage),
+            new GetStudy.Handler(context));
     }
 
     private sealed class Fixture
@@ -178,13 +194,15 @@ public class StudyLifecycleTests
             InMemoryStorage storage,
             CreateStudy.Handler createStudy,
             UpdateStudy.Handler updateStudy,
-            DeleteStudy.Handler deleteStudy)
+            DeleteStudy.Handler deleteStudy,
+            GetStudy.Handler getStudy)
         {
             Context = context;
             Storage = storage;
             CreateStudy = createStudy;
             UpdateStudy = updateStudy;
             DeleteStudy = deleteStudy;
+            GetStudy = getStudy;
         }
 
         public AppDbContext Context { get; }
@@ -192,6 +210,7 @@ public class StudyLifecycleTests
         public CreateStudy.Handler CreateStudy { get; }
         public UpdateStudy.Handler UpdateStudy { get; }
         public DeleteStudy.Handler DeleteStudy { get; }
+        public GetStudy.Handler GetStudy { get; }
 
         public async Task<Guid> AddPatientAsync()
         {

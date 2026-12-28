@@ -197,6 +197,27 @@ public class StudyEndpointTests : IntegrationTestBase
         json.RootElement.EnumerateArray().Should().BeEmpty();
     }
 
+    [Fact]
+    public async Task Get_study_by_id_returns_details()
+    {
+        Skip.IfNot(ContainerAvailable, "SQL Server container is required for study endpoint tests");
+
+        var client = Factory.CreateClient();
+        await SeedUserAsync("admin-get@ceibos.demo", "TestPass123!", "Admin");
+        var token = await LoginAsync(client, "admin-get@ceibos.demo", "TestPass123!");
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+        var patientId = await CreatePatientAsync(client);
+        var studyId = await CreateStudyWithFileAsync(client, patientId, "torax.pdf");
+
+        var get = await client.GetAsync($"/api/studies/{studyId}");
+        get.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        using var json = JsonDocument.Parse(await get.Content.ReadAsStringAsync());
+        json.RootElement.GetProperty("title").GetString().Should().Be("Estudio");
+        json.RootElement.GetProperty("files").GetArrayLength().Should().Be(1);
+    }
+
     private async Task<Guid> CreateStudyWithFileAsync(HttpClient client, Guid patientId, string fileName)
     {
         var bytes = Encoding.UTF8.GetBytes("%PDF-1.4 fake content");

@@ -67,7 +67,7 @@ public static class ListStudies
                 .ToList();
         }
 
-        private static StudyDto MapToDto(
+        internal static StudyDto MapToDto(
             Study study,
             IReadOnlyDictionary<Guid, string> serviceNames,
             IReadOnlyDictionary<Guid, string> insurerNames,
@@ -93,7 +93,7 @@ public static class ListStudies
                     .Select(f => new StudyFileDto(f.Id, f.FileName, f.ContentType, f.SizeBytes, f.CreatedAt))
                     .ToList());
 
-        private static async Task<IReadOnlyDictionary<Guid, string>> LoadServiceNamesAsync(
+        internal static async Task<IReadOnlyDictionary<Guid, string>> LoadServiceNamesAsync(
             IQueryable<Service> services,
             IReadOnlyList<Study> studies,
             CancellationToken cancellationToken)
@@ -105,7 +105,7 @@ public static class ListStudies
                 .ToDictionaryAsync(x => x.Id, x => x.Name, cancellationToken);
         }
 
-        private static async Task<IReadOnlyDictionary<Guid, string>> LoadInsurerNamesAsync(
+        internal static async Task<IReadOnlyDictionary<Guid, string>> LoadInsurerNamesAsync(
             IQueryable<Insurer> insurers,
             IReadOnlyList<Study> studies,
             CancellationToken cancellationToken)
@@ -117,7 +117,7 @@ public static class ListStudies
                 .ToDictionaryAsync(x => x.Id, x => x.Name, cancellationToken);
         }
 
-        private static async Task<IReadOnlyDictionary<Guid, string>> LoadProfessionalNamesAsync(
+        internal static async Task<IReadOnlyDictionary<Guid, string>> LoadProfessionalNamesAsync(
             IQueryable<Professional> professionals,
             IReadOnlyList<Study> studies,
             CancellationToken cancellationToken)
@@ -129,7 +129,7 @@ public static class ListStudies
                 .ToDictionaryAsync(x => x.Id, x => $"{x.LastName}, {x.FirstName}", cancellationToken);
         }
 
-        private static async Task<IReadOnlyDictionary<Guid, string>> LoadTechnicianNamesAsync(
+        internal static async Task<IReadOnlyDictionary<Guid, string>> LoadTechnicianNamesAsync(
             IQueryable<Technician> technicians,
             IReadOnlyList<Study> studies,
             CancellationToken cancellationToken)
