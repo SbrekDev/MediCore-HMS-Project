@@ -126,6 +126,96 @@ public class StudyEndpointTests : IntegrationTestBase
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 
+    [Fact]
+    public async Task Edit_study_updates_metadata()
+    {
+        Skip.IfNot(ContainerAvailable, "SQL Server container is required for study endpoint tests");
+
+        var client = Factory.CreateClient();
+        await SeedUserAsync("admin-edit@ceibos.demo", "TestPass123!", "Admin");
+        var token = await LoginAsync(client, "admin-edit@ceibos.demo", "TestPass123!");
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+        var patientId = await CreatePatientAsync(client);
+        var studyId = await CreateStudyWithFileAsync(client, patientId, "torax.pdf");
+
+        var update = await client.PutAsJsonAsync($"/api/studies/{studyId}", new
+        {
+            title = "Título corregido",
+            description = (string?)null,
+            studyDate = DateTimeOffset.UtcNow,
+            status = 1
+        });
+        update.StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var list = await client.GetAsync($"/api/studies?patientId={patientId}");
+        using var json = JsonDocument.Parse(await list.Content.ReadAsStringAsync());
+        var study = json.RootElement.EnumerateArray().Single();
+        study.GetProperty("title").GetString().Should().Be("Título corregido");
+        study.GetProperty("status").GetInt32().Should().Be(1);
+    }
+
+    [Theory]
+    [InlineData("reception-del@ceibos.demo", "Receptionist", HttpStatusCode.Forbidden)]
+    [InlineData("professional-del@ceibos.demo", "Professional", HttpStatusCode.Forbidden)]
+    [InlineData("technician-del@ceibos.demo", "Technician", HttpStatusCode.Forbidden)]
+    public async Task Delete_study_is_admin_only(
+        string email,
+        string role,
+        HttpStatusCode expectedStatus)
+    {
+        Skip.IfNot(ContainerAvailable, "SQL Server container is required for study endpoint tests");
+
+        var client = Factory.CreateClient();
+        await SeedUserAsync(email, "TestPass123!", role);
+        var token = await LoginAsync(client, email, "TestPass123!");
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+        var response = await client.DeleteAsync($"/api/studies/{Guid.NewGuid()}");
+
+        response.StatusCode.Should().Be(expectedStatus);
+    }
+
+    [Fact]
+    public async Task Delete_study_removes_it()
+    {
+        Skip.IfNot(ContainerAvailable, "SQL Server container is required for study endpoint tests");
+
+        var client = Factory.CreateClient();
+        await SeedUserAsync("admin-del2@ceibos.demo", "TestPass123!", "Admin");
+        var token = await LoginAsync(client, "admin-del2@ceibos.demo", "TestPass123!");
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+        var patientId = await CreatePatientAsync(client);
+        var studyId = await CreateStudyWithFileAsync(client, patientId, "torax.pdf");
+
+        var delete = await client.DeleteAsync($"/api/studies/{studyId}");
+        delete.StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var list = await client.GetAsync($"/api/studies?patientId={patientId}");
+        using var json = JsonDocument.Parse(await list.Content.ReadAsStringAsync());
+        json.RootElement.EnumerateArray().Should().BeEmpty();
+    }
+
+    private async Task<Guid> CreateStudyWithFileAsync(HttpClient client, Guid patientId, string fileName)
+    {
+        var bytes = Encoding.UTF8.GetBytes("%PDF-1.4 fake content");
+        using var content = new MultipartFormDataContent();
+        content.Add(new StringContent(patientId.ToString()), "patientId");
+        content.Add(new StringContent("Estudio"), "title");
+        content.Add(new StringContent(DateTimeOffset.UtcNow.ToString("O")), "studyDate");
+
+        var fileContent = new ByteArrayContent(bytes);
+        fileContent.Headers.ContentType = new MediaTypeHeaderValue("application/pdf");
+        content.Add(fileContent, "files", fileName);
+
+        var response = await client.PostAsync("/api/studies", content);
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        return json.RootElement.GetProperty("studyId").GetGuid();
+    }
+
     private async Task<Guid> CreatePatientAsync(HttpClient client)
     {
         var response = await client.PostAsJsonAsync("/api/patients", new

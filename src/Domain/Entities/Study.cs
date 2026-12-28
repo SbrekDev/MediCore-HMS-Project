@@ -20,6 +20,12 @@ public class Study : AuditableEntity<Guid>
 
     public Guid PatientId { get; set; }
 
+    public Guid? ServiceId { get; set; }
+    public Guid? AppointmentId { get; set; }
+    public Guid? InsurerId { get; set; }
+    public Guid? ProfessionalId { get; set; }
+    public Guid? TechnicianId { get; set; }
+
     public string Title { get; set; } = string.Empty;
     public string? Description { get; set; }
     public DateTimeOffset StudyDate { get; set; }

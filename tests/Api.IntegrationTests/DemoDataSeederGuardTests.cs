@@ -68,7 +68,7 @@ public class DemoDataSeederGuardTests : IntegrationTestBase
     }
 
     [Fact]
-    public async Task The_demo_seed_creates_exactly_three_accounts_with_one_role_each()
+    public async Task The_demo_seed_creates_exactly_four_accounts_with_one_role_each()
     {
         Skip.IfNot(ContainerAvailable, "SQL Server container is required for the demo seed tests");
 
@@ -82,11 +82,12 @@ public class DemoDataSeederGuardTests : IntegrationTestBase
             .Where(u => u.Email!.EndsWith("@medicore.local"))
             .ToListAsync();
 
-        demoUsers.Should().HaveCount(3);
+        demoUsers.Should().HaveCount(4);
         demoUsers.Select(u => u.Email).Should().BeEquivalentTo(
             DemoDataSeeder.AdminEmail,
             DemoDataSeeder.ReceptionistEmail,
-            DemoDataSeeder.ProfessionalEmail);
+            DemoDataSeeder.ProfessionalEmail,
+            DemoDataSeeder.TechnicianEmail);
 
         foreach (var demoUser in demoUsers)
         {

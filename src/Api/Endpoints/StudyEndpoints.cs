@@ -89,6 +89,38 @@ public static class StudyEndpoints
             return Results.Stream(stream, result.Value.ContentType);
         });
 
+        group.MapPut("/{studyId:guid}", [Authorize(Policy = AuthorizationPolicies.ClinicalRecords)] async (
+            Guid studyId,
+            StudyUpdateRequest request,
+            UpdateStudy.Handler handler,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await handler.HandleAsync(
+                new UpdateStudy.Command(
+                    studyId,
+                    request.Title,
+                    request.Description,
+                    request.StudyDate,
+                    request.Status),
+                cancellationToken);
+
+            return result.IsSuccess
+                ? Results.NoContent()
+                : MapErrorResult(result.Error.Code, result.Error.Message);
+        });
+
+        group.MapDelete("/{studyId:guid}", [Authorize(Policy = AuthorizationPolicies.AdminOnly)] async (
+            Guid studyId,
+            DeleteStudy.Handler handler,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await handler.HandleAsync(new DeleteStudy.Command(studyId), cancellationToken);
+
+            return result.IsSuccess
+                ? Results.NoContent()
+                : MapErrorResult(result.Error.Code, result.Error.Message);
+        });
+
         return app;
     }
 
@@ -102,3 +134,9 @@ public static class StudyEndpoints
         };
     }
 }
+
+public sealed record StudyUpdateRequest(
+    string Title,
+    string? Description,
+    DateTimeOffset StudyDate,
+    StudyStatus Status);

@@ -16,6 +16,21 @@ public class StudyConfiguration : IEntityTypeConfiguration<Study>
         builder.Property(s => s.PatientId)
             .IsRequired();
 
+        builder.Property(s => s.ServiceId)
+            .IsRequired(false);
+
+        builder.Property(s => s.AppointmentId)
+            .IsRequired(false);
+
+        builder.Property(s => s.InsurerId)
+            .IsRequired(false);
+
+        builder.Property(s => s.ProfessionalId)
+            .IsRequired(false);
+
+        builder.Property(s => s.TechnicianId)
+            .IsRequired(false);
+
         builder.Property(s => s.Title)
             .IsRequired()
             .HasMaxLength(160);
@@ -33,9 +48,38 @@ public class StudyConfiguration : IEntityTypeConfiguration<Study>
 
         builder.HasIndex(s => s.PatientId);
 
+        builder.HasIndex(s => s.AppointmentId)
+            .IsUnique()
+            .HasFilter("[AppointmentId] IS NOT NULL");
+
         builder.HasOne<Patient>()
             .WithMany()
             .HasForeignKey(s => s.PatientId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne<Service>()
+            .WithMany()
+            .HasForeignKey(s => s.ServiceId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne<Appointment>()
+            .WithMany()
+            .HasForeignKey(s => s.AppointmentId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne<Insurer>()
+            .WithMany()
+            .HasForeignKey(s => s.InsurerId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne<Professional>()
+            .WithMany()
+            .HasForeignKey(s => s.ProfessionalId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne<Technician>()
+            .WithMany()
+            .HasForeignKey(s => s.TechnicianId)
             .OnDelete(DeleteBehavior.Restrict);
     }
 }
