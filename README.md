@@ -10,7 +10,7 @@ A Hospital Management System for managing the clinical front desk of a sanatorio
 - **Agenda management** — weekly availability blocks, full/partial-day exceptions, daily sobreturno (overbooking) caps.
 - **Appointment scheduling** — double-booking prevention, patient-overlap rules, booking windows, concurrency-safe booking with SQL Server locking.
 - **Identity & access** — ASP.NET Core Identity + JWT with rotating refresh tokens, role-based policies (Admin, Receptionist, Professional, Technician).
-- **Clinical studies** — per-patient studies (images, reports, PDFs) with role-gated upload and view (Admin, Professional, Technician; Receptionist excluded), stored on the local filesystem behind a swappable `IStudyFileStorage` abstraction.
+- **Clinical studies** — per-patient studies (images, reports, PDFs) with role-gated upload, edit and view (Admin, Professional, Technician; Receptionist excluded) and admin-only deletion; a study record is auto-created when a study-service appointment is completed, copying the patient, insurer, date and attending professional from the appointment. Files are stored on the local filesystem behind a swappable `IStudyFileStorage` abstraction.
 - **Audit & compliance** — every mutation captured with actor, action, target, timestamp, and changes.
 
 ## Tech Stack
