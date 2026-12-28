@@ -8,6 +8,11 @@ export async function listStudies(patientId: string): Promise<StudyDto[]> {
   return response.data;
 }
 
+export async function getStudy(studyId: string): Promise<StudyDto> {
+  const response = await apiClient.get<StudyDto>(`/studies/${studyId}`);
+  return response.data;
+}
+
 export async function createStudy(data: FormData): Promise<{ studyId: string }> {
   const response = await apiClient.post<{ studyId: string }>('/studies', data, {
     headers: { 'Content-Type': 'multipart/form-data' },

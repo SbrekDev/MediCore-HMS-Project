@@ -55,6 +55,10 @@ export const MESSAGES: MessageTable = {
   'studies.professional': { en: 'Professional', es: 'Profesional' },
   'studies.technician': { en: 'Technician', es: 'Técnico' },
   'studies.confirmDelete': { en: 'Delete this study and all its files?', es: '¿Borrar este estudio y todos sus archivos?' },
+  'studies.details': { en: 'Study details', es: 'Detalles del estudio' },
+  'studies.addFiles': { en: 'Add files', es: 'Agregar archivos' },
+  'studies.back': { en: 'Back to studies', es: 'Volver a estudios' },
+  'studies.view': { en: 'View', es: 'Ver' },
 
   'header.signOut': { en: 'Sign out', es: 'Cerrar sesión' },
   'header.themeLight': { en: 'Light', es: 'Claro' },

@@ -1,12 +1,12 @@
 import { useEffect, useState, type FormEvent, type ReactElement } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useNavigate, useSearchParams } from 'react-router';
 import {
   Alert,
   Badge,
   Button,
   Card,
   CardHeader,
-  Dialog,
   EmptyState,
   Field,
   Input,
@@ -15,146 +15,11 @@ import {
   Textarea,
 } from '../../../components/ui';
 import { useLanguage } from '../../../i18n/LanguageContext';
-import { useSession } from '../../../auth/session';
-import { searchPatients } from '../../patients/api';
+import { getPatient, searchPatients } from '../../patients/api';
 import type { PatientDto } from '../../patients/types';
-import { createStudy, deleteStudy, fetchStudyFileBlob, listStudies, updateStudy } from '../api';
-import type { StudyDto, StudyFileDto, StudyStatus } from '../types';
-
-function formatStudyDate(value: string): string {
-  return new Date(value).toLocaleDateString('en-GB', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  });
-}
-
-function formatFileSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
-async function downloadFile(studyId: string, file: StudyFileDto): Promise<void> {
-  const blob = await fetchStudyFileBlob(studyId, file.id);
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement('a');
-  anchor.href = url;
-  anchor.download = file.fileName;
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  URL.revokeObjectURL(url);
-}
-
-async function openFileInNewTab(studyId: string, file: StudyFileDto): Promise<void> {
-  const blob = await fetchStudyFileBlob(studyId, file.id);
-  const url = URL.createObjectURL(blob);
-  window.open(url, '_blank', 'noopener');
-  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
-}
-
-function StudyImagePreview({
-  studyId,
-  file,
-}: {
-  studyId: string;
-  file: StudyFileDto;
-}): ReactElement {
-  const { t } = useLanguage();
-  const [url, setUrl] = useState<string | null>(null);
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    let objectUrl: string | null = null;
-    let cancelled = false;
-
-    fetchStudyFileBlob(studyId, file.id)
-      .then((blob) => {
-        if (cancelled) return;
-        objectUrl = URL.createObjectURL(blob);
-        setUrl(objectUrl);
-      })
-      .catch(() => {
-        if (!cancelled) setFailed(true);
-      });
-
-    return () => {
-      cancelled = true;
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
-    };
-  }, [studyId, file.id]);
-
-  if (failed) {
-    return <span className="text-xs text-muted-2">{t('studies.loadError')}</span>;
-  }
-
-  if (!url) {
-    return <span className="text-xs text-muted-2">{t('common.loading')}</span>;
-  }
-
-  return (
-    <img
-      src={url}
-      alt={file.fileName}
-      className="max-h-44 max-w-full rounded-control border border-line object-contain"
-    />
-  );
-}
-
-function StudyFiles({ study }: { study: StudyDto }): ReactElement {
-  const { t } = useLanguage();
-
-  return (
-    <ul className="mt-3 flex flex-col gap-2">
-      {study.files.map((file) => {
-        const isImage = file.contentType.startsWith('image/');
-        const isPdf = file.contentType === 'application/pdf';
-
-        return (
-          <li
-            key={file.id}
-            className="rounded-control border border-line bg-canvas p-3"
-          >
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[13px] font-medium text-text">
-                {file.fileName}
-              </span>
-              <span className="text-[12px] text-muted">
-                {formatFileSize(file.sizeBytes)}
-              </span>
-              <div className="ml-auto flex items-center gap-2">
-                {isPdf && (
-                  <Button
-                    type="button"
-                    size="sm"
-                    onClick={() => openFileInNewTab(study.id, file)}
-                  >
-                    {t('studies.open')}
-                  </Button>
-                )}
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => downloadFile(study.id, file)}
-                >
-                  {t('studies.download')}
-                </Button>
-              </div>
-            </div>
-
-            {isImage && (
-              <div className="mt-2">
-                <StudyImagePreview studyId={study.id} file={file} />
-              </div>
-            )}
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
+import { createStudy, listStudies } from '../api';
+import { formatStudyDate, StudyFilesList } from '../components/StudyFilesList';
+import type { StudyStatus } from '../types';
 
 function StudyUploadForm({
   patientId,
@@ -270,137 +135,24 @@ function StudyUploadForm({
   );
 }
 
-function StudyEditDialog({
-  study,
-  onClose,
-  onSaved,
-}: {
-  study: StudyDto;
-  onClose: () => void;
-  onSaved: () => void;
-}): ReactElement {
-  const { t } = useLanguage();
-  const queryClient = useQueryClient();
-  const [title, setTitle] = useState(study.title);
-  const [description, setDescription] = useState(study.description ?? '');
-  const [studyDate, setStudyDate] = useState(study.studyDate.slice(0, 10));
-  const [status, setStatus] = useState<StudyStatus>(study.status);
-  const [error, setError] = useState<string | null>(null);
-
-  const update = useMutation({
-    mutationFn: () =>
-      updateStudy(study.id, {
-        title,
-        description: description.trim() ? description.trim() : null,
-        studyDate,
-        status,
-      }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['studies', study.patientId] });
-      onSaved();
-    },
-    onError: () => setError(t('studies.uploadError')),
-  });
-
-  function handleSubmit(event: FormEvent<HTMLFormElement>): void {
-    event.preventDefault();
-    if (!title || !studyDate) return;
-    setError(null);
-    update.mutate();
-  }
-
-  return (
-    <Dialog
-      open
-      onClose={onClose}
-      title={t('common.edit')}
-      titleId="study-edit-title"
-      footer={
-        <>
-          <Button type="button" variant="secondary" onClick={onClose}>
-            {t('common.cancel')}
-          </Button>
-          <Button
-            type="submit"
-            variant="primary"
-            form="study-edit-form"
-            disabled={update.isPending}
-          >
-            {t('common.save')}
-          </Button>
-        </>
-      }
-    >
-      <form id="study-edit-form" onSubmit={handleSubmit} className="flex flex-col gap-4">
-        {error && <Alert>{error}</Alert>}
-
-        <Field label={t('studies.titleLabel')} htmlFor="study-edit-title-input">
-          <Input
-            id="study-edit-title-input"
-            value={title}
-            onChange={(event) => setTitle(event.target.value)}
-            required
-          />
-        </Field>
-
-        <Field label={t('studies.descriptionLabel')} htmlFor="study-edit-description">
-          <Textarea
-            id="study-edit-description"
-            value={description}
-            onChange={(event) => setDescription(event.target.value)}
-            rows={2}
-          />
-        </Field>
-
-        <Field label={t('studies.studyDate')} htmlFor="study-edit-date">
-          <Input
-            id="study-edit-date"
-            type="date"
-            value={studyDate}
-            onChange={(event) => setStudyDate(event.target.value)}
-            required
-          />
-        </Field>
-
-        <Field label={t('studies.status')} htmlFor="study-edit-status">
-          <Select
-            id="study-edit-status"
-            value={status.toString()}
-            onChange={(event) =>
-              setStatus(Number(event.target.value) as StudyStatus)
-            }
-          >
-            <option value="0">{t('studies.statusPending')}</option>
-            <option value="1">{t('studies.statusCompleted')}</option>
-          </Select>
-        </Field>
-      </form>
-    </Dialog>
-  );
-}
-
 export function StudiesPage(): ReactElement {
   const { t } = useLanguage();
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
   const [patient, setPatient] = useState<PatientDto | null>(null);
   const [showUpload, setShowUpload] = useState(false);
-  const [editingStudy, setEditingStudy] = useState<StudyDto | null>(null);
-  const session = useSession();
-  const isAdmin = session?.roles.includes('Admin') ?? false;
-  const queryClient = useQueryClient();
 
-  const removeStudy = useMutation({
-    mutationFn: deleteStudy,
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: ['studies', patient?.id ?? ''] }),
-  });
-
-  function handleDeleteStudy(study: StudyDto): void {
-    if (window.confirm(t('studies.confirmDelete'))) {
-      removeStudy.mutate(study.id);
+  // Restore the selected patient when arriving back from a study detail page.
+  useEffect(() => {
+    const patientId = searchParams.get('patientId');
+    if (patientId && patient?.id !== patientId) {
+      getPatient(patientId)
+        .then(setPatient)
+        .catch(() => {});
     }
-  }
+  }, [searchParams, patient]);
 
   const { data: results = [], isFetching } = useQuery({
     queryKey: ['patients', 'studies-picker', search],
@@ -428,6 +180,13 @@ export function StudiesPage(): ReactElement {
     setSearchInput('');
     setSearch('');
     setShowUpload(false);
+    navigate(`/studies?patientId=${selected.id}`, { replace: true });
+  }
+
+  function clearPatient(): void {
+    setPatient(null);
+    setShowUpload(false);
+    navigate('/studies', { replace: true });
   }
 
   return (
@@ -511,10 +270,7 @@ export function StudiesPage(): ReactElement {
               type="button"
               size="sm"
               variant="ghost"
-              onClick={() => {
-                setPatient(null);
-                setShowUpload(false);
-              }}
+              onClick={clearPatient}
             >
               {t('common.cancel')}
             </Button>
@@ -562,9 +318,7 @@ export function StudiesPage(): ReactElement {
                       <h3 className="text-[14px] font-semibold text-text">
                         {study.title}
                       </h3>
-                      <Badge
-                        tone={study.status === 1 ? 'ok' : 'warn'}
-                      >
+                      <Badge tone={study.status === 1 ? 'ok' : 'warn'}>
                         {study.status === 1
                           ? t('studies.statusCompleted')
                           : t('studies.statusPending')}
@@ -572,26 +326,15 @@ export function StudiesPage(): ReactElement {
                       <span className="text-[12px] text-muted">
                         {formatStudyDate(study.studyDate)}
                       </span>
-                      <div className="ml-auto flex items-center gap-2">
+                      <div className="ml-auto">
                         <Button
                           type="button"
                           size="sm"
-                          variant="secondary"
-                          onClick={() => setEditingStudy(study)}
+                          variant="primary"
+                          onClick={() => navigate(`/studies/${study.id}`)}
                         >
-                          {t('common.edit')}
+                          {t('studies.view')}
                         </Button>
-                        {isAdmin && (
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="danger"
-                            disabled={removeStudy.isPending}
-                            onClick={() => handleDeleteStudy(study)}
-                          >
-                            {t('common.delete')}
-                          </Button>
-                        )}
                       </div>
                     </div>
 
@@ -633,7 +376,7 @@ export function StudiesPage(): ReactElement {
                       {study.files.length} {t('studies.fileCount')}
                     </p>
 
-                    <StudyFiles study={study} />
+                    <StudyFilesList study={study} />
                   </article>
                 ))}
               </div>
@@ -642,17 +385,7 @@ export function StudiesPage(): ReactElement {
         </Card>
       )}
 
-      {!patient && (
-        <EmptyState>{t('studies.noPatient')}</EmptyState>
-      )}
-
-      {editingStudy && (
-        <StudyEditDialog
-          study={editingStudy}
-          onClose={() => setEditingStudy(null)}
-          onSaved={() => setEditingStudy(null)}
-        />
-      )}
+      {!patient && <EmptyState>{t('studies.noPatient')}</EmptyState>}
     </div>
   );
 }

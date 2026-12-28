@@ -12,6 +12,7 @@ import { SchedulingPage } from '../features/scheduling/pages/SchedulingPage';
 import { MyAppointmentsPage } from '../features/my-appointments/pages/MyAppointmentsPage';
 import { TodayPage } from '../features/today/pages/TodayPage';
 import { StudiesPage } from '../features/studies/pages/StudiesPage';
+import { StudyDetailPage } from '../features/studies/pages/StudyDetailPage';
 
 export const routes = [
   {
@@ -88,6 +89,14 @@ export const routes = [
         element: (
           <RequireRole allowed={STUDIES_ACCESS}>
             <StudiesPage />
+          </RequireRole>
+        ),
+      },
+      {
+        path: 'studies/:studyId',
+        element: (
+          <RequireRole allowed={STUDIES_ACCESS}>
+            <StudyDetailPage />
           </RequireRole>
         ),
       },
