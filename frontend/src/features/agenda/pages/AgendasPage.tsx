@@ -150,9 +150,9 @@ export function AgendasPage() {
       setFormError(null);
       queryClient.invalidateQueries({ queryKey: ['agendas'] });
       setSelectedAgendaId(data.agendaId);
-      showToast('Agenda created', 'success');
+      showToast(t('toast.agendaCreated'), 'success');
     },
-    onError: (error) => setFormError(errorMessage(error, 'Unable to create the agenda.')),
+    onError: (error) => setFormError(errorMessage(error, t('errors.createAgenda'))),
   });
 
   const update = useMutation({
@@ -164,10 +164,10 @@ export function AgendasPage() {
       }),
     onSuccess: () => {
       setFormError(null);
-      showToast('Agenda updated', 'success');
+      showToast(t('toast.agendaUpdated'), 'success');
       invalidateCatalog();
     },
-    onError: (error) => setFormError(errorMessage(error, 'Unable to update the agenda.')),
+    onError: (error) => setFormError(errorMessage(error, t('errors.updateAgenda'))),
   });
 
   const remove = useMutation({
@@ -175,10 +175,10 @@ export function AgendasPage() {
     onSuccess: () => {
       setSelectedAgendaId('');
       setFormError(null);
-      showToast('Agenda deleted', 'success');
+      showToast(t('toast.agendaDeleted'), 'success');
       queryClient.invalidateQueries({ queryKey: ['agendas'] });
     },
-    onError: (error) => setFormError(errorMessage(error, 'Unable to delete the agenda.')),
+    onError: (error) => setFormError(errorMessage(error, t('errors.deleteAgenda'))),
   });
 
   const addService = useMutation({
@@ -192,11 +192,11 @@ export function AgendasPage() {
       setServiceName('');
       setServiceDuration('30');
       setFormError(null);
-      showToast('Service added', 'success');
+      showToast(t('toast.serviceAdded'), 'success');
       queryClient.invalidateQueries({ queryKey: ['agenda-services', selectedAgendaId] });
       queryClient.invalidateQueries({ queryKey: ['agendas'] });
     },
-    onError: (error) => setFormError(errorMessage(error, 'Unable to add the service.')),
+    onError: (error) => setFormError(errorMessage(error, t('errors.addService'))),
   });
 
   const removeService = useMutation({
@@ -206,7 +206,7 @@ export function AgendasPage() {
       queryClient.invalidateQueries({ queryKey: ['agenda-services', selectedAgendaId] });
       queryClient.invalidateQueries({ queryKey: ['agendas'] });
     },
-    onError: (error) => setFormError(errorMessage(error, 'Unable to remove the service.')),
+    onError: (error) => setFormError(errorMessage(error, t('errors.removeService'))),
   });
 
   const saveAvailability = useMutation({
@@ -217,10 +217,10 @@ export function AgendasPage() {
       }),
     onSuccess: () => {
       setFormError(null);
-      showToast('Policy saved', 'success');
+      showToast(t('toast.policySaved'), 'success');
       invalidateCatalog();
     },
-    onError: (error) => setFormError(errorMessage(error, 'Unable to save the policy.')),
+    onError: (error) => setFormError(errorMessage(error, t('errors.savePolicy'))),
   });
 
   const saveProfessionalBlocks = useMutation({
@@ -229,10 +229,10 @@ export function AgendasPage() {
     onSuccess: () => {
       setFormError(null);
       setEditingHours(null);
-      showToast('Hours saved', 'success');
+      showToast(t('toast.hoursSaved'), 'success');
       queryClient.invalidateQueries({ queryKey: ['agenda-performers', selectedAgendaId] });
     },
-    onError: (error) => setFormError(errorMessage(error, 'Unable to save the hours.')),
+    onError: (error) => setFormError(errorMessage(error, t('errors.saveHours'))),
   });
 
   const saveTechnicianBlocks = useMutation({
@@ -241,10 +241,10 @@ export function AgendasPage() {
     onSuccess: () => {
       setFormError(null);
       setEditingHours(null);
-      showToast('Hours saved', 'success');
+      showToast(t('toast.hoursSaved'), 'success');
       queryClient.invalidateQueries({ queryKey: ['agenda-performers', selectedAgendaId] });
     },
-    onError: (error) => setFormError(errorMessage(error, 'Unable to save the hours.')),
+    onError: (error) => setFormError(errorMessage(error, t('errors.saveHours'))),
   });
 
   const addException = useMutation({
@@ -261,10 +261,10 @@ export function AgendasPage() {
       setExceptionStart('');
       setExceptionEnd('');
       setFormError(null);
-      showToast('Exception added', 'success');
+      showToast(t('toast.exceptionAdded'), 'success');
       invalidateCatalog();
     },
-    onError: (error) => setFormError(errorMessage(error, 'Unable to add the exception.')),
+    onError: (error) => setFormError(errorMessage(error, t('errors.addException'))),
   });
 
   const removeException = useMutation({
@@ -273,7 +273,7 @@ export function AgendasPage() {
       setFormError(null);
       invalidateCatalog();
     },
-    onError: (error) => setFormError(errorMessage(error, 'Unable to remove the exception.')),
+    onError: (error) => setFormError(errorMessage(error, t('errors.removeException'))),
   });
 
   const assignDoctor = useMutation({
@@ -286,10 +286,10 @@ export function AgendasPage() {
       setAssignDoctorId('');
       setAssignServiceId('');
       setFormError(null);
-      showToast('Professional assigned', 'success');
+      showToast(t('toast.professionalAssigned'), 'success');
       queryClient.invalidateQueries({ queryKey: ['agenda-performers', selectedAgendaId] });
     },
-    onError: (error) => setFormError(errorMessage(error, 'Unable to assign the professional.')),
+    onError: (error) => setFormError(errorMessage(error, t('errors.assignProfessional'))),
   });
 
   const assignTech = useMutation({
@@ -302,10 +302,10 @@ export function AgendasPage() {
       setAssignTechnicianId('');
       setAssignServiceId('');
       setFormError(null);
-      showToast('Technician assigned', 'success');
+      showToast(t('toast.technicianAssigned'), 'success');
       queryClient.invalidateQueries({ queryKey: ['agenda-performers', selectedAgendaId] });
     },
-    onError: (error) => setFormError(errorMessage(error, 'Unable to assign the technician.')),
+    onError: (error) => setFormError(errorMessage(error, t('errors.assignTechnician'))),
   });
 
   const unassignDoctor = useMutation({
@@ -314,7 +314,7 @@ export function AgendasPage() {
       setFormError(null);
       queryClient.invalidateQueries({ queryKey: ['agenda-performers', selectedAgendaId] });
     },
-    onError: (error) => setFormError(errorMessage(error, 'Unable to unassign the professional.')),
+    onError: (error) => setFormError(errorMessage(error, t('errors.unassignProfessional'))),
   });
 
   const unassignTech = useMutation({
@@ -323,7 +323,7 @@ export function AgendasPage() {
       setFormError(null);
       queryClient.invalidateQueries({ queryKey: ['agenda-performers', selectedAgendaId] });
     },
-    onError: (error) => setFormError(errorMessage(error, 'Unable to unassign the technician.')),
+    onError: (error) => setFormError(errorMessage(error, t('errors.unassignTechnician'))),
   });
 
   return (

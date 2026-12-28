@@ -2,12 +2,13 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
   type ReactElement,
   type ReactNode,
 } from 'react';
-import { MESSAGES, type Language } from './messages';
+import { MESSAGES, setCurrentLanguage, type Language } from './messages';
 
 interface LanguageContextValue {
   language: Language;
@@ -34,6 +35,10 @@ function initialLanguage(): Language {
 
 export function LanguageProvider({ children }: { children: ReactNode }): ReactElement {
   const [language, setLanguageState] = useState<Language>(initialLanguage);
+
+  useEffect(() => {
+    setCurrentLanguage(language);
+  }, [language]);
 
   const setLanguage = useCallback((next: Language) => {
     setLanguageState(next);

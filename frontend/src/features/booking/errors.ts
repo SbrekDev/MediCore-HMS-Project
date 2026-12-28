@@ -1,59 +1,60 @@
 import type { AxiosError } from 'axios';
+import { translate } from '../../i18n/messages';
 
 export function describeBookingError(error: unknown, fallback: string): string {
   const status = (error as AxiosError | undefined)?.response?.status;
   const code = (error as AxiosError<{ code: string }> | undefined)?.response?.data?.code;
 
   if (status === 409 && code === 'Appointment.ProfessionalOverlap') {
-    return 'The professional already has an appointment overlapping the requested time range.';
+    return translate('bookingError.ProfessionalOverlap');
   }
 
   if (status === 409 && code === 'Appointment.PatientOverlap') {
-    return 'The patient already has an appointment overlapping the requested time range.';
+    return translate('bookingError.PatientOverlap');
   }
 
   if (status === 400 && code === 'Appointment.SpecialtyNotHeld') {
-    return 'The professional does not hold the requested specialty.';
+    return translate('bookingError.SpecialtyNotHeld');
   }
 
   if (status === 403 && code === 'Appointment.SobreturnoNotAuthorized') {
-    return 'You are not authorized to book a sobreturno.';
+    return translate('bookingError.SobreturnoNotAuthorized');
   }
 
   if (status === 409 && code === 'Appointment.InsurerDailyCapExceeded') {
-    return 'The insurer daily cap for this professional and day has been reached.';
+    return translate('bookingError.InsurerDailyCapExceeded');
   }
 
   if (status === 409 && code === 'Appointment.FirstTimeDailyCapExceeded') {
-    return 'The first-time patient daily cap for this professional and day has been reached.';
+    return translate('bookingError.FirstTimeDailyCapExceeded');
   }
 
   if (status === 409 && code === 'Appointment.FirstTimeTimeBlockNotAllowed') {
-    return 'First-time patients cannot be booked in this time block.';
+    return translate('bookingError.FirstTimeTimeBlockNotAllowed');
   }
 
   if (status === 409 && code === 'Appointment.InsurerTimeBlockNotAllowed') {
-    return 'Patients of this insurer cannot be booked in this time block.';
+    return translate('bookingError.InsurerTimeBlockNotAllowed');
   }
 
   if (status === 409 && code === 'Appointment.SobreturnoCapExceeded') {
-    return 'The daily sobreturno cap has been reached.';
+    return translate('bookingError.SobreturnoCapExceeded');
   }
 
   if (status === 409 && code === 'Appointment.SobreturnoWithinNormalCapacity') {
-    return 'A normal slot is still available; a sobreturno is not needed.';
+    return translate('bookingError.SobreturnoWithinNormalCapacity');
   }
 
   if (status === 403) {
-    return 'You do not have permission to perform this action.';
+    return translate('bookingError.Forbidden');
   }
 
   if (status === 404) {
-    return 'The requested appointment was not found.';
+    return translate('bookingError.NotFound');
   }
 
   if (status === 409 && code === 'Appointment.InvalidState') {
-    return 'The appointment is no longer in a state that allows this action.';
+    return translate('bookingError.InvalidState');
   }
 
   return fallback;

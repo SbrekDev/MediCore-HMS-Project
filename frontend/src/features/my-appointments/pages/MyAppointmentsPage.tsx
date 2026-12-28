@@ -70,7 +70,7 @@ export function MyAppointmentsPage() {
     }
     return describeBookingError(
       listError,
-      'Unable to load the appointments. Please try again.'
+      t('errors.loadAppointments')
     );
   }, [listError]);
 
@@ -88,7 +88,7 @@ export function MyAppointmentsPage() {
       setServerError(
         describeBookingError(
           error,
-          'Unable to complete the appointment. Please try again.'
+          t('errors.completeAppointment')
         )
       );
     },
@@ -104,7 +104,7 @@ export function MyAppointmentsPage() {
       setServerError(
         describeBookingError(
           error,
-          'Unable to mark the appointment as no-show. Please try again.'
+          t('errors.markNoShow')
         )
       );
     },
@@ -120,7 +120,7 @@ export function MyAppointmentsPage() {
       setServerError(
         describeBookingError(
           error,
-          'Unable to start the appointment. Please try again.'
+          t('errors.startAppointment')
         )
       );
     },

@@ -1,5 +1,16 @@
 export type Language = 'en' | 'es';
 
+let currentLanguage: Language = 'en';
+
+export function setCurrentLanguage(language: Language): void {
+  currentLanguage = language;
+}
+
+/** Non-hook translation for module-level helpers; reads the last set language. */
+export function translate(key: string): string {
+  return MESSAGES[key]?.[currentLanguage] ?? key;
+}
+
 type MessageTable = Record<string, { en: string; es: string }>;
 
 /**
@@ -297,4 +308,78 @@ export const MESSAGES: MessageTable = {
   'technicians.loadError': { en: 'Unable to load technicians. Please try again.', es: 'No se pudieron cargar los técnicos. Intentá de nuevo.' },
   'technicians.registration': { en: 'Registration', es: 'Matrícula' },
   'technicians.services': { en: 'Services', es: 'Servicios' },
+
+  // Error / fallback messages
+  'errors.createAgenda': { en: 'Unable to create the agenda.', es: 'No se pudo crear la agenda.' },
+  'errors.updateAgenda': { en: 'Unable to update the agenda.', es: 'No se pudo actualizar la agenda.' },
+  'errors.deleteAgenda': { en: 'Unable to delete the agenda.', es: 'No se pudo eliminar la agenda.' },
+  'errors.addService': { en: 'Unable to add the service.', es: 'No se pudo agregar el servicio.' },
+  'errors.removeService': { en: 'Unable to remove the service.', es: 'No se pudo quitar el servicio.' },
+  'errors.savePolicy': { en: 'Unable to save the policy.', es: 'No se pudo guardar la política.' },
+  'errors.saveHours': { en: 'Unable to save the hours.', es: 'No se pudieron guardar los horarios.' },
+  'errors.addException': { en: 'Unable to add the exception.', es: 'No se pudo agregar la excepción.' },
+  'errors.removeException': { en: 'Unable to remove the exception.', es: 'No se pudo quitar la excepción.' },
+  'errors.assignProfessional': { en: 'Unable to assign the professional.', es: 'No se pudo asignar el profesional.' },
+  'errors.assignTechnician': { en: 'Unable to assign the technician.', es: 'No se pudo asignar el técnico.' },
+  'errors.unassignProfessional': { en: 'Unable to unassign the professional.', es: 'No se pudo desasignar el profesional.' },
+  'errors.unassignTechnician': { en: 'Unable to unassign the technician.', es: 'No se pudo desasignar el técnico.' },
+  'errors.signIn': { en: 'Unable to sign in. Please try again.', es: 'No se pudo iniciar sesión. Intentá de nuevo.' },
+  'errors.loadAppointments': { en: 'Unable to load the appointments. Please try again.', es: 'No se pudieron cargar los turnos. Intentá de nuevo.' },
+  'errors.completeAppointment': { en: 'Unable to complete the appointment. Please try again.', es: 'No se pudo completar el turno. Intentá de nuevo.' },
+  'errors.markNoShow': { en: 'Unable to mark the appointment as no-show. Please try again.', es: 'No se pudo marcar el turno como no presentado. Intentá de nuevo.' },
+  'errors.startAppointment': { en: 'Unable to start the appointment. Please try again.', es: 'No se pudo iniciar el turno. Intentá de nuevo.' },
+  'errors.savePatient': { en: 'Unable to save the patient. Please try again.', es: 'No se pudo guardar el paciente. Intentá de nuevo.' },
+  'errors.savePatientToast': { en: 'Unable to save the patient', es: 'No se pudo guardar el paciente' },
+  'errors.registerPatient': { en: 'Unable to register the patient. Please try again.', es: 'No se pudo registrar el paciente. Intentá de nuevo.' },
+  'errors.registerPatientDuplicate': { en: 'A patient with this document already exists.', es: 'Ya existe un paciente con este documento.' },
+  'errors.registerProfessional': { en: 'Unable to register the professional. Please try again.', es: 'No se pudo registrar el profesional. Intentá de nuevo.' },
+  'errors.assignSpecialty': { en: 'Unable to assign the specialty. Please try again.', es: 'No se pudo asignar la especialidad. Intentá de nuevo.' },
+  'errors.patientCreatedNotLoaded': { en: 'Patient was created but could not be loaded. Please try again.', es: 'El paciente se creó pero no se pudo cargar. Intentá de nuevo.' },
+  'errors.saveAppointment': { en: 'Unable to save the appointment. Please try again.', es: 'No se pudo guardar el turno. Intentá de nuevo.' },
+  'errors.cancelAppointment': { en: 'Unable to cancel the appointment. Please try again.', es: 'No se pudo cancelar el turno. Intentá de nuevo.' },
+  'errors.rescheduleAppointment': { en: 'Unable to reschedule the appointment. Please try again.', es: 'No se pudo reprogramar el turno. Intentá de nuevo.' },
+  'errors.updateStatus': { en: 'Unable to update the appointment status.', es: 'No se pudo actualizar el estado del turno.' },
+  'errors.loadAgendaExceptions': { en: 'Unable to load agenda exceptions. Please try again.', es: 'No se pudieron cargar las excepciones de la agenda. Intentá de nuevo.' },
+  'errors.searchPatients': { en: 'Unable to search patients. Please try again.', es: 'No se pudo buscar pacientes. Intentá de nuevo.' },
+  'errors.loadAvailability': { en: 'Unable to load availability. Please try again.', es: 'No se pudo cargar la disponibilidad. Intentá de nuevo.' },
+  'errors.loadDashboardSummary': { en: 'Unable to load the dashboard summary. Please try again.', es: 'No se pudo cargar el resumen. Intentá de nuevo.' },
+  'errors.registerTechnician': { en: 'Unable to register the technician. Please try again.', es: 'No se pudo registrar el técnico. Intentá de nuevo.' },
+  'errors.updateTechnician': { en: 'Unable to update the technician. Please try again.', es: 'No se pudo actualizar el técnico. Intentá de nuevo.' },
+  'errors.invalidCredentials': { en: 'Invalid email or password.', es: 'Email o contraseña inválidos.' },
+
+  // Success toasts / misc
+  'toast.agendaCreated': { en: 'Agenda created', es: 'Agenda creada' },
+  'toast.agendaUpdated': { en: 'Agenda updated', es: 'Agenda actualizada' },
+  'toast.agendaDeleted': { en: 'Agenda deleted', es: 'Agenda eliminada' },
+  'toast.serviceAdded': { en: 'Service added', es: 'Servicio agregado' },
+  'toast.policySaved': { en: 'Policy saved', es: 'Política guardada' },
+  'toast.hoursSaved': { en: 'Hours saved', es: 'Horarios guardados' },
+  'toast.exceptionAdded': { en: 'Exception added', es: 'Excepción agregada' },
+  'toast.professionalAssigned': { en: 'Professional assigned', es: 'Profesional asignado' },
+  'toast.technicianAssigned': { en: 'Technician assigned', es: 'Técnico asignado' },
+  'toast.patientSaved': { en: 'Patient saved', es: 'Paciente guardado' },
+  'toast.technicianRegistered': { en: 'Technician registered', es: 'Técnico registrado' },
+  'toast.technicianUpdated': { en: 'Technician updated', es: 'Técnico actualizado' },
+  'patientFile.unknownProfessional': { en: 'Unknown professional', es: 'Profesional desconocido' },
+  'scheduling.noAvailabilityShort': { en: 'No availability', es: 'Sin disponibilidad' },
+  'scheduling.durationFromStudy': { en: 'Duration comes from the study or specialty', es: 'La duración surge del estudio o la especialidad' },
+  'scheduling.cancelled': { en: 'Appointment cancelled.', es: 'Turno cancelado.' },
+  'scheduling.cancelledLate': { en: 'Appointment cancelled. A late-cancellation penalty applies.', es: 'Turno cancelado. Aplica una penalización por cancelación tardía.' },
+  'scheduling.rescheduled': { en: 'Appointment rescheduled.', es: 'Turno reprogramado.' },
+  'scheduling.statusUpdated': { en: 'Appointment status updated.', es: 'Estado del turno actualizado.' },
+
+  // Booking rule / conflict errors (describeBookingError)
+  'bookingError.ProfessionalOverlap': { en: 'The professional already has an appointment overlapping the requested time range.', es: 'El profesional ya tiene un turno que se superpone con el horario solicitado.' },
+  'bookingError.PatientOverlap': { en: 'The patient already has an appointment overlapping the requested time range.', es: 'El paciente ya tiene un turno que se superpone con el horario solicitado.' },
+  'bookingError.SpecialtyNotHeld': { en: 'The professional does not hold the requested specialty.', es: 'El profesional no posee la especialidad solicitada.' },
+  'bookingError.SobreturnoNotAuthorized': { en: 'You are not authorized to book a sobreturno.', es: 'No estás autorizado para agendar un sobreturno.' },
+  'bookingError.InsurerDailyCapExceeded': { en: 'The insurer daily cap for this professional and day has been reached.', es: 'Se alcanzó el cupo diario de esta obra social para este profesional y día.' },
+  'bookingError.FirstTimeDailyCapExceeded': { en: 'The first-time patient daily cap for this professional and day has been reached.', es: 'Se alcanzó el cupo diario de pacientes nuevos para este profesional y día.' },
+  'bookingError.FirstTimeTimeBlockNotAllowed': { en: 'First-time patients cannot be booked in this time block.', es: 'Los pacientes nuevos no se pueden agendar en este bloque horario.' },
+  'bookingError.InsurerTimeBlockNotAllowed': { en: 'Patients of this insurer cannot be booked in this time block.', es: 'Los pacientes de esta obra social no se pueden agendar en este bloque horario.' },
+  'bookingError.SobreturnoCapExceeded': { en: 'The daily sobreturno cap has been reached.', es: 'Se alcanzó el cupo diario de sobreturnos.' },
+  'bookingError.SobreturnoWithinNormalCapacity': { en: 'A normal slot is still available; a sobreturno is not needed.', es: 'Todavía hay un horario normal disponible; no hace falta un sobreturno.' },
+  'bookingError.Forbidden': { en: 'You do not have permission to perform this action.', es: 'No tenés permiso para realizar esta acción.' },
+  'bookingError.NotFound': { en: 'The requested appointment was not found.', es: 'No se encontró el turno solicitado.' },
+  'bookingError.InvalidState': { en: 'The appointment is no longer in a state that allows this action.', es: 'El turno ya no está en un estado que permita esta acción.' },
 };

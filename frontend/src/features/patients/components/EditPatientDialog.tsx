@@ -33,13 +33,13 @@ function toDateInputValue(birthDate: string): string {
   return birthDate.slice(0, 10);
 }
 
-function describeError(error: unknown): string {
+function describeError(error: unknown, t: (key: string) => string): string {
   const axiosError = error as {
     response?: { status?: number; data?: { code?: string; message?: string } };
   };
   return (
     axiosError.response?.data?.message ??
-    'Unable to save the patient. Please try again.'
+    t('errors.savePatient')
   );
 }
 
@@ -103,14 +103,14 @@ export function EditPatientDialog({
     mutationFn: (request: UpdatePatientRequest) => updatePatient(patient.id, request),
     onSuccess: () => {
       setServerError(null);
-      showToast('Patient saved', 'success');
+      showToast(t('toast.patientSaved'), 'success');
       queryClient.invalidateQueries({ queryKey: ['patients'] });
       queryClient.invalidateQueries({ queryKey: ['patient', patient.id] });
       onClose();
     },
     onError: (error: unknown) => {
-      setServerError(describeError(error));
-      showToast('Unable to save the patient', 'error');
+      setServerError(describeError(error, t));
+      showToast(t('errors.savePatientToast'), 'error');
     },
   });
 

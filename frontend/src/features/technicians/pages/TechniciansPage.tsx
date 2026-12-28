@@ -131,11 +131,11 @@ export function TechniciansPage() {
     onSuccess: () => {
       setShowForm(false);
       setFormError(null);
-      showToast('Technician registered', 'success');
+      showToast(t('toast.technicianRegistered'), 'success');
       queryClient.invalidateQueries({ queryKey: ['technicians'] });
     },
     onError: (error) => {
-      setFormError(errorMessage(error, 'Unable to register the technician. Please try again.'));
+      setFormError(errorMessage(error, t('errors.registerTechnician')));
     },
   });
 
@@ -145,11 +145,11 @@ export function TechniciansPage() {
     onSuccess: () => {
       setEditing(null);
       setFormError(null);
-      showToast('Technician updated', 'success');
+      showToast(t('toast.technicianUpdated'), 'success');
       queryClient.invalidateQueries({ queryKey: ['technicians'] });
     },
     onError: (error) => {
-      setFormError(errorMessage(error, 'Unable to update the technician. Please try again.'));
+      setFormError(errorMessage(error, t('errors.updateTechnician')));
     },
   });
 

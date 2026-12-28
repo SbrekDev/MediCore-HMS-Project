@@ -78,13 +78,13 @@ export function TodayPage() {
       return null;
     }
     if (summaryError) {
-      return 'Unable to load the dashboard summary. Please try again.';
+      return t('errors.loadDashboardSummary');
     }
     if (appointmentsError) {
-      return 'Unable to load the appointments. Please try again.';
+      return t('errors.loadAppointments');
     }
     return null;
-  }, [isNotLinked, summaryError, appointmentsError]);
+  }, [isNotLinked, summaryError, appointmentsError, t]);
 
   return (
     <div data-testid="today-page" className="flex flex-col gap-5">

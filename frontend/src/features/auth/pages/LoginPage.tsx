@@ -30,8 +30,8 @@ export function LoginPage() {
       const status = (caught as { response?: { status?: number } }).response?.status;
       setError(
         status === 401
-          ? 'Invalid email or password.'
-          : 'Unable to sign in. Please try again.'
+          ? t('errors.invalidCredentials')
+          : t('errors.signIn')
       );
     } finally {
       setSubmitting(false);

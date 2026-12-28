@@ -52,9 +52,9 @@ export function PatientsPage() {
         axiosError.response?.status === 409 &&
         axiosError.response.data?.code === 'Patient.DuplicateDocument'
       ) {
-        setServerError('A patient with this document already exists.');
+        setServerError(t('errors.registerPatientDuplicate'));
       } else {
-        setServerError('Unable to register the patient. Please try again.');
+        setServerError(t('errors.registerPatient'));
       }
     },
   });

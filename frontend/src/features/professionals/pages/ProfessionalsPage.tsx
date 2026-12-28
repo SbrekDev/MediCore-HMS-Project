@@ -55,7 +55,7 @@ export function ProfessionalsPage() {
       queryClient.invalidateQueries({ queryKey: ['professionals'] });
     },
     onError: () => {
-      setFormError('Unable to register the professional. Please try again.');
+      setFormError(t('errors.registerProfessional'));
     },
   });
 
@@ -71,7 +71,7 @@ export function ProfessionalsPage() {
       queryClient.invalidateQueries({ queryKey: ['professionals'] });
     },
     onError: () => {
-      setAssignmentError('Unable to assign the specialty. Please try again.');
+      setAssignmentError(t('errors.assignSpecialty'));
     },
   });
 

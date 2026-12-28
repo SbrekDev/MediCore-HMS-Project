@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Badge, Dialog, Alert, Button } from '../../../components/ui';
 import { statusMessageKey, statusTone } from '../../../components/appointmentStatus';
 import { useLanguage } from '../../../i18n/LanguageContext';
+import { translate } from '../../../i18n/messages';
 import { getPatient } from '../api';
 import { listAppointments } from '../../booking/api';
 import { toLocalInstantString } from '../../booking/components/bookingSchema';
@@ -56,7 +57,7 @@ function resolveProfessionalName(
   professionals: ProfessionalDto[]
 ): string {
   const professional = professionals.find((p) => p.id === professionalId);
-  if (!professional) return 'Unknown professional';
+  if (!professional) return translate('patientFile.unknownProfessional');
   return `${professional.lastName.toUpperCase()}, ${professional.firstName}`;
 }
 

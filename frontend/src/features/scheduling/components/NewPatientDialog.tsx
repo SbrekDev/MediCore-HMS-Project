@@ -29,7 +29,7 @@ interface NewPatientDialogProps {
   onSuccess: (patient: PatientDto) => void;
 }
 
-function describeError(error: unknown): string {
+function describeError(error: unknown, t: (key: string) => string): string {
   const axiosError = error as {
     response?: { status?: number; data?: { code?: string; message?: string } };
   };
@@ -37,11 +37,11 @@ function describeError(error: unknown): string {
     axiosError.response?.status === 409 &&
     axiosError.response.data?.code === 'Patient.DuplicateDocument'
   ) {
-    return 'A patient with this document already exists.';
+    return t('errors.registerPatientDuplicate');
   }
   return (
     axiosError.response?.data?.message ??
-    'Unable to register the patient. Please try again.'
+    t('errors.registerPatient')
   );
 }
 
@@ -94,13 +94,11 @@ export function NewPatientDialog({
         onSuccess(patient);
         resetAndClose();
       } catch {
-        setServerError(
-          'Patient was created but could not be loaded. Please try again.'
-        );
+        setServerError(t('errors.patientCreatedNotLoaded'));
       }
     },
     onError: (error: unknown) => {
-      setServerError(describeError(error));
+      setServerError(describeError(error, t));
     },
   });
 

@@ -368,7 +368,7 @@ export function SchedulingPage(): ReactElement {
       setSuccessMessage(null);
       const message = describeBookingError(
         error,
-        'Unable to save the appointment. Please try again.'
+        t('errors.saveAppointment')
       );
       const response = (error as {
         response?: { status?: number; data?: { code?: string } };
@@ -398,8 +398,8 @@ export function SchedulingPage(): ReactElement {
       setServerError(null);
       setSuccessMessage(
         data.isLateCancellation
-          ? 'Appointment cancelled. A late-cancellation penalty applies.'
-          : 'Appointment cancelled.'
+          ? t('scheduling.cancelledLate')
+          : t('scheduling.cancelled')
       );
       queryClient.invalidateQueries({
         queryKey: ['month-appointments', monthKey, selectedAgendaId],
@@ -413,7 +413,7 @@ export function SchedulingPage(): ReactElement {
       setServerError(
         describeBookingError(
           error,
-          errorMessage(error, 'Unable to cancel the appointment. Please try again.')
+          errorMessage(error, t('errors.cancelAppointment'))
         )
       );
     },
@@ -424,7 +424,7 @@ export function SchedulingPage(): ReactElement {
       rescheduleAppointment(id, { start }),
     onSuccess: () => {
       setServerError(null);
-      setSuccessMessage('Appointment rescheduled.');
+      setSuccessMessage(t('scheduling.rescheduled'));
       setMovingAppointment(null);
       setSelectedSlot(null);
       queryClient.invalidateQueries({
@@ -441,7 +441,7 @@ export function SchedulingPage(): ReactElement {
           error,
           errorMessage(
             error,
-            'Unable to reschedule the appointment. Please try again.'
+            t('errors.rescheduleAppointment')
           )
         )
       );
@@ -453,7 +453,7 @@ export function SchedulingPage(): ReactElement {
       setAppointmentStatus(id, status),
     onSuccess: () => {
       setServerError(null);
-      setSuccessMessage('Appointment status updated.');
+      setSuccessMessage(t('scheduling.statusUpdated'));
       queryClient.invalidateQueries({
         queryKey: ['month-appointments', monthKey, selectedAgendaId],
       });
@@ -466,7 +466,7 @@ export function SchedulingPage(): ReactElement {
       setServerError(
         describeBookingError(
           error,
-          errorMessage(error, 'Unable to update the appointment status.')
+          errorMessage(error, t('errors.updateStatus'))
         )
       );
     },
@@ -835,7 +835,7 @@ export function SchedulingPage(): ReactElement {
               <Alert>
                 {errorMessage(
                   agendaError,
-                  'Unable to load agenda exceptions. Please try again.'
+                  t('errors.loadAgendaExceptions')
                 )}
               </Alert>
             )}
@@ -915,7 +915,7 @@ export function SchedulingPage(): ReactElement {
               <Alert>
                 {errorMessage(
                   patientsError,
-                  'Unable to search patients. Please try again.'
+                  t('errors.searchPatients')
                 )}
               </Alert>
             )}
@@ -1034,7 +1034,7 @@ export function SchedulingPage(): ReactElement {
               <Alert>
                 {errorMessage(
                   availabilityError,
-                  'Unable to load availability. Please try again.'
+                  t('errors.loadAvailability')
                 )}
               </Alert>
             )}
@@ -1042,7 +1042,7 @@ export function SchedulingPage(): ReactElement {
               <Alert>
                 {errorMessage(
                   appointmentsError,
-                  'Unable to load appointments. Please try again.'
+                  t('errors.loadAppointments')
                 )}
               </Alert>
             )}
@@ -1100,7 +1100,7 @@ export function SchedulingPage(): ReactElement {
                     ? `${durationMinutes} min · ${selectedService.name}`
                     : selectedSpecialty
                       ? `${durationMinutes} min · ${selectedSpecialty.name} default`
-                      : 'Duration comes from the study or specialty'}
+                      : t('scheduling.durationFromStudy')}
                 </span>
 
                 <Checkbox

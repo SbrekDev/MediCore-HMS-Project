@@ -163,13 +163,13 @@ export function DayAgenda({
   const occupiedCount = rows.filter((row) => row.appointment).length;
 
   const windowRange = useMemo(() => {
-    if (!availability || availability.windows.length === 0) return 'No availability';
+    if (!availability || availability.windows.length === 0) return t('scheduling.noAvailabilityShort');
     const starts = availability.windows.map((w) => parseTimeOnDate(w.start, dayStart));
     const ends = availability.windows.map((w) => parseTimeOnDate(w.end, dayStart));
     const min = new Date(Math.min(...starts.map((d) => d.getTime())));
     const max = new Date(Math.max(...ends.map((d) => d.getTime())));
     return `${formatTime(min)}–${formatTime(max)}`;
-  }, [availability, dayStart]);
+  }, [availability, dayStart, t]);
 
   if (!agendaName) {
     return (
