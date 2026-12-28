@@ -39,6 +39,8 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
     public DbSet<AgendaProfessional> AgendaProfessionals => Set<AgendaProfessional>();
     public DbSet<AgendaTechnician> AgendaTechnicians => Set<AgendaTechnician>();
     public DbSet<Appointment> Appointments => Set<Appointment>();
+    public DbSet<Study> Studies => Set<Study>();
+    public DbSet<StudyFile> StudyFiles => Set<StudyFile>();
 
     public Task<IDbContextTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default)
     {
