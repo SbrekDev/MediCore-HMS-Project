@@ -1,11 +1,15 @@
 import { useMemo, useState, type ReactElement, type ReactNode } from 'react';
+import { Link } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { Badge, Dialog, Alert, Button } from '../../../components/ui';
 import { statusMessageKey, statusTone } from '../../../components/appointmentStatus';
 import { useLanguage } from '../../../i18n/LanguageContext';
 import { translate } from '../../../i18n/messages';
+import { useSession } from '../../../auth/session';
+import { STUDIES_ACCESS } from '../../../routes/rolePolicies';
 import { getPatient } from '../api';
 import { listAppointments } from '../../booking/api';
+import { listStudies } from '../../studies/api';
 import { toLocalInstantString } from '../../booking/components/bookingSchema';
 import type { ProfessionalDto } from '../../professionals/types';
 import type { AppointmentListItemDto } from '../../booking/types';
@@ -178,6 +182,11 @@ export function PatientFileDialog({
 }: PatientFileDialogProps): ReactElement | null {
   const { t } = useLanguage();
   const ranges = useAppointmentRanges();
+  const session = useSession();
+  const canViewStudies =
+    session?.roles.some((role) =>
+      (STUDIES_ACCESS as readonly string[]).includes(role)
+    ) ?? false;
 
   const {
     data: patient,
@@ -235,6 +244,12 @@ export function PatientFileDialog({
         to: ranges.past.to,
       }),
     enabled: open && patientId !== '',
+  });
+
+  const { data: studies = [] } = useQuery({
+    queryKey: ['studies', 'patient-file', patientId],
+    queryFn: () => listStudies(patientId),
+    enabled: open && patientId !== '' && canViewStudies,
   });
 
   const sortedUpcoming = useMemo(
@@ -481,6 +496,42 @@ export function PatientFileDialog({
               />
             )}
           </section>
+
+          {canViewStudies && (
+            <section className="mt-6">
+              <h3 className="mb-3 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-muted">
+                {t('studies.title')}
+                {studies.length > 0 && (
+                  <Badge tone="brand">{studies.length}</Badge>
+                )}
+              </h3>
+              {studies.length === 0 ? (
+                <p className="text-[13px] text-muted-2">
+                  {t('studies.noStudies')}
+                </p>
+              ) : (
+                <ul className="flex flex-col gap-1 text-[13px]">
+                  {studies.map((study) => (
+                    <li
+                      key={study.id}
+                      className="flex items-center justify-between gap-3 border-b border-dashed border-line py-1 last:border-b-0"
+                    >
+                      <span className="text-text">{study.title}</span>
+                      <span className="text-muted">
+                        {study.files.length} {t('studies.fileCount')}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <Link
+                to={`/studies?patientId=${patientId}`}
+                className="mt-3 inline-block text-[13px] font-semibold text-brand hover:text-brand-ink"
+              >
+                {t('studies.viewAll')}
+              </Link>
+            </section>
+          )}
         </div>
       </div>
       </Dialog>

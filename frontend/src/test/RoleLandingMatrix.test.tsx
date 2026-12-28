@@ -11,9 +11,9 @@ type Role = 'Admin' | 'Receptionist' | 'Professional';
 
 /** Everything each account is allowed to open, guards included. */
 const OPENABLE: Record<Role, string[]> = {
-  Admin: ['/', '/today', '/patients', '/booking', '/agenda-catalog', '/technicians', '/professionals', '/my-appointments'],
+  Admin: ['/', '/today', '/patients', '/studies', '/booking', '/agenda-catalog', '/technicians', '/professionals', '/my-appointments'],
   Receptionist: ['/', '/today', '/patients', '/booking', '/my-appointments'],
-  Professional: ['/', '/today', '/my-appointments'],
+  Professional: ['/', '/today', '/studies', '/my-appointments'],
 };
 
 const LABELS = ['Front desk', 'Clinical', 'Administration'];
@@ -102,16 +102,16 @@ describe('role landing matrix', () => {
       'Admin',
       'Admin',
       undefined,
-      ['Today', 'Patients', 'Scheduling', 'Agenda catalog', 'Technicians', 'Professionals'],
+      ['Today', 'Patients', 'Studies', 'Scheduling', 'Agenda catalog', 'Technicians', 'Professionals'],
     ],
     ['Receptionist', 'Receptionist', undefined, ['Today', 'Patients', 'Scheduling']],
     [
       'Professional with claim',
       'Professional',
       'p-1',
-      ['Today', 'My appointments'],
+      ['Today', 'Studies', 'My appointments'],
     ],
-    ['Professional without claim', 'Professional', undefined, ['Today']],
+    ['Professional without claim', 'Professional', undefined, ['Today', 'Studies']],
   ])(
     '%s sees exactly its own items and no navigation group heading',
     (_label, role, claim, expected) => {
