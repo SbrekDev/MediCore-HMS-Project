@@ -6,6 +6,7 @@ import {
   Button,
   Card,
   CardHeader,
+  Dialog,
   EmptyState,
   Field,
   Input,
@@ -14,9 +15,10 @@ import {
   Textarea,
 } from '../../../components/ui';
 import { useLanguage } from '../../../i18n/LanguageContext';
+import { useSession } from '../../../auth/session';
 import { searchPatients } from '../../patients/api';
 import type { PatientDto } from '../../patients/types';
-import { createStudy, fetchStudyFileBlob, listStudies } from '../api';
+import { createStudy, deleteStudy, fetchStudyFileBlob, listStudies, updateStudy } from '../api';
 import type { StudyDto, StudyFileDto, StudyStatus } from '../types';
 
 function formatStudyDate(value: string): string {
@@ -268,12 +270,137 @@ function StudyUploadForm({
   );
 }
 
+function StudyEditDialog({
+  study,
+  onClose,
+  onSaved,
+}: {
+  study: StudyDto;
+  onClose: () => void;
+  onSaved: () => void;
+}): ReactElement {
+  const { t } = useLanguage();
+  const queryClient = useQueryClient();
+  const [title, setTitle] = useState(study.title);
+  const [description, setDescription] = useState(study.description ?? '');
+  const [studyDate, setStudyDate] = useState(study.studyDate.slice(0, 10));
+  const [status, setStatus] = useState<StudyStatus>(study.status);
+  const [error, setError] = useState<string | null>(null);
+
+  const update = useMutation({
+    mutationFn: () =>
+      updateStudy(study.id, {
+        title,
+        description: description.trim() ? description.trim() : null,
+        studyDate,
+        status,
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['studies', study.patientId] });
+      onSaved();
+    },
+    onError: () => setError(t('studies.uploadError')),
+  });
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>): void {
+    event.preventDefault();
+    if (!title || !studyDate) return;
+    setError(null);
+    update.mutate();
+  }
+
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      title={t('common.edit')}
+      titleId="study-edit-title"
+      footer={
+        <>
+          <Button type="button" variant="secondary" onClick={onClose}>
+            {t('common.cancel')}
+          </Button>
+          <Button
+            type="submit"
+            variant="primary"
+            form="study-edit-form"
+            disabled={update.isPending}
+          >
+            {t('common.save')}
+          </Button>
+        </>
+      }
+    >
+      <form id="study-edit-form" onSubmit={handleSubmit} className="flex flex-col gap-4">
+        {error && <Alert>{error}</Alert>}
+
+        <Field label={t('studies.titleLabel')} htmlFor="study-edit-title-input">
+          <Input
+            id="study-edit-title-input"
+            value={title}
+            onChange={(event) => setTitle(event.target.value)}
+            required
+          />
+        </Field>
+
+        <Field label={t('studies.descriptionLabel')} htmlFor="study-edit-description">
+          <Textarea
+            id="study-edit-description"
+            value={description}
+            onChange={(event) => setDescription(event.target.value)}
+            rows={2}
+          />
+        </Field>
+
+        <Field label={t('studies.studyDate')} htmlFor="study-edit-date">
+          <Input
+            id="study-edit-date"
+            type="date"
+            value={studyDate}
+            onChange={(event) => setStudyDate(event.target.value)}
+            required
+          />
+        </Field>
+
+        <Field label={t('studies.status')} htmlFor="study-edit-status">
+          <Select
+            id="study-edit-status"
+            value={status.toString()}
+            onChange={(event) =>
+              setStatus(Number(event.target.value) as StudyStatus)
+            }
+          >
+            <option value="0">{t('studies.statusPending')}</option>
+            <option value="1">{t('studies.statusCompleted')}</option>
+          </Select>
+        </Field>
+      </form>
+    </Dialog>
+  );
+}
+
 export function StudiesPage(): ReactElement {
   const { t } = useLanguage();
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
   const [patient, setPatient] = useState<PatientDto | null>(null);
   const [showUpload, setShowUpload] = useState(false);
+  const [editingStudy, setEditingStudy] = useState<StudyDto | null>(null);
+  const session = useSession();
+  const isAdmin = session?.roles.includes('Admin') ?? false;
+  const queryClient = useQueryClient();
+
+  const removeStudy = useMutation({
+    mutationFn: deleteStudy,
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ['studies', patient?.id ?? ''] }),
+  });
+
+  function handleDeleteStudy(study: StudyDto): void {
+    if (window.confirm(t('studies.confirmDelete'))) {
+      removeStudy.mutate(study.id);
+    }
+  }
 
   const { data: results = [], isFetching } = useQuery({
     queryKey: ['patients', 'studies-picker', search],
@@ -445,7 +572,56 @@ export function StudiesPage(): ReactElement {
                       <span className="text-[12px] text-muted">
                         {formatStudyDate(study.studyDate)}
                       </span>
+                      <div className="ml-auto flex items-center gap-2">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="secondary"
+                          onClick={() => setEditingStudy(study)}
+                        >
+                          {t('common.edit')}
+                        </Button>
+                        {isAdmin && (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="danger"
+                            disabled={removeStudy.isPending}
+                            onClick={() => handleDeleteStudy(study)}
+                          >
+                            {t('common.delete')}
+                          </Button>
+                        )}
+                      </div>
                     </div>
+
+                    {(study.serviceName ||
+                      study.insurerName ||
+                      study.professionalName ||
+                      study.technicianName) && (
+                      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-muted">
+                        {study.serviceName && (
+                          <span>
+                            {t('studies.service')}: {study.serviceName}
+                          </span>
+                        )}
+                        {study.insurerName && (
+                          <span>
+                            {t('studies.insurer')}: {study.insurerName}
+                          </span>
+                        )}
+                        {study.professionalName && (
+                          <span>
+                            {t('studies.professional')}: {study.professionalName}
+                          </span>
+                        )}
+                        {study.technicianName && (
+                          <span>
+                            {t('studies.technician')}: {study.technicianName}
+                          </span>
+                        )}
+                      </div>
+                    )}
 
                     {study.description && (
                       <p className="mt-1 text-[13px] text-muted">
@@ -468,6 +644,14 @@ export function StudiesPage(): ReactElement {
 
       {!patient && (
         <EmptyState>{t('studies.noPatient')}</EmptyState>
+      )}
+
+      {editingStudy && (
+        <StudyEditDialog
+          study={editingStudy}
+          onClose={() => setEditingStudy(null)}
+          onSaved={() => setEditingStudy(null)}
+        />
       )}
     </div>
   );

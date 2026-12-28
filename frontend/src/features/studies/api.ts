@@ -1,5 +1,5 @@
 import { apiClient } from '../../api/axios';
-import type { StudyDto } from './types';
+import type { StudyDto, StudyStatus } from './types';
 
 export async function listStudies(patientId: string): Promise<StudyDto[]> {
   const response = await apiClient.get<StudyDto[]>('/studies', {
@@ -29,4 +29,20 @@ export async function fetchStudyFileBlob(
     responseType: 'blob',
   });
   return response.data;
+}
+
+export async function updateStudy(
+  studyId: string,
+  data: {
+    title: string;
+    description?: string | null;
+    studyDate: string;
+    status: StudyStatus;
+  }
+): Promise<void> {
+  await apiClient.put(`/studies/${studyId}`, data);
+}
+
+export async function deleteStudy(studyId: string): Promise<void> {
+  await apiClient.delete(`/studies/${studyId}`);
 }

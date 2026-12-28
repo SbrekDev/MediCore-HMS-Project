@@ -16,5 +16,13 @@ export interface StudyDto {
   studyDate: string;
   status: StudyStatus;
   createdAt: string;
+  serviceId?: string | null;
+  serviceName?: string | null;
+  insurerId?: string | null;
+  insurerName?: string | null;
+  professionalId?: string | null;
+  professionalName?: string | null;
+  technicianId?: string | null;
+  technicianName?: string | null;
   files: StudyFileDto[];
 }

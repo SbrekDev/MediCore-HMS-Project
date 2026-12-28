@@ -50,6 +50,11 @@ export const MESSAGES: MessageTable = {
   'studies.download': { en: 'Download', es: 'Descargar' },
   'studies.open': { en: 'Open', es: 'Abrir' },
   'studies.viewAll': { en: 'View all studies', es: 'Ver todos los estudios' },
+  'studies.service': { en: 'Study', es: 'Estudio' },
+  'studies.insurer': { en: 'Insurer', es: 'Obra social' },
+  'studies.professional': { en: 'Professional', es: 'Profesional' },
+  'studies.technician': { en: 'Technician', es: 'Técnico' },
+  'studies.confirmDelete': { en: 'Delete this study and all its files?', es: '¿Borrar este estudio y todos sus archivos?' },
 
   'header.signOut': { en: 'Sign out', es: 'Cerrar sesión' },
   'header.themeLight': { en: 'Light', es: 'Claro' },
