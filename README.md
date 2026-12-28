@@ -9,7 +9,8 @@ A Hospital Management System for managing the clinical front desk of a sanatorio
 - **Specialty catalog** — seeded, idempotent, with active/inactive flags.
 - **Agenda management** — weekly availability blocks, full/partial-day exceptions, daily sobreturno (overbooking) caps.
 - **Appointment scheduling** — double-booking prevention, patient-overlap rules, booking windows, concurrency-safe booking with SQL Server locking.
-- **Identity & access** — ASP.NET Core Identity + JWT with rotating refresh tokens, role-based policies (Admin, Receptionist, Professional).
+- **Identity & access** — ASP.NET Core Identity + JWT with rotating refresh tokens, role-based policies (Admin, Receptionist, Professional, Technician).
+- **Clinical studies** — per-patient studies (images, reports, PDFs) with role-gated upload and view (Admin, Professional, Technician; Receptionist excluded), stored on the local filesystem behind a swappable `IStudyFileStorage` abstraction.
 - **Audit & compliance** — every mutation captured with actor, action, target, timestamp, and changes.
 
 ## Tech Stack
@@ -55,7 +56,7 @@ docker-compose.yml  # SQL Server for local dev and integration tests
    dotnet ef database update --project src/Infrastructure --startup-project src/Api
    dotnet run --project src/Api
    ```
-   Roles (Admin, Receptionist, Professional) are seeded idempotently at startup.
+   Roles (Admin, Receptionist, Professional, Technician) are seeded idempotently at startup.
 
    In the **Development** environment the host also seeds three demo accounts and one
    bookable professional linked to the Professional user, which is what makes the
@@ -67,6 +68,7 @@ docker-compose.yml  # SQL Server for local dev and integration tests
    | Admin | `admin@medicore.local` | `MediCore1!` | Admin |
    | Receptionist | `recepcion@medicore.local` | `MediCore1!` | Receptionist |
    | Professional | `profesional@medicore.local` | `MediCore1!` | Professional (linked to MN-DEMO-0001, Ana Demo) |
+   | Technician | `tecnico@medicore.local` | `MediCore1!` | Technician |
 
 3. **Run the frontend**
    ```bash
