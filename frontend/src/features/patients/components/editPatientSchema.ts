@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { calculateAge, MINOR_AGE, parseIsoDate } from './patientFormSchema';
+import { translate } from '../../../i18n/messages';
 
 const RESPONSIBLE_ID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -15,38 +16,38 @@ function todayUtc(): Date {
  */
 export const editPatientSchema = z
   .object({
-    firstName: z.string().min(1, 'Required'),
-    lastName: z.string().min(1, 'Required'),
+    firstName: z.string().min(1, { error: () => translate('validation.required') }),
+    lastName: z.string().min(1, { error: () => translate('validation.required') }),
     birthDate: z
       .string()
-      .min(1, 'Required')
+      .min(1, { error: () => translate('validation.required') })
       .superRefine((value, context) => {
         const parsed = parseIsoDate(value);
         if (!parsed) {
-          context.addIssue({ code: 'custom', message: 'Enter a valid date' });
+          context.addIssue({ code: 'custom', message: translate('validation.validDate') });
           return;
         }
         if (parsed > todayUtc()) {
-          context.addIssue({ code: 'custom', message: 'Birth date cannot be in the future' });
+          context.addIssue({ code: 'custom', message: translate('validation.futureDate') });
         }
       }),
     contact: z.object({
-      mobilePhone: z.string().min(1, 'Required'),
+      mobilePhone: z.string().min(1, { error: () => translate('validation.required') }),
       landlinePhone: z.string(),
       email: z.string(),
     }),
     address: z.object({
-      street: z.string().min(1, 'Required'),
-      number: z.string().min(1, 'Required'),
-      city: z.string().min(1, 'Required'),
-      province: z.string().min(1, 'Required'),
-      postalCode: z.string().min(1, 'Required'),
+      street: z.string().min(1, { error: () => translate('validation.required') }),
+      number: z.string().min(1, { error: () => translate('validation.required') }),
+      city: z.string().min(1, { error: () => translate('validation.required') }),
+      province: z.string().min(1, { error: () => translate('validation.required') }),
+      postalCode: z.string().min(1, { error: () => translate('validation.required') }),
     }),
     responsiblePatientId: z
       .string()
       .refine(
         (value) => value.trim().length === 0 || RESPONSIBLE_ID_PATTERN.test(value.trim()),
-        'Enter a valid patient id (UUID)'
+        { error: () => translate('validation.responsibleUuid') }
       ),
   })
   .refine(
@@ -61,7 +62,7 @@ export const editPatientSchema = z
       return true;
     },
     {
-      message: 'A responsible patient is required for minors',
+      error: () => translate('validation.responsibleRequired'),
       path: ['responsiblePatientId'],
     }
   );

@@ -5,6 +5,7 @@ import {
   calculateAge,
   patientSchema,
 } from '../features/patients/components/patientFormSchema';
+import { setCurrentLanguage } from '../i18n/messages';
 
 function validValues(overrides: Record<string, unknown> = {}) {
   return {
@@ -78,5 +79,17 @@ describe('patientFormSchema', () => {
     );
 
     expect(result.success).toBe(false);
+  });
+
+  it('translates validation messages to the current language at parse time', () => {
+    setCurrentLanguage('en');
+    const english = patientSchema.safeParse(validValues({ firstName: '' }));
+    expect(english.error?.issues[0].message).toBe('Required');
+
+    setCurrentLanguage('es');
+    const spanish = patientSchema.safeParse(validValues({ firstName: '' }));
+    expect(spanish.error?.issues[0].message).toBe('Obligatorio');
+
+    setCurrentLanguage('en');
   });
 });

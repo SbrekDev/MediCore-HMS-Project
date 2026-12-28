@@ -3,6 +3,7 @@ import type {
   CreateAppointmentRequest,
   RescheduleAppointmentRequest,
 } from '../types';
+import { translate } from '../../../i18n/messages';
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_PATTERN = /^([01]\d|2[0-3]):([0-5]\d)$/;
@@ -65,18 +66,18 @@ function isWithinBookingWindow(dateString: string, timeString: string): boolean 
 
 export const bookingFormSchema = z
   .object({
-    patientId: z.string().min(1, 'Required'),
-    agendaId: z.string().min(1, 'Required'),
+    patientId: z.string().min(1, { error: () => translate('validation.required') }),
+    agendaId: z.string().min(1, { error: () => translate('validation.required') }),
     serviceId: z.string().optional().nullable(),
     professionalId: z.string().optional().nullable(),
     technicianId: z.string().optional().nullable(),
     specialtyId: z.string().optional().nullable(),
-    date: z.string().regex(DATE_PATTERN, 'Required'),
-    time: z.string().regex(TIME_PATTERN, 'Required'),
+    date: z.string().regex(DATE_PATTERN, { error: () => translate('validation.required') }),
+    time: z.string().regex(TIME_PATTERN, { error: () => translate('validation.required') }),
     isSobreturno: z.boolean(),
   })
   .refine((values) => isWithinBookingWindow(values.date, values.time), {
-    message: BOOKING_WINDOW_MESSAGE,
+    error: () => translate('validation.bookingWindow'),
     path: ['time'],
   });
 
@@ -98,11 +99,11 @@ export function toCreateAppointmentRequest(values: BookingFormData): CreateAppoi
 
 export const rescheduleFormSchema = z
   .object({
-    date: z.string().regex(DATE_PATTERN, 'Required'),
-    time: z.string().regex(TIME_PATTERN, 'Required'),
+    date: z.string().regex(DATE_PATTERN, { error: () => translate('validation.required') }),
+    time: z.string().regex(TIME_PATTERN, { error: () => translate('validation.required') }),
   })
   .refine((values) => isWithinBookingWindow(values.date, values.time), {
-    message: BOOKING_WINDOW_MESSAGE,
+    error: () => translate('validation.bookingWindow'),
     path: ['time'],
   });
 

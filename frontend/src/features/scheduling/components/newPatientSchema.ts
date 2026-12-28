@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { DocumentType } from '../../patients/types';
 import { DOCUMENT_TYPES, parseIsoDate } from '../../patients/components/patientFormSchema';
+import { translate } from '../../../i18n/messages';
 
 function todayUtc(): Date {
   const now = new Date();
@@ -10,36 +11,36 @@ function todayUtc(): Date {
 export const newPatientSchema = z
   .object({
     documentType: z.enum(DOCUMENT_TYPES as [DocumentType, ...DocumentType[]]),
-    documentNumber: z.string().min(1, 'Required'),
-    firstName: z.string().min(1, 'Required'),
-    lastName: z.string().min(1, 'Required'),
+    documentNumber: z.string().min(1, { error: () => translate('validation.required') }),
+    firstName: z.string().min(1, { error: () => translate('validation.required') }),
+    lastName: z.string().min(1, { error: () => translate('validation.required') }),
     birthDate: z
       .string()
-      .min(1, 'Required')
+      .min(1, { error: () => translate('validation.required') })
       .superRefine((value, context) => {
         const parsed = parseIsoDate(value);
         if (!parsed) {
-          context.addIssue({ code: 'custom', message: 'Enter a valid date' });
+          context.addIssue({ code: 'custom', message: translate('validation.validDate') });
           return;
         }
         if (parsed > todayUtc()) {
           context.addIssue({
             code: 'custom',
-            message: 'Birth date cannot be in the future',
+            message: translate('validation.futureDate'),
           });
         }
       }),
     contact: z.object({
-      mobilePhone: z.string().min(1, 'Required'),
+      mobilePhone: z.string().min(1, { error: () => translate('validation.required') }),
       landlinePhone: z.string(),
       email: z.string(),
     }),
     address: z.object({
-      street: z.string().min(1, 'Required'),
-      number: z.string().min(1, 'Required'),
-      city: z.string().min(1, 'Required'),
-      province: z.string().min(1, 'Required'),
-      postalCode: z.string().min(1, 'Required'),
+      street: z.string().min(1, { error: () => translate('validation.required') }),
+      number: z.string().min(1, { error: () => translate('validation.required') }),
+      city: z.string().min(1, { error: () => translate('validation.required') }),
+      province: z.string().min(1, { error: () => translate('validation.required') }),
+      postalCode: z.string().min(1, { error: () => translate('validation.required') }),
     }),
   });
 

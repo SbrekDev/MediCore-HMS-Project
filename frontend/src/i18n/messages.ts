@@ -347,6 +347,14 @@ export const MESSAGES: MessageTable = {
   'errors.updateTechnician': { en: 'Unable to update the technician. Please try again.', es: 'No se pudo actualizar el técnico. Intentá de nuevo.' },
   'errors.invalidCredentials': { en: 'Invalid email or password.', es: 'Email o contraseña inválidos.' },
 
+  // Form validation messages (evaluated at parse time via translate())
+  'validation.required': { en: 'Required', es: 'Obligatorio' },
+  'validation.validDate': { en: 'Enter a valid date', es: 'Ingresá una fecha válida' },
+  'validation.futureDate': { en: 'Birth date cannot be in the future', es: 'La fecha de nacimiento no puede ser futura' },
+  'validation.responsibleUuid': { en: 'Enter a valid patient id (UUID)', es: 'Ingresá un ID de paciente (UUID) válido' },
+  'validation.responsibleRequired': { en: 'A responsible patient is required for minors', es: 'Se requiere un paciente responsable para menores' },
+  'validation.bookingWindow': { en: 'Appointments must be between 2 hours and 90 days from now.', es: 'Los turnos deben ser entre 2 horas y 90 días desde ahora.' },
+
   // Success toasts / misc
   'toast.agendaCreated': { en: 'Agenda created', es: 'Agenda creada' },
   'toast.agendaUpdated': { en: 'Agenda updated', es: 'Agenda actualizada' },
