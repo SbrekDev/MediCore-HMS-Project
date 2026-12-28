@@ -11,7 +11,7 @@ namespace MediCore.Api.IntegrationTests;
 public class RoleSeedTests
 {
     [Fact]
-    public async Task Role_seed_creates_Admin_Receptionist_Professional()
+    public async Task Role_seed_creates_Admin_Receptionist_Professional_Technician()
     {
         var services = new ServiceCollection();
         services.AddDbContext<AppDbContext>(options => options.UseInMemoryDatabase("RoleSeed"));
@@ -54,7 +54,7 @@ public class RoleSeedTests
         }
 
         var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole<Guid>>>();
-        string[] expectedRoles = ["Admin", "Receptionist", "Professional"];
+        string[] expectedRoles = ["Admin", "Receptionist", "Professional", "Technician"];
 
         foreach (var role in expectedRoles)
         {

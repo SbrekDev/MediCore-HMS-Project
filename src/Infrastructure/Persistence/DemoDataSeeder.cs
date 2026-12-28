@@ -20,6 +20,7 @@ public static class DemoDataSeeder
     public const string AdminEmail = "admin@medicore.local";
     public const string ReceptionistEmail = "recepcion@medicore.local";
     public const string ProfessionalEmail = "profesional@medicore.local";
+    public const string TechnicianEmail = "tecnico@medicore.local";
     public const string Password = "MediCore1!";
     public const string ProfessionalLicenseMN = "MN-DEMO-0001";
 
@@ -33,6 +34,7 @@ public static class DemoDataSeeder
         await EnsureUserAsync(userManager, AdminEmail, "Admin");
         await EnsureUserAsync(userManager, ReceptionistEmail, "Receptionist");
         await EnsureUserAsync(userManager, ProfessionalEmail, "Professional", professional.Id);
+        await EnsureUserAsync(userManager, TechnicianEmail, "Technician");
     }
 
     private static async Task<Professional> EnsureProfessionalAsync(AppDbContext context)
